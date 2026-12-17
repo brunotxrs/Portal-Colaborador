@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="shortcut icon" href="../assets/favicon/favicon-rpc.ico" type="image/x-icon">
+  <title>Prestação de Contas (RPC)</title>
+  <link rel="stylesheet" href="../css/rpc.css">
+</head>
+<body>
+  <div class="wrapper">
+    <div class="banner">
+      <img src="../assets/img/banner-rpc.jpeg" alt="Prestação de Contas">
+    </div>
+
+    <div class="container">
+      <div class="topo-modulo">
+        <a href="../../index.html" class="btn-voltar">⬅ Voltar ao Menu</a>
+        <h1>💰 Prestação de Contas (RPC)</h1>
+        <p class="subtitle">Controle de adiantamentos, despesas e relatórios por serviço</p>
+      </div>
+
+      <div class="form-group">
+        <label>Colaborador <span class="badge-valido">✅ Ativo</span></label>
+        <div class="perfil-box">
+          <div class="avatar-inicial" id="avatarInicial">?</div>
+          <img class="avatar hidden" id="avatarFoto" alt="Foto do colaborador">
+          <div class="perfil-info">
+            <div class="perfil-nome" id="perfilNome">—</div>
+            <div class="perfil-codigo" id="perfilCodigo">—</div>
+          </div>
+          <button class="btn-mini" id="btnDadosBancarios" style="margin-left:auto;">🏦 Dados Bancários</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="linha-titulo">
+          <label>Meus Serviços / Operações</label>
+          <button class="btn-mini" id="btnNovoServico">+ Novo Serviço</button>
+        </div>
+        <div id="listaServicos" class="lista-servicos">
+          <p class="vazio">Carregando serviços...</p>
+        </div>
+      </div>
+
+      <div id="areaServico" class="hidden">
+        <div class="servico-header">
+          <h2 id="servicoTitulo">—</h2>
+          <span id="servicoStatus" class="status-servico">—</span>
+        </div>
+        <p class="servico-info" id="servicoInfo">—</p>
+
+        <div class="painel-caixa">
+          <div class="caixa-item">
+            <span>Adiantado (Cobertura)</span>
+            <strong id="totalAdiantado">R$ 0,00</strong>
+          </div>
+          <div class="caixa-item">
+            <span>Total de Despesas</span>
+            <strong id="totalDespesas">R$ 0,00</strong>
+          </div>
+          <div class="caixa-item destaque" id="caixaResultado">
+            <span>Saldo em Caixa</span>
+            <strong id="saldoCaixa">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div class="acoes-servico">
+          <button class="btn" id="btnLancarAdiantamento">+ Adiantamento</button>
+          <button class="btn" id="btnLancarDespesa">+ Despesa</button>
+        </div>
+
+        <div class="lancamentos">
+          <h3>📑 Adiantamentos</h3>
+          <div id="listaAdiantamentos" class="tabela-wrap"></div>
+          <h3>🧾 Despesas</h3>
+          <div id="listaDespesas" class="tabela-wrap"></div>
+        </div>
+
+        <button class="btn btn-secundario" id="btnVerRelatorio">📄 Ver Relatório</button>
+        <button class="btn btn-secundario" id="btnFecharServico">Fechar Serviço</button>
+        <div id="mensagem" class="mensagem"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="rodape">
+    &copy; 2026 <strong>Prestação de Contas (RPC)</strong> &middot;
+    Desenvolvido por
+    <a class="dev-link" href="https://github.com/brunotxrs" target="_blank" rel="noopener">Bruno Teixeira</a>
+    &middot; Todos os direitos reservados.
+  </footer>
+
+  <!-- Modal Novo Serviço -->
+  <div id="modalNovoServico" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>➕ Novo Serviço / Operação</h3>
+      <div class="form-group">
+        <label for="embarcacao">Embarcação / Operação</label>
+        <input type="text" id="embarcacao" placeholder="Ex: MV LIPSI">
+      </div>
+      <div class="form-group">
+        <label for="local">Local</label>
+        <input type="text" id="local" placeholder="Ex: ITA/AM">
+      </div>
+      <div class="form-group">
+        <label for="dataInicio">Data de Início</label>
+        <input type="date" id="dataInicio">
+      </div>
+      <div id="mensagemNovoServico" class="mensagem"></div>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnCancelarNovoServico">Cancelar</button>
+        <button class="btn" id="btnSalvarNovoServico">Criar Serviço</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Lançamento -->
+  <div id="modalLancamento" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3 id="modalLancamentoTitulo">➕ Lançamento</h3>
+      <div class="form-group">
+        <label for="lancData">Data</label>
+        <input type="date" id="lancData">
+      </div>
+      <div class="form-group">
+        <label for="lancDescricao">Descrição</label>
+        <input type="text" id="lancDescricao" placeholder="Ex: Pix para deslocamento">
+      </div>
+      <div class="form-group">
+        <label for="lancLocal">Local</label>
+        <input type="text" id="lancLocal" placeholder="Ex: ITA/AM (opcional)">
+      </div>
+      <div class="form-group">
+        <label for="lancValor">Valor (R$)</label>
+        <input type="number" id="lancValor" step="0.01" min="0" placeholder="0,00">
+      </div>
+      <div class="form-group">
+        <label for="lancComprovante">Comprovante (imagem)</label>
+        <input type="file" id="lancComprovante" accept="image/*">
+      </div>
+      <div id="mensagemLancamento" class="mensagem"></div>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnCancelarLancamento">Cancelar</button>
+        <button class="btn" id="btnSalvarLancamento">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Confirmação -->
+  <div id="modalConfirmacao" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3 id="modalConfirmacaoTitulo">Confirmar</h3>
+      <p class="modal-sub" id="modalConfirmacaoTexto">—</p>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnCancelarConfirmacao">Cancelar</button>
+        <button class="btn" id="btnOkConfirmacao">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Dados Bancários -->
+  <div id="modalDadosBancarios" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>🏦 Dados Bancários</h3>
+      <p class="modal-sub">Esses dados são usados no relatório RPC.</p>
+      <div class="form-group"><label>Nome completo</label><input type="text" id="dbNome"></div>
+      <div class="form-group"><label>CPF</label><input type="text" id="dbCpf"></div>
+      <div class="form-group"><label>Banco</label><input type="text" id="dbBanco" placeholder="Ex: 007 - INTER"></div>
+      <div class="form-group"><label>Agência</label><input type="text" id="dbAgencia"></div>
+      <div class="form-group"><label>Conta</label><input type="text" id="dbConta"></div>
+      <div class="form-group"><label>PIX</label><input type="text" id="dbPix"></div>
+      <div id="mensagemDadosBancarios" class="mensagem"></div>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnCancelarDadosBancarios">Cancelar</button>
+        <button class="btn" id="btnSalvarDadosBancarios">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../js/rpc.js"></script>
+</body>
+</html>
