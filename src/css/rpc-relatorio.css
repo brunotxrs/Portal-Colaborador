@@ -238,3 +238,54 @@ td, th {
 .hidden {
   display: none !important;
 }
+
+/* ============================================
+   RESPONSIVIDADE — ESCALA A4 EM TELAS MENORES
+   ============================================ */
+
+/* Permite rolagem horizontal como fallback caso o zoom não seja aplicado */
+#relatorioContainer {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Em telas menores que a folha A4 (~794px), reduz a folha proporcionalmente
+   para caber na viewport sem cortar as colunas laterais. */
+@media screen and (max-width: 820px) {
+  .page { zoom: 0.92; margin-left: auto; margin-right: auto; }
+}
+@media screen and (max-width: 760px) {
+  .page { zoom: 0.85; margin-left: auto; margin-right: auto; }
+}
+@media screen and (max-width: 700px) {
+  .page { zoom: 0.78; margin-left: auto; margin-right: auto; }
+}
+@media screen and (max-width: 640px) {
+  .page { zoom: 0.70; margin-left: auto; margin-right: auto; }
+}
+@media screen and (max-width: 580px) {
+  .page { zoom: 0.62; margin-left: auto; margin-right: auto; }
+}
+@media screen and (max-width: 520px) {
+  .page { zoom: 0.54; margin-left: auto; margin-right: auto; }
+}
+@media screen and (max-width: 460px) {
+  .page { zoom: 0.46; margin-left: auto; margin-right: auto; }
+}
+@media screen and (max-width: 400px) {
+  .page { zoom: 0.39; margin-left: auto; margin-right: auto; }
+}
+@media screen and (max-width: 360px) {
+  .page { zoom: 0.34; margin-left: auto; margin-right: auto; }
+}
+@media screen and (max-width: 320px) {
+  .page { zoom: 0.29; margin-left: auto; margin-right: auto; }
+}
+
+/* Garante que na impressão / “Salvar como PDF” a folha saia sempre em A4 real */
+@media print {
+  .page {
+    zoom: 1 !important;
+    margin: 0 auto !important;
+  }
+}
