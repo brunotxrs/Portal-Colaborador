@@ -1,0 +1,163 @@
+/* ============================================
+   RESET / BASE
+   ============================================ */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --azul-escuro: #1a2b4c;
+  --azul: #1a73e8;
+  --azul-hover: #1557b0;
+  --cinza-texto: #777;
+  --cinza-borda: #e0e0e0;
+  --cinza-fundo: #f8faff;
+  --vermelho: #c5221f;
+  --vermelho-fundo: #fce8e6;
+  --verde: #137333;
+  --verde-fundo: #e6f4ea;
+  --amarelo: #f9ab00;
+  --amarelo-fundo: #fef7e0;
+}
+
+html, body {
+  min-height: 100%;
+}
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: var(--azul-escuro);
+  color: #222;
+  line-height: 1.4;
+}
+
+/* ============================================
+   UTILITÁRIOS
+   ============================================ */
+.hidden {
+  display: none !important;
+}
+
+/* ============================================
+   BOTÕES
+   ============================================ */
+.btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--azul);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: background 0.2s;
+}
+.btn:hover { background: var(--azul-hover); }
+.btn:disabled { background: #999; cursor: not-allowed; }
+
+.btn-secundario {
+  background: #5f6368;
+}
+.btn-secundario:hover { background: #3c4043; }
+
+/* ============================================
+   FORMULÁRIOS
+   ============================================ */
+.form-group { margin-bottom: 16px; }
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"],
+select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fff;
+}
+
+input[readonly] {
+  background: #f0f0f0;
+  color: #555;
+}
+
+/* ============================================
+   MENSAGENS
+   ============================================ */
+.mensagem {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  display: none;
+}
+.mensagem.erro {
+  background: var(--vermelho-fundo);
+  color: var(--vermelho);
+  display: block;
+}
+.mensagem.sucesso {
+  background: var(--verde-fundo);
+  color: var(--verde);
+  display: block;
+}
+
+/* ============================================
+   MODAL
+   ============================================ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 999;
+}
+
+.modal-box {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 460px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+}
+
+.modal-box h3 {
+  color: var(--azul);
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+
+.modal-sub {
+  font-size: 13px;
+  color: #555;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.modal-acoes {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+.modal-acoes .btn {
+  margin-top: 0;
+  flex: 1;
+}

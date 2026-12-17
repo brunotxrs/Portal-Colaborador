@@ -1,0 +1,245 @@
+@import url("./global.css");
+
+/* ============================================
+   LAYOUT DO MÓDULO
+   ============================================ */
+body {
+  padding: 20px;
+}
+
+.wrapper {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.banner {
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  background: #f0f0f0;
+}
+.banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+  display: block;
+}
+
+.container {
+  width: 100%;
+  background: #fff;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  padding: 28px;
+}
+
+@media (max-width: 640px) {
+  .banner {
+    height: 130px;
+  }
+}
+
+.topo-modulo {
+  margin-bottom: 18px;
+}
+.topo-modulo h1 {
+  font-size: 22px;
+  color: var(--azul);
+  margin-bottom: 6px;
+  margin-top: 12px;
+}
+.subtitle {
+  color: var(--cinza-texto);
+  font-size: 13px;
+}
+
+.btn-voltar {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--azul);
+  text-decoration: none;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.btn-voltar:hover {
+  text-decoration: underline;
+}
+
+/* ============================================
+   PERFIL
+   ============================================ */
+.perfil-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  background: var(--cinza-fundo);
+  border: 1px solid var(--cinza-borda);
+  border-radius: 10px;
+}
+.avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--azul);
+  box-shadow: 0 2px 6px rgba(26,115,232,0.25);
+  flex-shrink: 0;
+}
+.avatar-inicial {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--azul), var(--azul-hover));
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 2px solid var(--azul);
+}
+.perfil-info {
+  flex: 1;
+  font-size: 14px;
+}
+.perfil-nome {
+  font-weight: 700;
+  color: var(--azul-escuro);
+}
+.perfil-codigo {
+  color: var(--cinza-texto);
+  font-size: 12px;
+}
+
+/* ============================================
+   LISTA DE EPIs
+   ============================================ */
+.epi-list {
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px solid var(--cinza-borda);
+  border-radius: 8px;
+  margin-top: 8px;
+}
+.epi-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+.epi-item:last-child {
+  border-bottom: none;
+}
+.epi-item:hover {
+  background: var(--cinza-fundo);
+}
+.epi-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.epi-info {
+  flex: 1;
+  font-size: 14px;
+}
+.epi-info .codigo {
+  font-weight: 600;
+  color: var(--azul);
+}
+.epi-item input[type="number"] {
+  width: 70px;
+  padding: 6px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  text-align: center;
+}
+.epi-item input[type="number"]:disabled {
+  background: #f0f0f0;
+  color: #aaa;
+}
+
+.epi-item.sem-estoque {
+  opacity: 0.55;
+  background: #fafafa;
+  cursor: not-allowed;
+}
+.epi-item.sem-estoque .codigo {
+  color: #999;
+}
+.badge-sem-estoque {
+  display: inline-block;
+  margin-left: 8px;
+  background: var(--vermelho-fundo);
+  color: var(--vermelho);
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-estoque {
+  display: inline-block;
+  margin-left: 8px;
+  background: var(--verde-fundo);
+  color: var(--verde);
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge-valido {
+  display: inline-block;
+  background: var(--verde-fundo);
+  color: var(--verde);
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: 8px;
+}
+
+/* ============================================
+   MODAL TABELA
+   ============================================ */
+.modal-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+.modal-tabela th {
+  background: var(--azul);
+  color: #fff;
+  padding: 8px;
+  border: 1px solid #ccc;
+  text-align: left;
+}
+.modal-tabela td {
+  padding: 8px;
+  border: 1px solid #ccc;
+}
+
+.rodape {
+    text-align: center;
+    margin-top: 24px;
+    padding: 16px 0 8px;
+    font-size: 12px;
+    color: #8a94a6;
+    border-top: 1px solid #e6e9ef;
+}
+.rodape strong {
+    color: #1a73e8;
+    font-weight: 600;
+}
+.rodape .dev-link {
+    color: #1a73e8;
+    text-decoration: none;
+    font-weight: 600;
+}
+.rodape .dev-link:hover {
+    text-decoration: underline;
+}
