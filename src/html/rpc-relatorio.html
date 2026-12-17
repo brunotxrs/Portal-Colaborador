@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="shortcut icon" href="../assets/favicon/favicon-rpc.ico" type="image/x-icon">
+  <title>Relatório de Despesas - RPC</title>
+  <link rel="stylesheet" href="../css/rpc-relatorio.css">
+  <!-- Bibliotecas para gerar o PDF no navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+  <div class="acoes-relatorio">
+    <a href="./rpc.html" class="btn-acao btn-voltar">⬅ Voltar</a>
+    <button class="btn-acao" id="btnImprimir">🖨 Imprimir / Salvar PDF</button>
+    <button class="btn-acao btn-enviar" id="btnEnviarEmail">✉ Enviar por e-mail</button>
+  </div>
+
+  <div id="mensagemRelatorio" class="mensagem"></div>
+
+  <!-- PÁGINA 1 -->
+  <section class="page" id="paginaRelatorio">
+    <table class="tabela-cabecalho">
+      <colgroup>
+        <col style="width:13.5%">
+        <col style="width:53.5%">
+        <col style="width:13%">
+        <col style="width:10%">
+        <col style="width:10%">
+      </colgroup>
+      <tr>
+        <td colspan="5" class="green-head title">Relatório de Despesas</td>
+      </tr>
+      <tr class="h8">
+        <td class="center bold">Nome</td>
+        <td colspan="2" class="peach center bold red" id="relNome">—</td>
+        <td class="center">Mês</td>
+        <td class="center bold" id="relMes">—</td>
+      </tr>
+      <tr class="h8">
+        <td class="center bold">CPF</td>
+        <td colspan="2" class="peach center" id="relCpf">—</td>
+        <td class="center">Rel. Nr.</td>
+        <td class="center bold" id="relNumero">—</td>
+      </tr>
+      <tr class="h12">
+        <td class="center bold">Dados<br>Bancários</td>
+        <td colspan="2" class="peach center red" id="relBanco">—</td>
+        <td></td><td></td>
+      </tr>
+      <tr class="h8">
+        <td class="center bold">PIX</td>
+        <td colspan="2" class="peach center red" id="relPix">—</td>
+        <td></td><td></td>
+      </tr>
+    </table>
+
+    <table class="tabela-corpo">
+      <colgroup>
+        <col style="width:13.5%">
+        <col style="width:53.5%">
+        <col style="width:13%">
+        <col style="width:10%">
+        <col style="width:10%">
+      </colgroup>
+
+      <tr class="h8">
+        <td class="center bold">Data</td>
+        <td class="peach center bold red">Saldo Mês Anterior / Descriminação</td>
+        <td class="peach center bold red">Cambio</td>
+        <td class="center bold">Valor</td>
+        <td class="center bold">Valor</td>
+      </tr>
+      <tr class="h8">
+        <td></td>
+        <td class="peach center">Saldo no caixa</td>
+        <td class="peach"></td><td></td><td></td>
+      </tr>
+      <tr class="h7">
+        <td class="peach"></td><td class="peach"></td><td class="peach"></td><td></td><td></td>
+      </tr>
+      <tr class="h7"><td colspan="5" class="sem-borda-lr"></td></tr>
+
+      <tr class="h8 gray">
+        <td class="center bold">Data</td>
+        <td class="center bold">Adiantamentos</td>
+        <td class="center bold">Cambio</td>
+        <td class="center bold">Valor</td>
+        <td class="center bold">Valor</td>
+      </tr>
+      <tbody id="linhasAdiantamentos"></tbody>
+      <tbody id="linhasAdiantamentosVazias"></tbody>
+      <tr class="h8">
+        <td class="peach"></td>
+        <td class="peach center bold">Total</td>
+        <td class="peach"></td>
+        <td class="peach"></td>
+        <td class="peach right bold" id="totalAdiantado">R$ 0,00</td>
+      </tr>
+
+      <tr><td colspan="5" class="section h12">DESPESAS LOCAIS</td></tr>
+      <tr class="h8 gray">
+        <td class="center bold">DATA</td>
+        <td></td>
+        <td class="center bold">Local</td>
+        <td class="center bold">Unid.</td>
+        <td class="center bold">VALOR</td>
+      </tr>
+      <tbody id="linhasDespesas"></tbody>
+      <tbody id="linhasDespesasVazias"></tbody>
+      <tr class="h8">
+        <td class="peach"></td>
+        <td colspan="3" class="peach center bold">Total de Despesas (Local)</td>
+        <td class="yellow right bold" id="totalDespesas">R$ 0,00</td>
+      </tr>
+
+      <tr><td colspan="5" class="section">DESPESAS MOEDA INTERNACIONAIS</td></tr>
+      <tr class="h8 gray">
+        <td class="center">DATA</td>
+        <td class="center">DISCRIMINAÇÃO</td>
+        <td class="center">CÂMBIO</td>
+        <td class="center">VALOR</td>
+        <td class="center">VALOR (R$)</td>
+      </tr>
+      <tr class="h8">
+        <td></td>
+        <td colspan="4" class="peach center bold">Total de Despesas (Internacional)</td>
+      </tr>
+
+      <tr class="h8"><td colspan="5" class="gray center bold">Balanço Final</td></tr>
+      <tr class="h8"><td></td><td></td><td></td><td></td><td></td></tr>
+      <tr class="h8">
+        <td></td>
+        <td class="peach bold">Total</td>
+        <td class="peach"></td>
+        <td class="gray center bold" id="labelSaldo">Devolver</td>
+        <td class="peach right bold red" id="valorSaldo">R$ 0,00</td>
+      </tr>
+      <tr class="h8">
+        <td></td>
+        <td class="lime bold">Diferença</td>
+        <td class="lime"></td>
+        <td class="lime center bold red">CAIXA</td>
+        <td class="lime right bold red" id="valorDiferenca">R$ 0,00</td>
+      </tr>
+      <tr class="h8">
+        <td class="small">Observações:</td>
+        <td colspan="4"></td>
+      </tr>
+    </table>
+  </section>
+
+  <!-- PÁGINA 2 -->
+  <section class="page" id="paginaComprovantes">
+    <h1 class="page2-title" id="tituloComprovantes">RPC</h1>
+    <hr class="rule">
+    <h2 class="page2-sub">ADIANTAMENTOS</h2>
+    <div class="receipt-grid" id="gridAdiantamentos"></div>
+    <h2 class="page2-sub">DESPESAS</h2>
+    <div class="expense-grid" id="gridDespesas"></div>
+  </section>
+
+  <!-- Modal Double Check (sem campos de e-mail) -->
+  <div id="modalEnviarEmail" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>✉ Confirmar Envio por E-mail</h3>
+      <p class="modal-sub">
+        Deseja gerar o PDF do relatório e encaminhar por e-mail para os responsáveis padrão?
+      </p>
+
+      <div id="mensagemEnvioEmail" class="mensagem"></div>
+
+      <div class="modal-acoes">
+        <button type="button" class="btn-acao btn-voltar" id="btnCancelarEnvio">Cancelar</button>
+        <button type="button" class="btn-acao btn-enviar" id="btnConfirmarEnvio">Confirmar Envio</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../js/rpc-relatorio.js"></script>
+</body>
+</html>

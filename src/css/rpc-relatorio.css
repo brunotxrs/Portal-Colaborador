@@ -1,0 +1,240 @@
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #e8e8e8;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #111;
+}
+
+.acoes-relatorio {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  padding: 14px 10px;
+  background: #1a2b4c;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex-wrap: wrap;
+}
+.btn-acao {
+  background: #1a73e8; color: #fff; border: none;
+  padding: 10px 16px; border-radius: 8px; font-size: 14px;
+  font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block;
+}
+.btn-acao:hover { background: #1557b0; }
+.btn-voltar { background: #5f6368; }
+.btn-voltar:hover { background: #3c4043; }
+.btn-enviar { background: #137333; }
+.btn-enviar:hover { background: #0e5a26; }
+.btn-acao:disabled { background: #999; cursor: not-allowed; }
+
+.mensagem {
+  max-width: 900px; margin: 12px auto 0;
+  padding: 10px 14px; border-radius: 8px; font-size: 13px; display: none;
+}
+.mensagem.sucesso { display: block; background: #e6f4ea; color: #137333; }
+.mensagem.erro { display: block; background: #fce8e6; color: #c5221f; }
+
+.page {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 12mm auto;
+  background: #fff;
+  padding: 12.5mm 4.2mm 10mm;
+  overflow: hidden;
+  page-break-after: always;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+}
+.page:last-child { page-break-after: auto; }
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  font-size: 10px;
+}
+td, th {
+  border: 1px solid #222;
+  padding: 2px 4px;
+  vertical-align: middle;
+}
+
+.center { text-align: center; }
+.right { text-align: right; }
+.bold { font-weight: bold; }
+
+.green-head { background: #c9f8c9; }
+.peach { background: #ffc995; }
+.gray { background: #c6c6c6; }
+.blue { background: #96c9f4; }
+.yellow { background: #ffff00; }
+.lime { background: #00f000; }
+.red { color: #e00000; }
+.small { font-size: 9px; }
+
+.title { font-size: 14px; font-weight: bold; text-align: center; height: 9mm; }
+.h7 { height: 7mm; }
+.h8 { height: 8mm; }
+.h12 { height: 12mm; }
+.h18 { height: 18mm; }
+
+.section { font-weight: bold; text-align: center; background: #c6c6c6; height: 8mm; }
+.sem-borda-lr { border-left: 0; border-right: 0; }
+
+.page2-title { text-align: center; font-size: 18px; letter-spacing: 0.3px; margin: 0 0 6mm; }
+.page2-sub { font-size: 15px; text-align: center; margin: 0 0 3mm; }
+
+.receipt-grid {
+  height: 105mm;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid #222;
+  margin-bottom: 3mm;
+}
+.expense-grid {
+  height: 110mm;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 1px solid #222;
+}
+.receipt-cell {
+  border-right: 1px solid #222;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 5mm 4mm; overflow: hidden;
+}
+.receipt-cell:last-child { border-right: 0; }
+.receipt-cell img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.expense-grid .receipt-cell { padding: 4mm; }
+.cell-vazia {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; justify-content: center;
+  color: #888; font-size: 12px;
+}
+
+.rule { border: 0; border-top: 1px solid #aaa; margin: 2mm 0 3mm; }
+
+/* Força impressão das cores de fundo das tabelas */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  table, td, th {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  .acoes-relatorio,
+  .mensagem {
+    display: none !important;
+  }
+
+  .page {
+    margin: 0;
+    box-shadow: none;
+    page-break-after: always;
+  }
+
+  .page:last-child {
+    page-break-after: auto;
+  }
+}
+
+/* Modal de envio */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 999;
+}
+.modal-box {
+  background: #fff;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 460px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+.modal-box h3 {
+  color: #1a73e8;
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+.modal-sub {
+  font-size: 13px;
+  color: #555;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+.modal-box .form-group {
+  margin-bottom: 14px;
+}
+.modal-box label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: #222;
+}
+.modal-box input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.modal-acoes {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.modal-acoes .btn-acao {
+  flex: 1;
+  text-align: center;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  body { background: #fff !important; }
+  table, td, th {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  .acoes-relatorio,
+  .mensagem,
+  .modal-overlay {
+    display: none !important;
+  }
+  .page {
+    margin: 0;
+    box-shadow: none;
+    page-break-after: always;
+  }
+  .page:last-child { page-break-after: auto; }
+}
+
+
+.hidden {
+  display: none !important;
+}
