@@ -1,15 +1,98 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="shortcut icon" href="./src/assets/favicon/favicon-login.ico" type="image/x-icon">
-    <link rel="stylesheet" href="./src/css/index.css">
-    <title>Portal Colaborador</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="shortcut icon" href="./src/assets/favicon/favicon-login.ico" type="image/x-icon">
+  <title>Portal do Colaborador - Login</title>
+  <link rel="stylesheet" href="./src/css/index.css">
 </head>
 <body>
-    
+  <div class="login-wrapper">
+    <div class="login-card">
+      <h1>🔐 Portal do Colaborador</h1>
+      <p class="subtitle">Acesse com seu código funcional e senha</p>
 
-    <script type="module" src="./src/js/index.js"></script>
+      <!-- TELA DE LOGIN -->
+      <div id="telaLogin">
+        <div class="form-group">
+          <label for="codigo">Código Funcional</label>
+          <input type="text" id="codigo" placeholder="Ex: 13" autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label for="senha">Senha</label>
+          <input type="password" id="senha" placeholder="Digite sua senha" autocomplete="current-password">
+        </div>
+
+        <button class="btn" id="btnEntrar">Entrar</button>
+        <div id="mensagemLogin" class="mensagem"></div>
+      </div>
+
+      <!-- TELA DE MENU (PÓS-LOGIN) -->
+      <div id="telaMenu" class="hidden">
+        <div class="perfil-box">
+          <div class="avatar-inicial" id="avatarInicial">?</div>
+          <img class="avatar hidden" id="avatarFoto" alt="Foto do colaborador">
+          <div class="perfil-info">
+            <div class="perfil-nome" id="perfilNome">—</div>
+            <div class="perfil-codigo" id="perfilCodigo">—</div>
+          </div>
+        </div>
+
+        <div class="menu-cards">
+          <a class="menu-card" href="./src/html/epi.html">
+            <div class="menu-banner">
+              <img src="./src/assets/img/epi.png" alt="Controle de EPI">
+            </div>
+            <div class="menu-label">🦺 Controle de EPI</div>
+          </a>
+
+          <a class="menu-card" href="./src/html/rpc.html">
+            <div class="menu-banner">
+              <img src="./src/assets/img/rpc.png" alt="Prestação de Contas">
+            </div>
+            <div class="menu-label">💰 Prestação de Contas</div>
+          </a>
+
+          <a class="menu-card" href="./src/html/ponto.html">
+            <div class="menu-banner">
+              <img src="./src/assets/img/ponto.png" alt="Controle de Ponto">
+            </div>
+            <div class="menu-label">⏰ Controle de Ponto</div>
+          </a>
+        </div>
+
+        <button class="btn btn-secundario" id="btnSair">Sair</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE PRIMEIRO ACESSO -->
+  <div id="modalPrimeiroAcesso" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>🔐 Primeiro Acesso</h3>
+      <p class="modal-sub" id="modalPrimeiroAcessoInfo">—</p>
+
+      <div class="form-group">
+        <label for="novaSenha">Criar senha</label>
+        <input type="password" id="novaSenha" placeholder="Mínimo 6 caracteres">
+      </div>
+
+      <div class="form-group">
+        <label for="confirmaSenha">Confirmar senha</label>
+        <input type="password" id="confirmaSenha" placeholder="Repita a senha">
+      </div>
+
+      <div id="mensagemPrimeiroAcesso" class="mensagem"></div>
+
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnCancelarPrimeiroAcesso">Cancelar</button>
+        <button class="btn" id="btnConfirmarSenha">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/js/index.js"></script>
 </body>
 </html>
