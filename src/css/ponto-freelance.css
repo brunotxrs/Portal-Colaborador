@@ -1,0 +1,151 @@
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; }
+
+body {
+  margin: 0; background: #e8e8e8;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #111;
+}
+
+.acoes-relatorio {
+  display: flex; gap: 10px; justify-content: center;
+  padding: 14px 10px; background: #1a2b4c;
+  position: sticky; top: 0; z-index: 10; flex-wrap: wrap;
+}
+.btn-acao {
+  background: #1a73e8; color: #fff; border: none;
+  padding: 10px 16px; border-radius: 8px; font-size: 14px;
+  font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block;
+}
+.btn-acao:hover { background: #1557b0; }
+.btn-voltar { background: #5f6368; }
+.btn-voltar:hover { background: #3c4043; }
+
+.mensagem {
+  max-width: 900px; margin: 12px auto 0;
+  padding: 10px 14px; border-radius: 8px; font-size: 13px; display: none;
+}
+.mensagem.sucesso { display: block; background: #e6f4ea; color: #137333; }
+.mensagem.erro { display: block; background: #fce8e6; color: #c5221f; }
+
+/* Wrapper de scroll horizontal (mobile) */
+.tabela-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.page {
+  width: 210mm; min-height: 297mm;
+  margin: 12mm auto; background: #fff;
+  padding: 15mm 15mm 15mm;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+}
+
+.cabecalho-freela {
+  border: 2px solid #000;
+  padding: 8px; margin-bottom: 10px;
+  font-size: 11px;
+}
+.cabecalho-freela h1 {
+  text-align: center; font-size: 14px;
+  font-weight: bold; margin: 0 0 6px 0;
+  text-transform: uppercase;
+}
+.cabecalho-freela .row {
+  display: flex; justify-content: space-between;
+  font-size: 11px; margin-bottom: 4px;
+}
+
+.cabecalho-freela .nome-colab {
+  font-size: 13px; font-style: italic;
+  font-family: "Segoe Script", "Brush Script MT", cursive;
+  color: #000;
+}
+
+table.freela {
+  width: 100%; border-collapse: collapse;
+  font-size: 11px; table-layout: fixed;
+}
+table.freela th, table.freela td {
+  border: 1px solid #000; padding: 5px 6px;
+  text-align: center; vertical-align: middle;
+}
+table.freela th {
+  background: #f0f0f0; font-weight: bold;
+}
+table.freela td.horario { font-weight: bold; }
+table.freela .col-dia { width: 15%; }
+table.freela .col-horario { width: 20%; }
+table.freela .col-local { width: 12%; }
+table.freela .col-servico { width: 53%; }
+
+/* ============================================
+   RESPONSIVO — TABLET
+   ============================================ */
+@media (max-width: 900px) {
+  .page {
+    width: 100%;
+    min-height: auto;
+    margin: 8px auto;
+    padding: 10mm 8mm;
+  }
+
+  .cabecalho-freela .row {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  table.freela { font-size: 10px; }
+  table.freela th, table.freela td { padding: 4px 4px; }
+
+  .col-dia { width: 18%; }
+  .col-horario { width: 22%; }
+  .col-local { width: 15%; }
+  .col-servico { width: 45%; }
+}
+
+/* ============================================
+   RESPONSIVO — CELULAR
+   ============================================ */
+@media (max-width: 640px) {
+  .acoes-relatorio { padding: 10px 8px; gap: 8px; }
+  .btn-acao { padding: 8px 12px; font-size: 13px; }
+
+  .page { padding: 6mm 5mm; }
+
+  table.freela { font-size: 9px; }
+  table.freela th, table.freela td { padding: 3px 3px; }
+
+  .cabecalho-freela { padding: 6px; }
+  .cabecalho-freela h1 { font-size: 12px; }
+  .cabecalho-freela .row { font-size: 10px; }
+  .cabecalho-freela .nome-colab { font-size: 11px; }
+}
+
+/* ============================================
+   IMPRESSÃO — mantém A4 portrait
+   ============================================ */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  body { background: #fff; }
+  .acoes-relatorio, .mensagem { display: none !important; }
+  .tabela-scroll { overflow: visible; }
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0;
+    padding: 15mm;
+    box-shadow: none;
+  }
+  table.freela { font-size: 11px; }
+  table.freela th, table.freela td { padding: 5px 6px; }
+  .col-dia { width: 15%; }
+  .col-horario { width: 20%; }
+  .col-local { width: 12%; }
+  .col-servico { width: 53%; }
+}
