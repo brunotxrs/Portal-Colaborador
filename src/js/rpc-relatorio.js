@@ -102,7 +102,12 @@ function renderizarRelatorio(d) {
     Array.from({ length: vaziasAd }).map(() =>
       `<tr class="h8"><td></td><td></td><td></td><td></td><td></td></tr>`).join("");
 
-  document.getElementById("totalAdiantado").textContent = `R$ ${fmtNum(d.caixa.totalAdiantado)}`;
+  // Caixa total disponível = saldo anterior (serviços fechados) + adiantamentos deste serviço
+  const saldoAnterior = Number(d.caixa.saldoAnterior) || 0;
+  const adiantamentosServico = Number(d.caixa.totalAdiantado) || 0;
+  const totalDisponivel = saldoAnterior + adiantamentosServico;
+
+  document.getElementById("totalAdiantado").textContent = `R$ ${fmtNum(totalDisponivel)}`;
 
   const tbodyDesp = document.getElementById("linhasDespesas");
   tbodyDesp.innerHTML = "";
@@ -123,6 +128,11 @@ function renderizarRelatorio(d) {
       `<tr class="h8"><td></td><td class="blue"></td><td></td><td></td><td class="blue"></td></tr>`).join("");
 
   document.getElementById("totalDespesas").textContent = `R$ ${fmtNum(d.caixa.totalDespesas)}`;
+
+  const saldoAntEl = document.getElementById("saldoAnterior");
+  if (saldoAntEl) {
+    saldoAntEl.textContent = `R$ ${fmtNum(Number(d.caixa.saldoAnterior) || 0)}`;
+  }
 
   const isExtorno = d.caixa.statusSaldo === "EXTORNO";
   document.getElementById("labelSaldo").textContent = isExtorno ? "Extorno" : "Devolver";
