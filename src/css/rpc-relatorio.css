@@ -10,9 +10,9 @@ body {
 
 .acoes-relatorio {
   display: flex;
-  gap: 10px;
+  gap: 0.625rem;
   justify-content: center;
-  padding: 14px 10px;
+  padding: 0.875rem 0.625rem;
   background: #1a2b4c;
   position: sticky;
   top: 0;
@@ -21,7 +21,7 @@ body {
 }
 .btn-acao {
   background: #1a73e8; color: #fff; border: none;
-  padding: 10px 16px; border-radius: 8px; font-size: 14px;
+  padding: 0.625rem 1rem; border-radius: 0.5rem; font-size: 0.875rem;
   font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block;
 }
 .btn-acao:hover { background: #1557b0; }
@@ -32,8 +32,8 @@ body {
 .btn-acao:disabled { background: #999; cursor: not-allowed; }
 
 .mensagem {
-  max-width: 900px; margin: 12px auto 0;
-  padding: 10px 14px; border-radius: 8px; font-size: 13px; display: none;
+  max-width: 56.25rem; margin: 0.75rem auto 0;
+  padding: 0.625rem 0.875rem; border-radius: 0.5rem; font-size: 0.8125rem; display: none;
 }
 .mensagem.sucesso { display: block; background: #e6f4ea; color: #137333; }
 .mensagem.erro { display: block; background: #fce8e6; color: #c5221f; }
@@ -46,7 +46,7 @@ body {
   padding: 12.5mm 4.2mm 10mm;
   overflow: hidden;
   page-break-after: always;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 0.125rem 0.625rem rgba(0, 0, 0, 0.15);
 }
 .page:last-child { page-break-after: auto; }
 
@@ -54,11 +54,11 @@ table {
   border-collapse: collapse;
   width: 100%;
   table-layout: fixed;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 td, th {
-  border: 1px solid #222;
-  padding: 2px 4px;
+  border: 0.0625rem solid #222;
+  padding: 0.125rem 0.25rem;
   vertical-align: middle;
 }
 
@@ -69,13 +69,13 @@ td, th {
 .green-head { background: #c9f8c9; }
 .peach { background: #ffc995; }
 .gray { background: #c6c6c6; }
-.blue { background: #96c9f4; }
+.blue { background: #96c9f4;}
 .yellow { background: #ffff00; }
 .lime { background: #00f000; }
 .red { color: #e00000; }
-.small { font-size: 9px; }
+.small { font-size: 0.5625rem; }
 
-.title { font-size: 14px; font-weight: bold; text-align: center; height: 9mm; }
+.title { font-size: 0.875rem; font-weight: bold; text-align: center; height: 9mm; }
 .h7 { height: 7mm; }
 .h8 { height: 8mm; }
 .h12 { height: 12mm; }
@@ -84,131 +84,88 @@ td, th {
 .section { font-weight: bold; text-align: center; background: #c6c6c6; height: 8mm; }
 .sem-borda-lr { border-left: 0; border-right: 0; }
 
-.page2-title { text-align: center; font-size: 18px; letter-spacing: 0.3px; margin: 0 0 6mm; }
-.page2-sub { font-size: 15px; text-align: center; margin: 0 0 3mm; }
+.page2-title { text-align: center; font-size: 1.125rem; letter-spacing: 0.0187rem; margin: 0 0 4mm; }
+.page2-sub { font-size: 0.9375rem; text-align: center; margin: 0 0 3mm; }
 
-.receipt-grid {
-  height: 105mm;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  border: 1px solid #222;
-  margin-bottom: 3mm;
-}
-.expense-grid {
-  height: 110mm;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  border: 1px solid #222;
-}
-.receipt-cell {
-  border-right: 1px solid #222;
-  display: flex; align-items: flex-start; justify-content: center;
-  padding: 5mm 4mm; overflow: hidden;
-}
-.receipt-cell:last-child { border-right: 0; }
-.receipt-cell img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.expense-grid .receipt-cell { padding: 4mm; }
-.cell-vazia {
-  grid-column: 1 / -1;
-  display: flex; align-items: center; justify-content: center;
-  color: #888; font-size: 12px;
+/* ============================================
+   PÁGINA 2 — COMPROVANTES
+   Funciona tanto para .receipt-grid/.expense-grid
+   quanto para .comprovantes-grid
+   ============================================ */
+.receipt-grid,
+.expense-grid,
+.comprovantes-grid {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  gap: 0.3125rem !important;
+  align-content: flex-start !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 18.75rem;
+  padding: 0.5rem;
+  border: 0.0625rem solid #222;
+  margin-bottom: 0.5rem;
 }
 
-.rule { border: 0; border-top: 1px solid #aaa; margin: 2mm 0 3mm; }
-
-/* Força impressão das cores de fundo das tabelas */
-@media print {
-  * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    color-adjust: exact !important;
-  }
-
-  body {
-    background: #fff !important;
-  }
-
-  table, td, th {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    color-adjust: exact !important;
-  }
-
-  .acoes-relatorio,
-  .mensagem {
-    display: none !important;
-  }
-
-  .page {
-    margin: 0;
-    box-shadow: none;
-    page-break-after: always;
-  }
-
-  .page:last-child {
-    page-break-after: auto;
-  }
+.receipt-cell,
+.comprovante-box {
+  width: 9.375rem !important;
+  flex: 0 0 9.375rem !important;
+  border: 0.0625rem solid #222;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  overflow: hidden;
+  background: #fff;
 }
 
-/* Modal de envio */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+.receipt-cell img,
+.comprovante-box img {
+  max-width: 100% !important;
+  max-height: 100% !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain;
+  display: block;
+}
+
+.comprovante-img-wrap {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  z-index: 999;
-}
-.modal-box {
-  background: #fff;
-  border-radius: 12px;
-  padding: 24px;
-  max-width: 460px;
-  width: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
-}
-.modal-box h3 {
-  color: #1a73e8;
-  margin-bottom: 10px;
-  font-size: 18px;
-}
-.modal-sub {
-  font-size: 13px;
-  color: #555;
-  margin-bottom: 16px;
-  line-height: 1.5;
-}
-.modal-box .form-group {
-  margin-bottom: 14px;
-}
-.modal-box label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 6px;
-  font-size: 14px;
-  color: #222;
-}
-.modal-box input {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  font-size: 14px;
-}
-.modal-acoes {
-  display: flex;
-  gap: 10px;
-  margin-top: 16px;
-}
-.modal-acoes .btn-acao {
-  flex: 1;
-  text-align: center;
 }
 
+.comprovante-tag {
+  font-size: 0.5rem;
+  color: #555;
+  margin-top: 0.125rem;
+  text-align: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.cell-vazia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #888;
+  font-size: 0.75rem;
+  width: 100%;
+}
+
+.rule { border: 0; border-top: 0.0625rem solid #aaa; margin: 2mm 0 3mm; }
+
+/* Força impressão das cores de fundo das tabelas */
 @media print {
   * {
     -webkit-print-color-adjust: exact !important;
@@ -234,55 +191,77 @@ td, th {
   .page:last-child { page-break-after: auto; }
 }
 
-
-.hidden {
-  display: none !important;
+/* Modal de envio */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  z-index: 999;
 }
+.modal-box {
+  background: #fff;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  max-width: 28.75rem;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 0.5rem 1.875rem rgba(0, 0, 0, 0.25);
+}
+.modal-box h3 {
+  color: #1a73e8;
+  margin-bottom: 0.625rem;
+  font-size: 1.125rem;
+}
+.modal-sub {
+  font-size: 0.8125rem;
+  color: #555;
+  margin-bottom: 1rem;
+  line-height: 1.5;
+}
+.modal-box .form-group { margin-bottom: 0.875rem; }
+.modal-box label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.375rem;
+  font-size: 0.875rem;
+  color: #222;
+}
+.modal-box input {
+  width: 100%;
+  padding: 0.625rem;
+  border: 0.0625rem solid #ccc;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+}
+.modal-acoes { display: flex; gap: 0.625rem; margin-top: 1rem; }
+.modal-acoes .btn-acao { flex: 1; text-align: center; }
+
+.hidden { display: none !important; }
 
 /* ============================================
    RESPONSIVIDADE — ESCALA A4 EM TELAS MENORES
    ============================================ */
-
-/* Permite rolagem horizontal como fallback caso o zoom não seja aplicado */
 #relatorioContainer {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 
-/* Em telas menores que a folha A4 (~794px), reduz a folha proporcionalmente
-   para caber na viewport sem cortar as colunas laterais. */
-@media screen and (max-width: 820px) {
-  .page { zoom: 0.92; margin-left: auto; margin-right: auto; }
-}
-@media screen and (max-width: 760px) {
-  .page { zoom: 0.85; margin-left: auto; margin-right: auto; }
-}
-@media screen and (max-width: 700px) {
-  .page { zoom: 0.78; margin-left: auto; margin-right: auto; }
-}
-@media screen and (max-width: 640px) {
-  .page { zoom: 0.70; margin-left: auto; margin-right: auto; }
-}
-@media screen and (max-width: 580px) {
-  .page { zoom: 0.62; margin-left: auto; margin-right: auto; }
-}
-@media screen and (max-width: 520px) {
-  .page { zoom: 0.54; margin-left: auto; margin-right: auto; }
-}
-@media screen and (max-width: 460px) {
-  .page { zoom: 0.46; margin-left: auto; margin-right: auto; }
-}
-@media screen and (max-width: 400px) {
-  .page { zoom: 0.39; margin-left: auto; margin-right: auto; }
-}
-@media screen and (max-width: 360px) {
-  .page { zoom: 0.34; margin-left: auto; margin-right: auto; }
-}
-@media screen and (max-width: 320px) {
-  .page { zoom: 0.29; margin-left: auto; margin-right: auto; }
-}
+@media screen and (max-width: 51.25rem) { .page { zoom: 0.92; margin-left: auto; margin-right: auto; } }
+@media screen and (max-width: 47.5rem) { .page { zoom: 0.85; margin-left: auto; margin-right: auto; } }
+@media screen and (max-width: 43.75rem) { .page { zoom: 0.78; margin-left: auto; margin-right: auto; } }
+@media screen and (max-width: 40rem) { .page { zoom: 0.70; margin-left: auto; margin-right: auto; } }
+@media screen and (max-width: 36.25rem) { .page { zoom: 0.62; margin-left: auto; margin-right: auto; } }
+@media screen and (max-width: 32.5rem) { .page { zoom: 0.54; margin-left: auto; margin-right: auto; } }
+@media screen and (max-width: 28.75rem) { .page { zoom: 0.46; margin-left: auto; margin-right: auto; } }
+@media screen and (max-width: 25rem) { .page { zoom: 0.39; margin-left: auto; margin-right: auto; } }
+@media screen and (max-width: 22.5rem) { .page { zoom: 0.34; margin-left: auto; margin-right: auto; } }
+@media screen and (max-width: 20rem) { .page { zoom: 0.29; margin-left: auto; margin-right: auto; } }
 
-/* Garante que na impressão / “Salvar como PDF” a folha saia sempre em A4 real */
 @media print {
   .page {
     zoom: 1 !important;
