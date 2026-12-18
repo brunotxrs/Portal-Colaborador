@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="shortcut icon" href="../assets/favicon/favicon-ponto.ico" type="image/x-icon">
+  <title>Controle de Ponto</title>
+  <link rel="stylesheet" href="../css/ponto.css">
+</head>
+<body>
+  <div class="wrapper">
+    <div class="banner">
+      <img src="../assets/img/banner-ponto.jpeg" alt="Controle de Ponto">
+    </div>
+
+    <div class="container">
+      <div class="topo-modulo">
+        <a href="../../index.html" class="btn-voltar">⬅ Voltar ao Menu</a>
+        <h1>⏰ Controle de Ponto</h1>
+        <p class="subtitle">Registro de jornada, horas extras e folha freelance</p>
+      </div>
+
+      <div class="form-group">
+        <label>Colaborador <span class="badge-valido">✅ Ativo</span></label>
+        <div class="perfil-box">
+          <div class="avatar-inicial" id="avatarInicial">?</div>
+          <img class="avatar hidden" id="avatarFoto" alt="Foto do colaborador">
+          <div class="perfil-info">
+            <div class="perfil-nome" id="perfilNome">—</div>
+            <div class="perfil-codigo" id="perfilCodigo">—</div>
+          </div>
+          <button class="btn-mini" id="btnJornada" style="margin-left:auto;">⚙️ Minha Jornada</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="linha-titulo">
+          <label>Lançamentos de Ponto</label>
+          <button class="btn-mini" id="btnNovoLancamento">+ Novo Lançamento</button>
+        </div>
+
+        <div class="filtro-periodo">
+          <label for="filtroMes">Filtrar por mês:</label>
+          <input type="month" id="filtroMes">
+        </div>
+
+        <div id="listaPonto" class="lista-ponto">
+          <p class="vazio">Carregando...</p>
+        </div>
+      </div>
+
+      <div class="acoes-ponto">
+        <button class="btn btn-secundario" id="btnVerEspelho">📋 Ver Cartão Ponto</button>
+        <button class="btn btn-secundario" id="btnVerFreelance">📄 Ver Folha Freelance</button>
+      </div>
+
+      <div id="mensagem" class="mensagem"></div>
+    </div>
+  </div>
+
+  <footer class="rodape">
+    &copy; 2026 <strong>Controle de Ponto</strong> &middot;
+    Desenvolvido por
+    <a class="dev-link" href="https://github.com/brunotxrs" target="_blank" rel="noopener">Bruno Teixeira</a>
+    &middot; Todos os direitos reservados.
+  </footer>
+
+  <!-- Modal Jornada -->
+  <div id="modalJornada" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>⚙️ Minha Jornada</h3>
+      <p class="modal-sub">Escala 5x2 — Segunda a Sexta são dias normais. Sábado, Domingo e Feriados, se trabalhados, entram como hora extra (100%, teto 12h/dia).</p>
+
+      <div class="form-group">
+        <label for="jornEscala">Escala</label>
+        <select id="jornEscala">
+          <option value="5x2">5x2 (Seg a Sex)</option>
+        </select>
+      </div>
+
+      <div class="linha-dupla">
+        <div class="form-group">
+          <label for="jornSegEnt">Seg–Sex Entrada</label>
+          <input type="text" id="jornSegEnt" placeholder="08:00" maxlength="5">
+        </div>
+        <div class="form-group">
+          <label for="jornSegSai">Seg–Sex Saída</label>
+          <input type="text" id="jornSegSai" placeholder="18:00" maxlength="5">
+        </div>
+      </div>
+
+      <div class="linha-dupla">
+        <div class="form-group">
+          <label for="jornIntervalo">Intervalo (min)</label>
+          <input type="number" id="jornIntervalo" value="120">
+        </div>
+        <div class="form-group">
+          <label for="jornBase">Base Diária (min)</label>
+          <input type="number" id="jornBase" value="504">
+        </div>
+      </div>
+
+      <div class="linha-dupla">
+        <div class="form-group">
+          <label for="jornLimExtra">Extra Dia Útil (min)</label>
+          <input type="number" id="jornLimExtra" value="120">
+        </div>
+        <div class="form-group">
+          <label for="jornLimFds">Limite FDS/Feriado (min)</label>
+          <input type="number" id="jornLimFds" value="720">
+        </div>
+      </div>
+
+      <div id="mensagemJornada" class="mensagem"></div>
+
+      <div class="modal-acoes">
+        <button type="button" class="btn btn-secundario" id="btnCancelarJornada">Cancelar</button>
+        <button type="button" class="btn" id="btnSalvarJornada">Salvar Jornada</button>
+      </div>
+    </div>
+  </div>
+
+
+    <!-- Modal Lançamento -->
+    <div id="modalLancamento" class="modal-overlay hidden">
+      <div class="modal-box">
+        <h3>➕ Novo Lançamento de Ponto</h3>
+        <p class="modal-sub" id="lancModoTexto">Preencha os dados da jornada. Se já existir lançamento no dia, ele será atualizado.</p>
+
+        <!-- Linha 1: Datas -->
+        <div class="linha-dupla">
+          <div class="form-group">
+            <label for="lancData">Data Entrada</label>
+            <input type="date" id="lancData">
+          </div>
+          <div class="form-group">
+            <label for="lancDataSaida">Data Saída</label>
+            <input type="date" id="lancDataSaida">
+          </div>
+        </div>
+
+        <!-- Linha 2: Horários -->
+        <div class="linha-dupla">
+          <div class="form-group">
+            <label for="lancEntrada">Entrada</label>
+            <input type="text" id="lancEntrada" placeholder="07:00" maxlength="5">
+          </div>
+          <div class="form-group">
+            <label for="lancSaida">Saída</label>
+            <input type="text" id="lancSaida" placeholder="20:00" maxlength="5">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+            <input type="checkbox" id="lancNaoIntervalo" style="width:auto;">
+            <span>[X] Não houve intervalo (+2h ao total)</span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label for="lancServico">Serviço / Navio</label>
+          <input type="text" id="lancServico" placeholder="Ex: MV LIPSI - Draft Survey Final">
+        </div>
+
+        <div class="form-group">
+          <label for="lancAcaoExtra">Ação para Horas Extras/Sobra</label>
+          <select id="lancAcaoExtra">
+            <option value="Nenhuma">Nenhuma</option>
+            <option value="Remanejar">Remanejar para outro dia</option>
+            <option value="Freelance">Folha de Freelance</option>
+          </select>
+        </div>
+
+        <div class="form-group hidden" id="grupoRemanejar">
+          <div style="border:1px solid #d8e5f5;background:#f5f9ff;border-radius:10px;padding:12px;margin-bottom:12px;">
+            <strong style="display:block;margin-bottom:9px;color:#23466f;">Resumo das horas extras</strong>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+              <div style="background:#fff;border-radius:8px;padding:9px;">
+                <small style="display:block;color:#64748b;">Total de HE apuradas</small>
+                <strong id="resumoTotalHE" style="font-size:19px;color:#1d4ed8;">0h00</strong>
+              </div>
+              <div style="background:#fff;border-radius:8px;padding:9px;">
+                <small style="display:block;color:#64748b;">Sobra para remanejar</small>
+                <strong id="resumoSobraHE" style="font-size:19px;color:#0f766e;">0h00</strong>
+              </div>
+              <div style="background:#fff;border-radius:8px;padding:9px;">
+                <small style="display:block;color:#64748b;">Dias necessários</small>
+                <strong id="resumoDiasNecessarios" style="font-size:19px;color:#334155;">0 dias</strong>
+              </div>
+              <div style="background:#fff;border-radius:8px;padding:9px;">
+                <small style="display:block;color:#64748b;">Dias selecionados</small>
+                <strong id="resumoDiasSelecionados" style="font-size:19px;color:#334155;">0</strong>
+              </div>
+            </div>
+            <p id="textoDistribuicaoHE" style="font-size:12px;color:#475569;margin:9px 0 0;">Informe as datas e os horários para calcular a distribuição.</p>
+          </div>
+
+          <label style="display:block;margin-bottom:7px;">Selecione os dias que receberão a sobra (até 2h por dia)</label>
+          <div id="listaDiasRemanejar" style="max-height:180px;overflow-y:auto;border:1px solid #ccc;border-radius:8px;padding:8px;">
+            <em style="color:#777;">Carregando dias...</em>
+          </div>
+          <p id="avisoSelecaoRemanejar" style="font-size:12px;color:#64748b;margin:6px 0 0;">A quantidade de dias será calculada automaticamente conforme a sobra.</p>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-top:10px;font-weight:600;">
+            <input type="checkbox" id="lancSobraFreela" style="width:auto;">
+            <span>Enviar eventual sobra não distribuída para Freelance</span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label for="lancObservacao">Observação (opcional)</label>
+          <input type="text" id="lancObservacao">
+        </div>
+
+        <div id="mensagemLancamento" class="mensagem"></div>
+
+        <div class="modal-acoes">
+          <button type="button" class="btn btn-secundario" id="btnCancelarLancamento">Cancelar</button>
+          <button type="button" class="btn" id="btnSalvarLancamento">Salvar</button>
+        </div>
+      </div>
+    </div>
+
+  <script type="module" src="../js/ponto.js"></script>
+</body>
+</html>
