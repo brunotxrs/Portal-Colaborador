@@ -118,7 +118,7 @@ async function atualizarResumo() {
     const res = await fetch(`${API_URL}?acao=resumoServico&idServico=${encodeURIComponent(servicoAtual.idServico)}`).then(r => r.json());
     if (!res.sucesso) return;
 
-    const { totalAdiantado, totalDespesas, saldo, statusSaldo } = res.caixa;
+    const { totalAdiantado, totalDespesas, saldoAnterior, saldo, statusSaldo } = res.caixa;
     document.getElementById("totalAdiantado").textContent = formatarMoeda(totalAdiantado);
     document.getElementById("totalDespesas").textContent = formatarMoeda(totalDespesas);
     document.getElementById("saldoCaixa").textContent = formatarMoeda(saldo);
@@ -126,6 +126,13 @@ async function atualizarResumo() {
     const caixaResultado = document.getElementById("caixaResultado");
     caixaResultado.classList.remove("devolver", "extorno");
     caixaResultado.classList.add(statusSaldo === "EXTORNO" ? "extorno" : "devolver");
+
+    const labelEl = caixaResultado.querySelector("span");
+    if (labelEl) {
+      labelEl.textContent = (Number(saldoAnterior) || 0) !== 0
+        ? `Saldo em Caixa (anterior: ${formatarMoeda(saldoAnterior)})`
+        : "Saldo em Caixa";
+    }
   } catch (err) {
     console.error(err);
   }

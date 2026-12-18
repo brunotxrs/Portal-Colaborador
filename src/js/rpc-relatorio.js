@@ -58,9 +58,9 @@ async function carregarRelatorio(idServico) {
   }
 }
 
-// ============================================
+// ===========================================
 // RENDERIZAÇÃO
-// ============================================
+// ===========================================
 function renderizarRelatorio(d) {
   const srv = d.servico;
   const db = d.db;
