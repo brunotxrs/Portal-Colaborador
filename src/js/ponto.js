@@ -20,7 +20,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   const filtroMesEl = document.getElementById("filtroMes");
   if (filtroMesEl) filtroMesEl.value = mesAtual;
 
-  // Listeners
   bind("btnJornada", "click", abrirModalJornada);
   bind("btnNovoLancamento", "click", abrirModalLancamento);
   bind("btnCancelarJornada", "click", fecharModalJornada);
@@ -31,7 +30,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   bind("btnVerEspelho", "click", abrirEspelho);
   bind("btnVerFreelance", "click", abrirFreelance);
   bind("lancAcaoExtra", "change", toggleRemanejar);
-  bind("lancData", "change", popularRemanejar);
+  bind("lancData", "change", () => { popularRemanejar(); });
   bind("lancDataSaida", "change", () => { validarDataSaida(); atualizarResumoRemanejamento(); });
   bind("lancEntrada", "input", atualizarResumoRemanejamento);
   bind("lancSaida", "input", atualizarResumoRemanejamento);
@@ -83,9 +82,42 @@ async function carregarTudo() {
 // ============================================
 // LISTA DE LANÇAMENTOS
 // ============================================
+// Sanitiza Date do Sheets ou string com GMT para dd/MM/yyyy (ou com hora)
+function _sanitizarData(valor, comHora = false) {
+  if (!valor) return "";
+  if (valor instanceof Date && !isNaN(valor.getTime())) {
+    const d = String(valor.getDate()).padStart(2, "0");
+    const m = String(valor.getMonth() + 1).padStart(2, "0");
+    const a = valor.getFullYear();
+    if (!comHora) return `${d}/${m}/${a}`;
+    const hh = String(valor.getHours()).padStart(2, "0");
+    const mm = String(valor.getMinutes()).padStart(2, "0");
+    return `${d}/${m}/${a} ${hh}:${mm}`;
+  }
+  let s = String(valor).trim();
+  // Se veio "Fri Dec 18 2026 00:00:00 GMT-0400..."
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime()) && /GMT|UTC|^\w{3}\s+\w{3}/.test(s)) {
+    const d = String(parsed.getDate()).padStart(2, "0");
+    const m = String(parsed.getMonth() + 1).padStart(2, "0");
+    const a = parsed.getFullYear();
+    if (!comHora) return `${d}/${m}/${a}`;
+    const hh = String(parsed.getHours()).padStart(2, "0");
+    const mm = String(parsed.getMinutes()).padStart(2, "0");
+    return `${d}/${m}/${a} ${hh}:${mm}`;
+  }
+  // Se já é dd/MM/yyyy ou dd/MM/yyyy HH:mm
+  if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) {
+    return comHora ? s : s.substring(0, 10);
+  }
+  return s;
+}
+
 function renderizarLista() {
   const container = document.getElementById("listaPonto");
   const mesFiltro = document.getElementById("filtroMes")?.value;
+
+  if (!container) return;
 
   if (!mesFiltro) {
     container.innerHTML = `<p class="vazio">Selecione um mês para filtrar.</p>`;
@@ -95,12 +127,12 @@ function renderizarLista() {
   const [anoF, mesF] = mesFiltro.split("-").map(Number);
 
   const filtrados = lancamentos.filter(l => {
-    const m = String(l.data).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    const m = String(l.data || "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
     if (!m) return false;
     return Number(m[2]) === mesF && Number(m[3]) === anoF;
   }).sort((a, b) => {
     const parse = s => {
-      const [d, m, a] = s.split("/");
+      const [d, m, a] = String(s).split("/");
       return new Date(Number(a), Number(m) - 1, Number(d)).getTime();
     };
     return parse(a.data) - parse(b.data);
@@ -114,28 +146,46 @@ function renderizarLista() {
   container.innerHTML = "";
   filtrados.forEach(l => {
     const div = document.createElement("div");
-    div.className = "ponto-item tipo-" + l.tipoDia;
+    div.className = "ponto-item tipo-" + (l.tipoDia || "Normal");
 
     const tagAcao = l.acaoExtra && l.acaoExtra !== "Nenhuma"
       ? `<span class="ponto-tag ${String(l.acaoExtra).toLowerCase()}">${l.acaoExtra}</span>` : "";
 
-    const horarios = [];
-    if (l.entrada1) horarios.push(`${l.entrada1}→${l.saida1 || "?"}`);
-    if (l.entrada2) horarios.push(`${l.entrada2}→${l.saida2 || "?"}`);
+    const horariosHTML = [];
+    if (l.entrada1) horariosHTML.push(`<span class="horario-chip">${l.entrada1}→${l.saida1 || "?"}</span>`);
+    if (l.entrada2) horariosHTML.push(`<span class="horario-chip">${l.entrada2}→${l.saida2 || "?"}</span>`);
+
+    const servico = String(l.servicoNavio || "").trim();
+
+    // Limpa observação: tira "Turno: ...", datas cruas GMT, espaços extras
+    let obsLimpa = String(l.observacao || "")
+      .replace(/Turno:\s*\d{2}\/\d{2}\/\d{4}[^|]*/gi, "")
+      .replace(/\b\w{3}\s+\w{3}\s+\d{2}\s+\d{4}[^|]*GMT[^|]*/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    // Se a observação ainda tiver " | ", separa em linhas bonitas
+    const obsLinhas = obsLimpa
+      ? obsLimpa.split("|").map(t => t.trim()).filter(Boolean)
+      : [];
 
     div.innerHTML = `
       <div class="ponto-data">
-        ${l.data}
-        <div class="dia-semana">${l.diaSemana}</div>
+        ${l.data || "—"}
+        <div class="dia-semana">${l.diaSemana || ""}</div>
       </div>
+
       <div class="ponto-horarios">
-        ${horarios.length ? horarios.map(h => `<span>${h}</span>`).join("") : "<em>—</em>"}
-        ${l.servicoNavio ? `<em style="color:#666;">${l.servicoNavio}</em>` : ""}
-        ${l.observacao ? `<div style="width:100%;font-size:11px;color:#555;margin-top:4px;">${l.observacao}</div>` : ""}
+        <div class="horarios-linha">
+          ${horariosHTML.length ? horariosHTML.join("") : "<em>—</em>"}
+        </div>
+        ${servico ? `<div class="servico-linha">${servico}</div>` : ""}
+        ${obsLinhas.length ? `<div class="obs-linha">${obsLinhas.join(" · ")}</div>` : ""}
       </div>
+
       <div class="ponto-resumo">
-        <div><div class="label">Diária</div><div class="valor">${l.hDiaria}</div></div>
-        <div><div class="label">Extras</div><div class="valor">${l.extras}</div></div>
+        <div><div class="label">Diária</div><div class="valor">${l.hDiaria || "0:00"}</div></div>
+        <div><div class="label">Extras</div><div class="valor">${l.extras || "0:00"}</div></div>
         <div><div class="label">Sobra</div><div class="valor">${calcularSobraExibir(l)}</div></div>
       </div>
       ${tagAcao}
@@ -145,7 +195,13 @@ function renderizarLista() {
 }
 
 function calcularSobraExibir(l) {
-  if (l.acaoExtra === "Remanejar" && l.remanejarPara) return `→ ${l.remanejarPara}`;
+  if (l.acaoExtra === "Remanejar" && l.remanejarPara) {
+    const destinos = String(l.remanejarPara)
+      .split(",")
+      .map(s => _sanitizarData(s.trim(), false))
+      .filter(Boolean);
+    if (destinos.length) return `→ ${destinos.join(", ")}`;
+  }
   return "—";
 }
 
@@ -259,14 +315,9 @@ function abrirModalLancamento() {
   atualizarResumoRemanejamento();
   document.getElementById("modalLancamento").classList.remove("hidden");
 
-  // Se já existe lançamento normal no dia, preenche para edição
-  preencherModalComExistente(hojeISO);
+  setTimeout(() => preencherModalComExistente(hojeISO), 100);
 }
 
-/**
- * Busca lançamento normal existente na data e preenche o modal.
- * Se encontrado, avisa o usuário que será ATUALIZADO.
- */
 function preencherModalComExistente(dataISO) {
   const dataBR = isoParaBR(dataISO);
   if (!dataBR) return;
@@ -278,14 +329,21 @@ function preencherModalComExistente(dataISO) {
 
   if (!existente) return;
 
-  // Preenche campos
+  const querAtualizar = window.confirm(
+    `⚠️ Já existe o lançamento ${existente.id} em ${dataBR}.\n\nDeseja atualizar esse lançamento?`
+  );
+
+  if (!querAtualizar) {
+    fecharModalLancamento();
+    return;
+  }
+
   document.getElementById("lancEntrada").value = existente.entrada1 || "";
   document.getElementById("lancSaida").value = existente.saida1 || "";
   document.getElementById("lancNaoIntervalo").checked = existente.naoIntervalo === "Sim";
   document.getElementById("lancServico").value = existente.servicoNavio || "";
   document.getElementById("lancObservacao").value = existente.observacao || "";
 
-  // Ação extra
   const acao = existente.acaoExtra || "Nenhuma";
   const acaoEl = document.getElementById("lancAcaoExtra");
   if (["Nenhuma", "Remanejar", "Freelance"].includes(acao)) {
@@ -294,7 +352,6 @@ function preencherModalComExistente(dataISO) {
     acaoEl.value = "Nenhuma";
   }
 
-  // Data de saída (se multi-dia)
   const dataSaidaEl = document.getElementById("lancDataSaida");
   if (dataSaidaEl && existente.dataSaida && existente.dataSaida !== existente.data) {
     dataSaidaEl.value = existente.dataSaida.split("/").reverse().join("-");
@@ -302,17 +359,8 @@ function preencherModalComExistente(dataISO) {
     dataSaidaEl.value = dataISO;
   }
 
-  // Mostra aviso
-  mostrarMensagem(
-    "mensagemLancamento",
-    `⚠️ Já existe o lançamento ${existente.id} em ${dataBR}. Ao salvar, ele será ATUALIZADO e os remanejamentos/freelance gerados por ele serão recalculados.`,
-    "erro"
-  );
-
-  // Se era Remanejar, reabre o grupo e repopula
   if (acaoEl.value === "Remanejar") {
     toggleRemanejar();
-    // Marca os dias já remanejados
     setTimeout(() => {
       const destinos = String(existente.remanejarPara || "").split(",").map(s => s.trim()).filter(Boolean);
       document.querySelectorAll('#listaDiasRemanejar input[type="checkbox"]').forEach(cb => {
@@ -337,14 +385,12 @@ function validarDataSaida() {
   }
 }
 
-// Converte YYYY-MM-DD para dd/MM/yyyy sem depender do fuso horário.
 function isoParaBR(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return "";
   const [ano, mes, dia] = iso.split("-");
   return `${dia}/${mes}/${ano}`;
 }
 
-// O mês selecionado representa o cartão: dia 26 do mês anterior até dia 25 do mês selecionado.
 function obterPeriodoSelecionado() {
   const mesFiltro = document.getElementById("filtroMes")?.value;
   if (!/^\d{4}-\d{2}$/.test(String(mesFiltro || ""))) return null;
@@ -371,7 +417,6 @@ function validarDatasDaJornada(dataInicioISO, dataFimISO) {
     return `A jornada precisa estar dentro do período do cartão (${isoParaBR(periodo.inicio)} a ${isoParaBR(periodo.fim)}).`;
   }
 
-  // Bloqueia a jornada inteira se qualquer dia do intervalo já recebeu remanejamento.
   const atual = new Date(`${dataInicioISO}T12:00:00`);
   const fim = new Date(`${dataFimISO}T12:00:00`);
   while (atual <= fim) {
@@ -580,6 +625,7 @@ function calcularPreviaRemanejamento() {
   const [hi, mi] = entrada.split(":").map(Number);
   const [hf, mf] = saida.split(":").map(Number);
   if (hi > 23 || hf > 23 || mi > 59 || mf > 59) return null;
+
   const inicio = new Date(`${dataInicio}T12:00:00`);
   const fim = new Date(`${dataFim}T12:00:00`);
   const diasDecorridos = Math.round((Date.UTC(fim.getFullYear(), fim.getMonth(), fim.getDate()) - Date.UTC(inicio.getFullYear(), inicio.getMonth(), inicio.getDate())) / 86400000);
@@ -587,14 +633,20 @@ function calcularPreviaRemanejamento() {
 
   const entradaMin = hi * 60 + mi;
   const saidaMin = hf * 60 + mf;
-  const bruto = diasDecorridos > 0 ? diasDecorridos * 1440 + saidaMin - entradaMin : (saidaMin - entradaMin + 1440) % 1440;
+  const bruto = diasDecorridos > 0
+    ? diasDecorridos * 1440 + saidaMin - entradaMin
+    : (saidaMin - entradaMin + 1440) % 1440;
   if (bruto <= 0) return null;
 
   const intervalo = Number(jornadaAtual.intervaloPadraoMin) || 120;
   const base = Number(jornadaAtual.baseDiariaMin) || 504;
   const quantidadeIntervalos = Math.max(1, diasDecorridos);
   const naoIntervalo = document.getElementById("lancNaoIntervalo")?.checked;
-  const horasTrabalhadas = naoIntervalo ? bruto + intervalo * quantidadeIntervalos : Math.max(0, bruto - intervalo * quantidadeIntervalos);
+
+  // Se marcou "Não houve intervalo", soma +2h ao bruto (jornada cheia).
+  const horasTrabalhadas = naoIntervalo
+    ? bruto + intervalo * quantidadeIntervalos
+    : Math.max(0, bruto - intervalo * quantidadeIntervalos);
 
   const diaSemana = inicio.getDay();
   const dataBR = isoParaBR(dataInicio);
@@ -603,18 +655,37 @@ function calcularPreviaRemanejamento() {
     return String(valor).trim() === dataBR;
   });
   const tipoNormal = diaSemana !== 0 && diaSemana !== 6 && !ehFeriado;
+
   let extras = 0;
   let sobra = 0;
+  let complemento = 0;
+
   if (tipoNormal) {
-    const excedente = Math.max(0, horasTrabalhadas - base);
-    extras = Math.min(excedente, Number(jornadaAtual.limiteExtraDiaUtilMin) || 120);
-    sobra = Math.max(0, excedente - extras);
+    const diferenca = horasTrabalhadas - base;
+    if (diferenca >= 0) {
+      extras = Math.min(diferenca, Number(jornadaAtual.limiteExtraDiaUtilMin) || 120);
+      sobra = Math.max(0, diferenca - extras);
+    } else {
+      complemento = Math.abs(diferenca);
+      extras = 0;
+      sobra = 0;
+    }
   } else {
     const teto = Number(jornadaAtual.limiteFdsFeriadoMin) || 600;
     extras = Math.min(horasTrabalhadas, teto);
     sobra = Math.max(0, horasTrabalhadas - teto);
   }
-  return { totalHE: extras + sobra, extras, sobra, diasNecessarios: Math.ceil(sobra / 120), horasTrabalhadas };
+
+  return {
+    totalHE: extras + sobra,
+    extras,
+    sobra,
+    complemento,
+    diasNecessarios: Math.ceil(sobra / 120),
+    horasTrabalhadas,
+    base,
+    naoIntervalo
+  };
 }
 
 function atualizarResumoRemanejamento() {
@@ -637,6 +708,7 @@ function atualizarResumoRemanejamento() {
   totalEl.textContent = minutosParaHora(previa.totalHE);
   sobraEl.textContent = minutosParaHora(previa.sobra);
   diasEl.textContent = `${previa.diasNecessarios} ${previa.diasNecessarios === 1 ? "dia" : "dias"}`;
+
   if (previa.sobra > 0) {
     const partes = [];
     let restante = previa.sobra;
