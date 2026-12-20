@@ -48,6 +48,7 @@
   border: 0.0625rem solid var(--cinza-borda);
   border-radius: 0.625rem;
   margin-bottom: 1.125rem;
+  position: relative;
 }
 
 .avatar {
@@ -208,8 +209,8 @@
 /* Badge ADM no canto superior direito do card */
 .admin-badge {
   position: absolute;
-  top: 6.5rem;
-  left: 1.25rem;
+  top: 3rem;
+  right: 0.25rem;
   background: #f9ab00;
   color: #1a2b4c;
   border: none;
