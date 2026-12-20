@@ -9,30 +9,83 @@ let basePrimeiroAcesso = null;
 // ============================================
 // BOTÃO "ATIVAR ENVIO DE E-MAIL" (só para LÍDER)
 // ============================================
-function configurarBotaoAutorizarEmail(colab) {
-  const btnAuth = document.getElementById("btnAutorizarEmail");
-  if (!btnAuth) return;
+// ============================================
+// WIDGET "AUTENTICAR CONTA CORPORATIVA" (LÍDER)
+// ============================================
+function atualizarWidgetAuthLider(autenticado) {
+  const widget = document.getElementById("widgetAuthLider");
+  const label = document.getElementById("labelAuthLider");
+  const circle = document.getElementById("btnAutorizarEmail");
+  if (!widget || !label || !circle) return;
+
+  if (autenticado) {
+    label.classList.add("hidden");
+    circle.classList.remove("auth-off");
+    circle.classList.add("auth-on");
+    circle.disabled = true;
+    circle.title = "Conta corporativa autenticada";
+  } else {
+    label.classList.remove("hidden");
+    circle.classList.remove("auth-on");
+    circle.classList.add("auth-off");
+    circle.disabled = false;
+    circle.title = "Autenticar conta corporativa";
+  }
+}
+
+async function configurarBotaoAutorizarEmail(colab) {
+  const widget = document.getElementById("widgetAuthLider");
+  const label = document.getElementById("labelAuthLider");
+  const circle = document.getElementById("btnAutorizarEmail");
+  if (!widget || !label || !circle) return;
 
   const isLider = String((colab && colab.perfil) || "").toUpperCase() === "LIDER";
   if (!isLider) {
-    btnAuth.classList.add("hidden");
+    widget.classList.add("hidden");
     return;
   }
 
-  btnAuth.classList.remove("hidden");
-  btnAuth.onclick = async () => {
+  widget.classList.remove("hidden");
+
+  const base = encodeURIComponent((colab && colab.base) || "");
+  const codigo = encodeURIComponent((colab && colab.codigo) || "");
+
+  // Verifica se o líder já possui refresh_token salvo
+  let autenticado = false;
+  try {
+    const res = await fetch(
+      `${URL_MAILER}?acao=statusToken&base=${base}&codigo=${codigo}`
+    ).then(r => r.json());
+    autenticado = !!(res && res.sucesso && res.temToken);
+  } catch (err) {
+    console.warn("Falha ao verificar statusToken:", err);
+    autenticado = false;
+  }
+
+  atualizarWidgetAuthLider(autenticado);
+
+  const iniciarAuth = async () => {
+    if (circle.disabled) return;
     try {
-      const base = encodeURIComponent((colab && colab.base) || "");
-      const res = await fetch(`${URL_MAILER}?acao=authUrl&base=${base}`).then(r => r.json());
+      circle.disabled = true;
+      const res = await fetch(
+        `${URL_MAILER}?acao=authUrl&base=${base}&codigo=${codigo}`
+      ).then(r => r.json());
+
       if (res.sucesso && res.url) {
         window.location.href = res.url;
       } else {
+        circle.disabled = false;
         alert("Erro ao montar URL de autorização: " + (res.erro || "desconhecido"));
       }
     } catch (err) {
+      circle.disabled = false;
       alert("Erro de conexão: " + err.message);
     }
   };
+
+  circle.onclick = iniciarAuth;
+  label.onclick = iniciarAuth;
 }
 
 // ============================================
