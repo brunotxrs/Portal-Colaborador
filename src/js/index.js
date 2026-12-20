@@ -20,9 +20,18 @@ function configurarBotaoAutorizarEmail(colab) {
   }
 
   btnAuth.classList.remove("hidden");
-  btnAuth.onclick = () => {
-    const base = encodeURIComponent((colab && colab.base) || "");
-    window.open(`${URL_MAILER}?acao=authUrl&base=${base}`, "_blank");
+  btnAuth.onclick = async () => {
+    try {
+      const base = encodeURIComponent((colab && colab.base) || "");
+      const res = await fetch(`${URL_MAILER}?acao=authUrl&base=${base}`).then(r => r.json());
+      if (res.sucesso && res.url) {
+        window.location.href = res.url;
+      } else {
+        alert("Erro ao montar URL de autorização: " + (res.erro || "desconhecido"));
+      }
+    } catch (err) {
+      alert("Erro de conexão: " + err.message);
+    }
   };
 }
 
