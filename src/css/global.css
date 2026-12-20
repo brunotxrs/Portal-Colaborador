@@ -161,3 +161,29 @@ input[readonly] {
   margin-top: 0;
   flex: 1;
 }
+
+/* Badge de perfil ao lado do nome */
+.badge-perfil {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  border-radius: 10px;
+  vertical-align: middle;
+}
+
+/* Cores específicas (opcional, para os perfis mais comuns) */
+.badge-perfil.badge-lider       { background: #eef4fe; color: #1a73e8; }
+.badge-perfil.badge-tst         { background: #fef7e0; color: #b06000; }
+.badge-perfil.badge-gerente     { background: #e6f4ea; color: #137333; }
+.badge-perfil.badge-diretor     { background: #fce8e6; color: #c5221f; }
+.badge-perfil.badge-colaborador { background: #f1f3f4; color: #5f6368; }
+
+/* Cor padrão para qualquer outro perfil (ex.: Inspetor I, Supervisor, etc.) */
+.badge-perfil:not(.badge-lider):not(.badge-tst):not(.badge-gerente):not(.badge-diretor):not(.badge-colaborador) {
+  background: #f1f3f4;
+  color: #5f6368;
+}
