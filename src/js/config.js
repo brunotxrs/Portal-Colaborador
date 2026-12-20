@@ -1,6 +1,6 @@
 export const CONFIG = {
-  API_AUTH: "https://script.google.com/macros/s/AKfycbxhUJ-Yv2evYgKTLreKe9fgtKQr-a8W1jYN5J2YFjK7t3jOczYPVEJBeZfo2nVZtfv2/exec",
-  API_EPI:  "https://script.google.com/macros/s/AKfycbyOIKHZpg9XCOyILkIUFJsEcFCijG8O2-3cVn4RXR2MM1SMCZERfXC3r1urALP9q-Wt/exec",
-  API_RPC:  "https://script.google.com/macros/s/AKfycbxcwEEYzvW0-7HTqmvctppfgTXsLQKmkVjUL9_rD_Jdo94ycAQcxWc_5jJNx6Nl7Jeijg/exec",
-  API_PONTO: "https://script.google.com/macros/s/AKfycbxUK_zttyv0xMdpaD9bwKlAYBjcBN-44Bw-08hxnYQSezZjz-eRk5GtUuaYl1tIjTc7/exec"
+  API_AUTH:  "https://script.google.com/macros/s/AKfycbxDzs-15wrppxetSuMsNeRJaKcE2nWiwdHp9wkxtitSJZMgyYazYv8qVZa2_NcI3QU3Tg/exec",
+  API_EPI:   "https://script.google.com/macros/s/AKfycbx1M7YCHehZbWrnSgkyFflNp3FyoHsDMBb5z-1fhKXlcpHW0xq-U2b2ZKwAHsR9uEnu/exec",
+  API_RPC:   "https://script.google.com/macros/s/AKfycbwM5YgjjzK4tX0jN9NYVVLpOZp_eUtOLm6jX6ZTc2aWcv6-oUC7JwEYmPliJ4ZnfhAnNQ/exec",
+  API_PONTO: "https://script.google.com/macros/s/AKfycbwYduiq1zjK9NqHUOINsLY6hYsWJswd8ORVeIe8X0lS5f8QJV3x8W7MWtN1LbHfRxhD/exec"
 };
