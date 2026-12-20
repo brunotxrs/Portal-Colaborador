@@ -15,7 +15,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("btnImprimir").addEventListener("click", () => window.print());
 
   const params = new URLSearchParams(window.location.search);
-  const mesParam = params.get("mes"); // yyyy-MM
+  const mesParam = params.get("mes");
 
   const hoje = new Date();
   let ano, mes;
@@ -31,10 +31,11 @@ window.addEventListener("DOMContentLoaded", async () => {
 
 async function carregarDados(ano, mes) {
   try {
+    const base = encodeURIComponent(colaboradorAtual.base || "");
     const [jRes, pRes, fRes] = await Promise.all([
-      fetch(`${API_URL}?acao=obterJornada&codigo=${encodeURIComponent(colaboradorAtual.codigo)}`).then(r => r.json()),
-      fetch(`${API_URL}?acao=listarPontoMes&codigo=${encodeURIComponent(colaboradorAtual.codigo)}`).then(r => r.json()),
-      fetch(`${API_URL}?acao=listarFeriados`).then(r => r.json())
+      fetch(`${API_URL}?acao=obterJornada&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json()),
+      fetch(`${API_URL}?acao=listarPontoMes&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json()),
+      fetch(`${API_URL}?acao=listarFeriados&base=${base}`).then(r => r.json())
     ]);
 
     jornada = jRes.sucesso ? jRes.jornada : null;
@@ -49,14 +50,10 @@ async function carregarDados(ano, mes) {
   }
 }
 
-// ============================================
-// RENDERIZAÇÃO
-// ============================================
 function renderizarEspelho(ano, mes) {
   const container = document.getElementById("espelhoContainer");
   container.innerHTML = "";
 
-  // Período: 26 do mês anterior a 25 do mês atual
   const mesAnt = mes === 1 ? 12 : mes - 1;
   const anoAnt = mes === 1 ? ano - 1 : ano;
 
@@ -65,7 +62,6 @@ function renderizarEspelho(ano, mes) {
 
   const dias = gerarDiasPeriodo(inicio, fim);
 
-  // Monta a seção
   const sec = document.createElement("section");
   sec.className = "page";
 
@@ -75,7 +71,7 @@ function renderizarEspelho(ano, mes) {
   const periodoTexto = `26/${String(mesAnt).padStart(2,"0")}/${anoAnt} a 25/${String(mes).padStart(2,"0")}/${ano} (${mesAntNome}/${mesNome})`;
 
   const horarioTexto = jornada
-    ? `SEGUNDA A SEXTA: ${jornada.segSexEntrada}–${jornada.segSexSaida} COM ${Math.floor((jornada.intervaloPadraoMin||120)/60)}H DE INTERVALO DE ALMOÇO · SÁBADO, DOMINGO E FERIADOS: EXTRA 100% (TETO 12H/DIA)`
+    ? `SEGUNDA A SEXTA: ${jornada.segSexEntrada}–${jornada.segSexSaida} COM ${Math.floor((jornada.intervaloPadraoMin||120)/60)}H DE INTERVALO DE ALMOÇO · SÁBADO, DOMINGO E FERIADOS: EXTRA 100% (TETO 10H/DIA)`
     : "—";
 
   let linhasHTML = "";
@@ -111,10 +107,13 @@ function renderizarEspelho(ano, mes) {
     `;
   });
 
+  const nomeColab = colaboradorAtual.nome || "—";
+  const perfilColab = colaboradorAtual.perfil || "";
+
   sec.innerHTML = `
     <div class="cabecalho-espelho">
       <div class="linha">
-        <span>FUNÇÃO: Inspetor I</span>
+        <span><strong>FUNCIONÁRIO:</strong> ${nomeColab}${perfilColab ? ` — FUNÇÃO: ${perfilColab}` : ""}</span>
         <span>HORÁRIO: ${horarioTexto}</span>
       </div>
       <div class="periodo">CARTÃO PONTO - ${periodoTexto}</div>

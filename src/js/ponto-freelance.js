@@ -17,7 +17,8 @@ window.addEventListener("DOMContentLoaded", async () => {
 
 async function carregarFreelance() {
   try {
-    const res = await fetch(`${API_URL}?acao=listarFreelance&codigo=${encodeURIComponent(colaboradorAtual.codigo)}`).then(r => r.json());
+    const base = encodeURIComponent(colaboradorAtual.base || "");
+    const res = await fetch(`${API_URL}?acao=listarFreelance&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json());
     freelances = (res.sucesso && res.freelance) ? res.freelance : [];
     renderizar();
   } catch (err) {
@@ -31,7 +32,6 @@ function renderizar() {
   const container = document.getElementById("freelaContainer");
   container.innerHTML = "";
 
-  // Pega período do primeiro registro (se existir)
   let periodoInicio = "—";
   let periodoFim = "—";
   if (freelances.length > 0) {
