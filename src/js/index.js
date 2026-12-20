@@ -1,8 +1,30 @@
 import { login, criarSenha, salvarSessao, obterSessao, limparSessao } from "./auth.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil } from "./ui.js";
 
+const URL_MAILER = "https://script.google.com/macros/s/AKfycbzmMghjtKUbEqWI49EvI-i9IZx3mVHWe76umCy9mbJ_7gK-xh5SyM6c60yMVkkD6Xm4/exec";
+
 let codigoPrimeiroAcesso = null;
 let basePrimeiroAcesso = null;
+
+// ============================================
+// BOTÃO "ATIVAR ENVIO DE E-MAIL" (só para LÍDER)
+// ============================================
+function configurarBotaoAutorizarEmail(colab) {
+  const btnAuth = document.getElementById("btnAutorizarEmail");
+  if (!btnAuth) return;
+
+  const isLider = String((colab && colab.perfil) || "").toUpperCase() === "LIDER";
+  if (!isLider) {
+    btnAuth.classList.add("hidden");
+    return;
+  }
+
+  btnAuth.classList.remove("hidden");
+  btnAuth.onclick = () => {
+    const base = encodeURIComponent((colab && colab.base) || "");
+    window.open(`${URL_MAILER}?acao=authUrl&base=${base}`, "_blank");
+  };
+}
 
 // ============================================
 // LOGIN
@@ -38,6 +60,7 @@ async function entrar() {
     if (res.sucesso) {
       salvarSessao(res.colaborador);
       renderizarPerfil(res.colaborador);
+      configurarBotaoAutorizarEmail(res.colaborador);
       document.getElementById("telaLogin").classList.add("hidden");
       document.getElementById("telaMenu").classList.remove("hidden");
     } else {
@@ -72,6 +95,7 @@ async function confirmarCriacaoSenha() {
       fecharPrimeiroAcesso();
       salvarSessao(res.colaborador);
       renderizarPerfil(res.colaborador);
+      configurarBotaoAutorizarEmail(res.colaborador);
       document.getElementById("telaLogin").classList.add("hidden");
       document.getElementById("telaMenu").classList.remove("hidden");
     } else {
@@ -110,6 +134,7 @@ window.addEventListener("DOMContentLoaded", () => {
   const salvo = obterSessao();
   if (salvo && salvo.codigo) {
     renderizarPerfil(salvo);
+    configurarBotaoAutorizarEmail(salvo);
     document.getElementById("telaLogin").classList.add("hidden");
     document.getElementById("telaMenu").classList.remove("hidden");
   }
