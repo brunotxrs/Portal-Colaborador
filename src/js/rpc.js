@@ -40,15 +40,13 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnSalvarDadosBancarios").addEventListener("click", salvarDadosBancarios);
 });
 
-// ============================================
-// SERVIÇOS
-// ============================================
 async function carregarServicos() {
   const container = document.getElementById("listaServicos");
   container.innerHTML = `<p class="vazio">Carregando serviços...</p>`;
 
   try {
-    const res = await fetch(`${API_URL}?acao=listarServicos&codigo=${encodeURIComponent(colaboradorAtual.codigo)}`).then(r => r.json());
+    const base = encodeURIComponent(colaboradorAtual.base || "");
+    const res = await fetch(`${API_URL}?acao=listarServicos&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json());
     if (!res.sucesso) {
       container.innerHTML = `<p class="vazio">Erro: ${res.erro}</p>`;
       return;
@@ -109,13 +107,11 @@ function selecionarServico(srv) {
   carregarLancamentos();
 }
 
-// ============================================
-// RESUMO (CAIXA)
-// ============================================
 async function atualizarResumo() {
   if (!servicoAtual) return;
   try {
-    const res = await fetch(`${API_URL}?acao=resumoServico&idServico=${encodeURIComponent(servicoAtual.idServico)}`).then(r => r.json());
+    const base = encodeURIComponent(colaboradorAtual.base || "");
+    const res = await fetch(`${API_URL}?acao=resumoServico&idServico=${encodeURIComponent(servicoAtual.idServico)}&base=${base}`).then(r => r.json());
     if (!res.sucesso) return;
 
     const { totalAdiantado, totalDespesas, saldoAnterior, saldo, statusSaldo } = res.caixa;
@@ -138,16 +134,14 @@ async function atualizarResumo() {
   }
 }
 
-// ============================================
-// LANÇAMENTOS
-// ============================================
 async function carregarLancamentos() {
   if (!servicoAtual) return;
   document.getElementById("listaAdiantamentos").innerHTML = `<p class="vazio">Carregando...</p>`;
   document.getElementById("listaDespesas").innerHTML = `<p class="vazio">Carregando...</p>`;
 
   try {
-    const res = await fetch(`${API_URL}?acao=listarLancamentos&idServico=${encodeURIComponent(servicoAtual.idServico)}`).then(r => r.json());
+    const base = encodeURIComponent(colaboradorAtual.base || "");
+    const res = await fetch(`${API_URL}?acao=listarLancamentos&idServico=${encodeURIComponent(servicoAtual.idServico)}&base=${base}`).then(r => r.json());
     if (!res.sucesso) return;
 
     renderTabelaAdiantamentos(res.adiantamentos);
@@ -196,9 +190,6 @@ function renderTabelaDespesas(lista) {
   el.innerHTML = html;
 }
 
-// ============================================
-// NOVO SERVIÇO
-// ============================================
 function abrirModalNovoServico() {
   document.getElementById("embarcacao").value = "";
   document.getElementById("local").value = "";
@@ -228,6 +219,7 @@ async function salvarNovoServico() {
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
         acao: "criarServico",
+        base: colaboradorAtual.base,
         codigoColaborador: colaboradorAtual.codigo,
         embarcacao, local, dataInicio
       })
@@ -246,9 +238,6 @@ async function salvarNovoServico() {
   }
 }
 
-// ============================================
-// LANÇAMENTO
-// ============================================
 function abrirModalLancamento(tipo) {
   if (!servicoAtual) return;
   modoLancamento = tipo;
@@ -293,6 +282,7 @@ async function salvarLancamento() {
 
     const payload = {
       acao: modoLancamento === "adiantamento" ? "lancarAdiantamento" : "lancarDespesa",
+      base: colaboradorAtual.base,
       idServico: servicoAtual.idServico,
       data, descricao, valor,
       comprovanteBase64, comprovanteNome
@@ -331,9 +321,6 @@ function lerComoBase64(file) {
   });
 }
 
-// ============================================
-// MODAL DE CONFIRMAÇÃO
-// ============================================
 function abrirConfirmacao(titulo, texto, callback) {
   document.getElementById("modalConfirmacaoTitulo").textContent = titulo;
   document.getElementById("modalConfirmacaoTexto").textContent = texto;
@@ -350,9 +337,6 @@ function confirmarOk() {
   if (typeof cb === "function") cb();
 }
 
-// ============================================
-// FECHAR SERVIÇO
-// ============================================
 function fecharServico() {
   if (!servicoAtual) return;
   if (servicoAtual.status === "Fechado") {
@@ -367,7 +351,11 @@ function fecharServico() {
         const res = await fetch(API_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ acao: "fecharServico", idServico: servicoAtual.idServico })
+          body: JSON.stringify({
+            acao: "fecharServico",
+            base: colaboradorAtual.base,
+            idServico: servicoAtual.idServico
+          })
         }).then(r => r.json());
 
         if (res.sucesso) {
@@ -386,15 +374,13 @@ function fecharServico() {
   );
 }
 
-// ============================================
-// DADOS BANCÁRIOS
-// ============================================
 async function abrirModalDadosBancarios() {
   limparMensagem("mensagemDadosBancarios");
   document.getElementById("modalDadosBancarios").classList.remove("hidden");
 
   try {
-    const res = await fetch(`${API_URL}?acao=obterDadosBancarios&codigo=${encodeURIComponent(colaboradorAtual.codigo)}`).then(r => r.json());
+    const base = encodeURIComponent(colaboradorAtual.base || "");
+    const res = await fetch(`${API_URL}?acao=obterDadosBancarios&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json());
     if (res.sucesso && res.dados) {
       document.getElementById("dbNome").value = res.dados.nome || "";
       document.getElementById("dbCpf").value = res.dados.cpf || "";
@@ -417,6 +403,7 @@ function fecharModalDadosBancarios() {
 async function salvarDadosBancarios() {
   const payload = {
     acao: "salvarDadosBancarios",
+    base: colaboradorAtual.base,
     codigo: colaboradorAtual.codigo,
     nome: document.getElementById("dbNome").value.trim(),
     cpf: document.getElementById("dbCpf").value.trim(),
@@ -453,9 +440,6 @@ async function salvarDadosBancarios() {
   }
 }
 
-// ============================================
-// HELPERS
-// ============================================
 function formatarMoeda(v) {
   return Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }

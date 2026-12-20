@@ -3,12 +3,13 @@ import { exigirLogin } from "./auth.js";
 
 const API_URL = CONFIG.API_RPC;
 
+let colaboradorAtual = null;
 let servicoAtual = null;
 let dadosRelatorio = null;
 
 window.addEventListener("DOMContentLoaded", async () => {
-  const colab = exigirLogin("../../index.html");
-  if (!colab) return;
+  colaboradorAtual = exigirLogin("../../index.html");
+  if (!colaboradorAtual) return;
 
   const params = new URLSearchParams(window.location.search);
   const idServico = params.get("idServico");
@@ -25,20 +26,18 @@ window.addEventListener("DOMContentLoaded", async () => {
   await carregarRelatorio(idServico);
 });
 
-// ============================================
-// CARREGAR DADOS (com comprovantes em Base64)
-// ============================================
 async function carregarRelatorio(idServico) {
   try {
+    const base = encodeURIComponent(colaboradorAtual.base || "");
     const [resumo, lanc] = await Promise.all([
-      fetch(`${API_URL}?acao=resumoServico&idServico=${encodeURIComponent(idServico)}`).then(r => r.json()),
-      fetch(`${API_URL}?acao=listarLancamentos&idServico=${encodeURIComponent(idServico)}&base64=1`).then(r => r.json())
+      fetch(`${API_URL}?acao=resumoServico&idServico=${encodeURIComponent(idServico)}&base=${base}`).then(r => r.json()),
+      fetch(`${API_URL}?acao=listarLancamentos&idServico=${encodeURIComponent(idServico)}&base64=1&base=${base}`).then(r => r.json())
     ]);
 
     if (!resumo.sucesso) return mostrarMensagem("Erro ao carregar serviço: " + resumo.erro, "erro");
     if (!lanc.sucesso) return mostrarMensagem("Erro ao carregar lançamentos: " + lanc.erro, "erro");
 
-    const resDB = await fetch(`${API_URL}?acao=obterDadosBancarios&codigo=${encodeURIComponent(resumo.servico.codigoColab)}`).then(r => r.json());
+    const resDB = await fetch(`${API_URL}?acao=obterDadosBancarios&codigo=${encodeURIComponent(resumo.servico.codigoColab)}&base=${base}`).then(r => r.json());
     const db = (resDB.sucesso && resDB.dados)
       ? resDB.dados
       : { nome: resumo.servico.nomeColab, cpf: "", banco: "", agencia: "", conta: "", pix: "" };
@@ -58,9 +57,6 @@ async function carregarRelatorio(idServico) {
   }
 }
 
-// ===========================================
-// RENDERIZAÇÃO
-// ===========================================
 function renderizarRelatorio(d) {
   const srv = d.servico;
   const db = d.db;
@@ -102,7 +98,6 @@ function renderizarRelatorio(d) {
     Array.from({ length: vaziasAd }).map(() =>
       `<tr class="h8"><td></td><td></td><td></td><td></td><td></td></tr>`).join("");
 
-  // Caixa total disponível = saldo anterior (serviços fechados) + adiantamentos deste serviço
   const saldoAnterior = Number(d.caixa.saldoAnterior) || 0;
   const adiantamentosServico = Number(d.caixa.totalAdiantado) || 0;
   const totalDisponivel = saldoAnterior + adiantamentosServico;
@@ -158,9 +153,6 @@ function renderizarComprovantes(d) {
     : `<div class="cell-vazia">Nenhum comprovante de despesa anexado.</div>`;
 }
 
-// ============================================
-// MODAL DE CONFIRMAÇÃO (DOUBLE CHECK)
-// ============================================
 function abrirModalEnvio() {
   if (!servicoAtual || !dadosRelatorio) {
     return mostrarMensagem("Relatório ainda não foi carregado.", "erro");
@@ -191,9 +183,6 @@ function limparMensagemEnvio() {
   el.className = "mensagem";
 }
 
-// ============================================
-// GERAR PDF E ENVIAR (DESTINATÁRIOS PADRÃO DO BACKEND)
-// ============================================
 async function confirmarEnvio() {
   const btn = document.getElementById("btnConfirmarEnvio");
   btn.disabled = true;
@@ -235,6 +224,7 @@ async function confirmarEnvio() {
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
         acao: "enviarRelatorioEmail",
+        base: colaboradorAtual.base,
         idServico: servicoAtual.idServico,
         pdfBase64: pdfBase64
       })
@@ -266,9 +256,6 @@ function aguardarImagens(container) {
   }));
 }
 
-// ============================================
-// HELPERS
-// ============================================
 function fmtNum(v) {
   return Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
