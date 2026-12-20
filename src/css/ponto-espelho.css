@@ -8,13 +8,13 @@ body {
 }
 
 .acoes-relatorio {
-  display: flex; gap: 10px; justify-content: center;
-  padding: 14px 10px; background: #1a2b4c;
+  display: flex; gap: 0.625rem; justify-content: center;
+  padding: 0.875rem 0.625rem; background: #1a2b4c;
   position: sticky; top: 0; z-index: 10; flex-wrap: wrap;
 }
 .btn-acao {
   background: #1a73e8; color: #fff; border: none;
-  padding: 10px 16px; border-radius: 8px; font-size: 14px;
+  padding: 0.625rem 1rem; border-radius: 0.5rem; font-size: 0.875rem;
   font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block;
 }
 .btn-acao:hover { background: #1557b0; }
@@ -22,8 +22,8 @@ body {
 .btn-voltar:hover { background: #3c4043; }
 
 .mensagem {
-  max-width: 900px; margin: 12px auto 0;
-  padding: 10px 14px; border-radius: 8px; font-size: 13px; display: none;
+  max-width: 56.25rem; margin: 0.75rem auto 0;
+  padding: 0.625rem 0.875rem; border-radius: 0.5rem; font-size: 0.8125rem; display: none;
 }
 .mensagem.sucesso { display: block; background: #e6f4ea; color: #137333; }
 .mensagem.erro { display: block; background: #fce8e6; color: #c5221f; }
@@ -40,30 +40,30 @@ body {
   margin: 12mm auto; background: #fff;
   padding: 10mm 8mm;
   overflow: hidden; page-break-after: always;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  box-shadow: 0 0.125rem 0.625rem rgba(0,0,0,0.15);
 }
 .page:last-child { page-break-after: auto; }
 
 .cabecalho-espelho {
-  font-size: 10px; margin-bottom: 6px;
+  font-size: 0.625rem; margin-bottom: 0.375rem;
 }
 .cabecalho-espelho .linha {
-  display: flex; justify-content: space-between; gap: 10px;
-  margin-bottom: 2px;
+  display: flex; justify-content: space-between; gap: 0.625rem;
+  margin-bottom: 0.125rem;
 }
 .cabecalho-espelho .linha span { font-weight: bold; }
 .cabecalho-espelho .periodo {
-  text-align: center; font-weight: bold; font-size: 12px;
-  background: #d9d9d9; padding: 4px; margin: 6px 0;
-  border: 1px solid #000;
+  text-align: center; font-weight: bold; font-size: 0.75rem;
+  background: #d9d9d9; padding: 0.25rem; margin: 0.375rem 0;
+  border: 0.0625rem solid #000;
 }
 
 table.espelho {
   width: 100%; border-collapse: collapse;
-  font-size: 10px; table-layout: fixed;
+  font-size: 0.625rem; table-layout: fixed;
 }
 table.espelho th, table.espelho td {
-  border: 1px solid #000; padding: 3px 4px;
+  border: 0.0625rem solid #000; padding: 0.1875rem 0.25rem;
   text-align: center; vertical-align: middle;
 }
 table.espelho th { background: #d9d9d9; font-weight: bold; }
@@ -79,69 +79,84 @@ table.espelho th { background: #d9d9d9; font-weight: bold; }
 .col-nao-int { width: 5%; }
 .col-hora { width: 7%; }
 
-.dia-num { font-weight: bold; font-size: 12px; }
-.dia-sem { font-size: 9px; }
+.dia-num { font-weight: bold; font-size: 0.75rem; }
+.dia-sem { 
+  font-size: 0.5625rem;
+  white-space: nowrap;
+  overflow: hidden;         
+  text-overflow: ellipsis; 
+  max-width: 100%;  
+}
+
+@media (min-width: 48rem) {
+  .dia-sem { 
+    white-space: normal !important;
+    overflow: visible;         
+    text-overflow: clip; 
+    max-width: none !important;  
+  }
+}
 
 /* Legenda */
 .legenda {
-  margin-top: 6px; padding: 4px 8px;
-  border: 1px solid #000; font-size: 10px;
-  display: flex; gap: 14px; flex-wrap: wrap;
+  margin-top: 0.375rem; padding: 0.25rem 0.5rem;
+  border: 0.0625rem solid #000; font-size: 0.625rem;
+  display: flex; gap: 0.875rem; flex-wrap: wrap;
 }
-.legenda .item { display: flex; align-items: center; gap: 4px; }
-.legenda .box { width: 14px; height: 14px; border: 1px solid #000; }
+.legenda .item { display: flex; align-items: center; gap: 0.25rem; }
+.legenda .box { width: 0.875rem; height: 0.875rem; border: 0.0625rem solid #000; }
 
 /* Ajuste necessário */
 .ajuste-tag {
-  display: inline-block; padding: 1px 4px;
-  background: #ff4500; color: #fff; font-size: 8px;
-  font-weight: bold; border-radius: 3px;
+  display: inline-block; padding: 0.0625rem 0.25rem;
+  background: #ff4500; color: #fff; font-size: 0.5rem;
+  font-weight: bold; border-radius: 0.1875rem;
 }
 
 /* ============================================
    RESPONSIVO — TABLET
    ============================================ */
-@media (max-width: 900px) {
+@media (max-width: 56.25rem) {
   .page {
     width: 100%;
     min-height: auto;
-    margin: 8px auto;
+    margin: 0.5rem auto;
     padding: 6mm 4mm;
   }
 
   .cabecalho-espelho .linha {
     flex-direction: column;
-    gap: 2px;
+    gap: 0.125rem;
   }
 
-  table.espelho { font-size: 8px; }
-  table.espelho th, table.espelho td { padding: 2px 2px; }
+  table.espelho { font-size: 0.5rem; }
+  table.espelho th, table.espelho td { padding: 0.125rem 0.125rem; }
 
   .col-just { width: 18%; }
-  .legenda { font-size: 9px; gap: 8px; }
-  .legenda .box { width: 12px; height: 12px; }
+  .legenda { font-size: 0.5625rem; gap: 0.5rem; }
+  .legenda .box { width: 0.75rem; height: 0.75rem; }
 }
 
 /* ============================================
    RESPONSIVO — CELULAR
    ============================================ */
-@media (max-width: 640px) {
-  .acoes-relatorio { padding: 10px 8px; gap: 8px; }
-  .btn-acao { padding: 8px 12px; font-size: 13px; }
+@media (max-width: 40rem) {
+  .acoes-relatorio { padding: 0.625rem 0.5rem; gap: 0.5rem; }
+  .btn-acao { padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
 
   .page { padding: 4mm 3mm; }
 
-  table.espelho { font-size: 7px; }
-  table.espelho th, table.espelho td { padding: 1px 1px; }
+  table.espelho { font-size: 0.4375rem; }
+  table.espelho th, table.espelho td { padding: 0.0625rem 0.0625rem; }
 
-  .dia-num { font-size: 10px; }
-  .dia-sem { font-size: 8px; }
+  .dia-num { font-size: 0.625rem; }
+  .dia-sem { font-size: 0.5rem; }
 
-  .cabecalho-espelho { font-size: 9px; }
-  .cabecalho-espelho .periodo { font-size: 10px; padding: 3px; }
+  .cabecalho-espelho { font-size: 0.5625rem; }
+  .cabecalho-espelho .periodo { font-size: 0.625rem; padding: 0.1875rem; }
 
-  .legenda { font-size: 8px; gap: 6px; padding: 3px 6px; }
-  .legenda .box { width: 10px; height: 10px; }
+  .legenda { font-size: 0.5rem; gap: 0.375rem; padding: 0.1875rem 0.375rem; }
+  .legenda .box { width: 0.625rem; height: 0.625rem; }
 }
 
 /* ============================================
@@ -164,7 +179,7 @@ table.espelho th { background: #d9d9d9; font-weight: bold; }
     box-shadow: none;
     page-break-after: always;
   }
-  table.espelho { font-size: 10px; }
-  table.espelho th, table.espelho td { padding: 3px 4px; }
+  table.espelho { font-size: 0.625rem; }
+  table.espelho th, table.espelho td { padding: 0.1875rem 0.25rem; }
   .col-just { width: 22%; }
 }
