@@ -1,0 +1,175 @@
+@import url("./global.css");
+
+body { padding: 20px; }
+
+.wrapper {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.banner {
+  width: 100%;
+  height: 140px;
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  background: #f0f0f0;
+}
+.banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+  display: block;
+}
+
+.container {
+  width: 100%;
+  background: #fff;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  padding: 28px;
+}
+
+.topo-modulo { margin-bottom: 22px; }
+.topo-modulo h1 {
+  font-size: 22px;
+  color: var(--azul);
+  margin: 12px 0 6px;
+}
+.subtitle {
+  color: var(--cinza-texto);
+  font-size: 13px;
+}
+.btn-voltar {
+  display: inline-block;
+  font-size: 13px;
+  color: var(--azul);
+  text-decoration: none;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.btn-voltar:hover { text-decoration: underline; }
+
+/* ============================================
+   CARDS EXPANSÍVEIS (ACCORDION)
+   ============================================ */
+.admin-card {
+  border: 1px solid var(--cinza-borda);
+  border-radius: 12px;
+  margin-bottom: 14px;
+  background: #fff;
+  overflow: hidden;
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.admin-card:hover {
+  border-color: #c9d4e8;
+  box-shadow: 0 2px 10px rgba(26, 43, 76, 0.06);
+}
+.admin-card.open {
+  border-color: var(--azul);
+  box-shadow: 0 4px 16px rgba(26, 115, 232, 0.12);
+}
+
+/* Cabeçalho clicável */
+.admin-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  background: #fff;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+.admin-card-header:hover {
+  background: var(--cinza-fundo);
+}
+.admin-card-header:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: -2px;
+}
+
+.admin-card-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: var(--cinza-fundo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+.admin-card.open .admin-card-icon {
+  background: #e8f0fe;
+}
+
+.admin-card-title {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.admin-card-title strong {
+  font-size: 15px;
+  color: var(--azul-escuro);
+  font-weight: 700;
+}
+.admin-card-title small {
+  font-size: 12px;
+  color: var(--cinza-texto);
+}
+
+.admin-card-chevron {
+  font-size: 18px;
+  color: var(--cinza-texto);
+  transition: transform 0.25s;
+  flex-shrink: 0;
+}
+.admin-card.open .admin-card-chevron {
+  transform: rotate(180deg);
+  color: var(--azul);
+}
+
+/* Corpo (conteúdo colapsável) */
+.admin-card-body {
+  max-height: 0;
+  overflow: hidden;
+  padding: 0 18px;
+  opacity: 0;
+  transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.2s ease;
+}
+.admin-card.open .admin-card-body {
+  max-height: 900px; /* suficiente para os formulários */
+  padding: 4px 18px 20px;
+  opacity: 1;
+  border-top: 1px solid var(--cinza-borda);
+}
+
+/* Ajustes dos inputs dentro do card */
+.admin-card-body .form-group:first-child {
+  margin-top: 14px;
+}
+.admin-card-body .btn {
+  margin-top: 8px;
+}
+.admin-card-body .mensagem {
+  margin-top: 12px;
+}
+
+/* Responsivo */
+@media (max-width: 640px) {
+  .banner { height: 110px; }
+  .container { padding: 20px 16px; }
+  .admin-card-header { padding: 14px; gap: 10px; }
+  .admin-card-icon { width: 36px; height: 36px; font-size: 18px; }
+  .admin-card-title strong { font-size: 14px; }
+  .admin-card-title small { font-size: 11px; }
+  .admin-card-body { padding: 0 14px; }
+  .admin-card.open .admin-card-body { padding: 4px 14px 18px; }
+}

@@ -7,9 +7,6 @@ let codigoPrimeiroAcesso = null;
 let basePrimeiroAcesso = null;
 
 // ============================================
-// BOTÃO "ATIVAR ENVIO DE E-MAIL" (só para LÍDER)
-// ============================================
-// ============================================
 // WIDGET "AUTENTICAR CONTA CORPORATIVA" (LÍDER)
 // ============================================
 function atualizarWidgetAuthLider(autenticado) {
@@ -50,7 +47,6 @@ async function configurarBotaoAutorizarEmail(colab) {
   const base = encodeURIComponent((colab && colab.base) || "");
   const codigo = encodeURIComponent((colab && colab.codigo) || "");
 
-  // Verifica se o líder já possui refresh_token salvo
   let autenticado = false;
   try {
     const res = await fetch(
@@ -89,6 +85,25 @@ async function configurarBotaoAutorizarEmail(colab) {
 }
 
 // ============================================
+// BADGE "ADM" (somente LÍDER)
+// ============================================
+function configurarBotaoAdmin(colab) {
+  const btn = document.getElementById("btnAdmin");
+  if (!btn) return;
+
+  const isLider = String((colab && colab.perfil) || "").toUpperCase() === "LIDER";
+  if (!isLider) {
+    btn.classList.add("hidden");
+    return;
+  }
+
+  btn.classList.remove("hidden");
+  btn.onclick = () => {
+    window.location.href = "./src/html/admin.html";
+  };
+}
+
+// ============================================
 // LOGIN
 // ============================================
 async function entrar() {
@@ -123,6 +138,7 @@ async function entrar() {
       salvarSessao(res.colaborador);
       renderizarPerfil(res.colaborador);
       configurarBotaoAutorizarEmail(res.colaborador);
+      configurarBotaoAdmin(res.colaborador);
       document.getElementById("telaLogin").classList.add("hidden");
       document.getElementById("telaMenu").classList.remove("hidden");
     } else {
@@ -158,6 +174,7 @@ async function confirmarCriacaoSenha() {
       salvarSessao(res.colaborador);
       renderizarPerfil(res.colaborador);
       configurarBotaoAutorizarEmail(res.colaborador);
+      configurarBotaoAdmin(res.colaborador);
       document.getElementById("telaLogin").classList.add("hidden");
       document.getElementById("telaMenu").classList.remove("hidden");
     } else {
@@ -187,6 +204,11 @@ function sair() {
   document.getElementById("codigo").value = "";
   document.getElementById("senha").value = "";
   limparMensagem("mensagemLogin");
+
+  const btnAdmin = document.getElementById("btnAdmin");
+  if (btnAdmin) btnAdmin.classList.add("hidden");
+  const widgetAuth = document.getElementById("widgetAuthLider");
+  if (widgetAuth) widgetAuth.classList.add("hidden");
 }
 
 // ============================================
@@ -197,6 +219,7 @@ window.addEventListener("DOMContentLoaded", () => {
   if (salvo && salvo.codigo) {
     renderizarPerfil(salvo);
     configurarBotaoAutorizarEmail(salvo);
+    configurarBotaoAdmin(salvo);
     document.getElementById("telaLogin").classList.add("hidden");
     document.getElementById("telaMenu").classList.remove("hidden");
   }

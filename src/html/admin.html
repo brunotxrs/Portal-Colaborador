@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administração — Portal do Colaborador</title>
+  <link rel="shortcut icon" href="../assets/favicon/favicon-login.ico" type="image/x-icon">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+  <div class="wrapper">
+    <div class="banner">
+      <img src="../assets/img/banner-epi.jpeg" alt="Administração">
+    </div>
+    <div class="container">
+      <div class="topo-modulo">
+        <a href="../../index.html" class="btn-voltar">⬅ Voltar ao Menu</a>
+        <h1>⚙️ Administração</h1>
+        <p class="subtitle">Toque em um card para abrir o formulário</p>
+      </div>
+
+      <!-- CARD 1 — NOVO COLABORADOR -->
+      <section class="admin-card" data-card="colab">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">👤</span>
+          <span class="admin-card-title">
+            <strong>Novo Colaborador</strong>
+            <small>Cadastrar código, nome, perfil e e-mail</small>
+          </span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
+          <div class="form-group">
+            <label for="colabCodigo">Código Funcional *</label>
+            <input type="text" id="colabCodigo" placeholder="Ex: 75">
+          </div>
+
+          <div class="form-group">
+            <label for="colabNome">Nome Completo *</label>
+            <input type="text" id="colabNome" placeholder="Ex: João da Silva">
+          </div>
+
+          <div class="form-group">
+            <label for="colabPerfil">Perfil / Função *</label>
+            <input
+              type="text"
+              id="colabPerfil"
+              list="listaPerfis"
+              placeholder="Ex: Inspetor I, TST, Supervisor, COLABORADOR"
+              autocomplete="off"
+            >
+            <datalist id="listaPerfis">
+              <option value="COLABORADOR"></option>
+              <option value="LIDER"></option>
+              <option value="Inspetor I"></option>
+              <option value="TST"></option>
+              <option value="Gerente"></option>
+            </datalist>
+          </div>
+
+          <div class="form-group">
+            <label for="colabEmail">E-mail (opcional)</label>
+            <input type="email" id="colabEmail" placeholder="joao@eqtmaritime.com">
+          </div>
+
+          <button class="btn" id="btnAddColab">Cadastrar Colaborador</button>
+          <div id="msgColab" class="mensagem"></div>
+        </div>
+      </section>
+
+      <!-- CARD 2 — NOVO EPI -->
+      <section class="admin-card" data-card="epi">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">🦺</span>
+          <span class="admin-card-title">
+            <strong>Novo EPI</strong>
+            <small>Cadastrar código, nome, CA e estoque inicial</small>
+          </span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
+          <div class="form-group">
+            <label for="epiCodigo">Código do EPI *</label>
+            <input type="text" id="epiCodigo" placeholder="Ex: EPI-11">
+          </div>
+
+          <div class="form-group">
+            <label for="epiNome">Nome do EPI *</label>
+            <input type="text" id="epiNome" placeholder="Ex: Capacete de Segurança">
+          </div>
+
+          <div class="form-group">
+            <label for="epiCA">CA (Certificado de Aprovação)</label>
+            <input type="text" id="epiCA" placeholder="Ex: 12345">
+          </div>
+
+          <div class="form-group">
+            <label for="epiQtdInicial">Quantidade Inicial *</label>
+            <input type="number" id="epiQtdInicial" min="0" value="0">
+          </div>
+
+          <button class="btn" id="btnAddEpi">Cadastrar EPI</button>
+          <div id="msgEpi" class="mensagem"></div>
+        </div>
+      </section>
+
+      <!-- CARD 3 — ENTRADA DE ESTOQUE -->
+      <section class="admin-card" data-card="entrada">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">📦</span>
+          <span class="admin-card-title">
+            <strong>Entrada de Estoque</strong>
+            <small>Adicionar quantidade a um EPI existente</small>
+          </span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
+          <div class="form-group">
+            <label for="entradaCodigo">EPI *</label>
+            <select id="entradaCodigo">
+              <option value="">Carregando...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="entradaQtd">Quantidade a Adicionar *</label>
+            <input type="number" id="entradaQtd" min="1" value="1">
+          </div>
+
+          <button class="btn" id="btnEntradaEstoque">Registrar Entrada</button>
+          <div id="msgEntrada" class="mensagem"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="../js/admin.js"></script>
+</body>
+</html>

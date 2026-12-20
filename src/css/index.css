@@ -205,6 +205,33 @@
   cursor: default;
 }
 
+/* Badge ADM no canto superior direito do card */
+.admin-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: #f9ab00;
+  color: #1a2b4c;
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(249, 171, 0, 0.35);
+  transition: background 0.2s, transform 0.15s;
+  z-index: 10;
+}
+.admin-badge:hover {
+  background: #e09b00;
+  transform: translateY(-1px);
+}
+
+/* Garante que o badge fique posicionado dentro do card */
+.login-card {
+  position: relative;
+}
+
 @media (max-width: 640px) {
   .auth-lider-label {
     font-size: 12px;
