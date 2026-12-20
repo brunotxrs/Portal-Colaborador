@@ -8,9 +8,6 @@ let colaboradorAtual = null;
 let epis = [];
 let itensParaConfirmar = [];
 
-// ============================================
-// INICIALIZAÇÃO
-// ============================================
 window.addEventListener("DOMContentLoaded", () => {
   colaboradorAtual = exigirLogin("../../index.html");
   if (!colaboradorAtual) return;
@@ -26,12 +23,10 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnFecharHistorico").addEventListener("click", fecharHistorico);
 });
 
-// ============================================
-// CARREGAR EPIs
-// ============================================
 async function carregarEpis() {
   try {
-    const res = await fetch(`${API_URL}?acao=epis`).then(r => r.json());
+    const base = encodeURIComponent(colaboradorAtual.base || "");
+    const res = await fetch(`${API_URL}?acao=epis&base=${base}`).then(r => r.json());
     if (res.sucesso) renderEpis(res.epis);
     else mostrarMensagem("Erro ao carregar EPIs: " + res.erro, "erro");
   } catch (err) {
@@ -71,9 +66,6 @@ function toggleQtd(idx) {
   if (chk.checked && (!qtd.value || qtd.value < 1)) qtd.value = 1;
 }
 
-// ============================================
-// ENVIAR (ABRE MODAL DE CONFIRMAÇÃO)
-// ============================================
 function enviar() {
   if (!colaboradorAtual) return mostrarMensagem("Sessão expirada. Faça login novamente.", "erro");
   const tipo = document.getElementById("tipo").value;
@@ -130,7 +122,8 @@ async function confirmarEnvio() {
       tipo,
       codigoColaborador: colaboradorAtual.codigo,
       nomeColaborador: colaboradorAtual.nome,
-      itens: itensParaConfirmar
+      itens: itensParaConfirmar,
+      base: colaboradorAtual.base
     };
     const res = await fetch(API_URL, {
       method: "POST",
@@ -158,9 +151,6 @@ async function confirmarEnvio() {
   }
 }
 
-// ============================================
-// HISTÓRICO
-// ============================================
 async function abrirHistorico() {
   if (!colaboradorAtual) return mostrarMensagem("Sessão expirada. Faça login novamente.", "erro");
   document.getElementById("histColabInfo").textContent =
@@ -169,7 +159,8 @@ async function abrirHistorico() {
   document.getElementById("modalHistorico").classList.remove("hidden");
 
   try {
-    const res = await fetch(`${API_URL}?acao=historico&codigo=${encodeURIComponent(colaboradorAtual.codigo)}`).then(r => r.json());
+    const base = encodeURIComponent(colaboradorAtual.base || "");
+    const res = await fetch(`${API_URL}?acao=historico&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json());
 
     if (!res.sucesso || !res.historico || res.historico.length === 0) {
       document.getElementById("histConteudo").innerHTML = `<p style="color:#777;">Nenhuma movimentação registrada ainda.</p>`;
@@ -210,9 +201,6 @@ function fecharHistorico() {
   document.getElementById("modalHistorico").classList.add("hidden");
 }
 
-// ============================================
-// SAIR / TROCAR COLABORADOR
-// ============================================
 function sair() {
   limparSessao();
   window.location.href = "../../index.html";
