@@ -47,14 +47,41 @@ function bind(id, evento, fn) {
 }
 
 // ============================================
-// CARREGAR
+// MODAL DE CONFIRMAÇÃO (substitui window.confirm)
 // ============================================
+function confirmarModal(titulo, texto, textoOk = "Confirmar") {
+  return new Promise((resolve) => {
+    const modal = document.getElementById("modalConfirmacao");
+    const tituloEl = document.getElementById("modalConfTitulo");
+    const textoEl = document.getElementById("modalConfTexto");
+    const btnCancelar = document.getElementById("btnModalConfCancelar");
+    const btnOk = document.getElementById("btnModalConfOk");
+
+    tituloEl.textContent = titulo;
+    textoEl.textContent = texto;
+    btnOk.textContent = textoOk;
+
+    const fechar = (resultado) => {
+      modal.classList.add("hidden");
+      btnCancelar.onclick = null;
+      btnOk.onclick = null;
+      resolve(resultado);
+    };
+
+    btnCancelar.onclick = () => fechar(false);
+    btnOk.onclick = () => fechar(true);
+
+    modal.classList.remove("hidden");
+  });
+}
+
 async function carregarTudo() {
   try {
+    const base = encodeURIComponent(colaboradorAtual.base || "");
     const [jRes, pRes, fRes] = await Promise.all([
-      fetch(`${API_URL}?acao=obterJornada&codigo=${encodeURIComponent(colaboradorAtual.codigo)}`).then(r => r.json()),
-      fetch(`${API_URL}?acao=listarPontoMes&codigo=${encodeURIComponent(colaboradorAtual.codigo)}`).then(r => r.json()),
-      fetch(`${API_URL}?acao=listarFeriados`).then(r => r.json())
+      fetch(`${API_URL}?acao=obterJornada&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json()),
+      fetch(`${API_URL}?acao=listarPontoMes&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json()),
+      fetch(`${API_URL}?acao=listarFeriados&base=${base}`).then(r => r.json())
     ]);
 
     jornadaAtual = (jRes && jRes.sucesso) ? jRes.jornada : null;
@@ -79,10 +106,6 @@ async function carregarTudo() {
   }
 }
 
-// ============================================
-// LISTA DE LANÇAMENTOS
-// ============================================
-// Sanitiza Date do Sheets ou string com GMT para dd/MM/yyyy (ou com hora)
 function _sanitizarData(valor, comHora = false) {
   if (!valor) return "";
   if (valor instanceof Date && !isNaN(valor.getTime())) {
@@ -95,7 +118,6 @@ function _sanitizarData(valor, comHora = false) {
     return `${d}/${m}/${a} ${hh}:${mm}`;
   }
   let s = String(valor).trim();
-  // Se veio "Fri Dec 18 2026 00:00:00 GMT-0400..."
   const parsed = new Date(s);
   if (!isNaN(parsed.getTime()) && /GMT|UTC|^\w{3}\s+\w{3}/.test(s)) {
     const d = String(parsed.getDate()).padStart(2, "0");
@@ -106,7 +128,6 @@ function _sanitizarData(valor, comHora = false) {
     const mm = String(parsed.getMinutes()).padStart(2, "0");
     return `${d}/${m}/${a} ${hh}:${mm}`;
   }
-  // Se já é dd/MM/yyyy ou dd/MM/yyyy HH:mm
   if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) {
     return comHora ? s : s.substring(0, 10);
   }
@@ -157,14 +178,12 @@ function renderizarLista() {
 
     const servico = String(l.servicoNavio || "").trim();
 
-    // Limpa observação: tira "Turno: ...", datas cruas GMT, espaços extras
     let obsLimpa = String(l.observacao || "")
       .replace(/Turno:\s*\d{2}\/\d{2}\/\d{4}[^|]*/gi, "")
       .replace(/\b\w{3}\s+\w{3}\s+\d{2}\s+\d{4}[^|]*GMT[^|]*/gi, "")
       .replace(/\s+/g, " ")
       .trim();
 
-    // Se a observação ainda tiver " | ", separa em linhas bonitas
     const obsLinhas = obsLimpa
       ? obsLimpa.split("|").map(t => t.trim()).filter(Boolean)
       : [];
@@ -205,9 +224,6 @@ function calcularSobraExibir(l) {
   return "—";
 }
 
-// ============================================
-// JORNADA (MODAL)
-// ============================================
 function abrirModalJornada() {
   limparMensagem("mensagemJornada");
 
@@ -239,6 +255,7 @@ function fecharModalJornada() {
 async function salvarJornada() {
   const payload = {
     acao: "salvarJornada",
+    base: colaboradorAtual.base,
     codigo: colaboradorAtual.codigo,
     nome: colaboradorAtual.nome,
     escala: document.getElementById("jornEscala").value,
@@ -278,9 +295,6 @@ async function salvarJornada() {
   }
 }
 
-// ============================================
-// LANÇAMENTO (MODAL SIMPLIFICADO) — COM EDIÇÃO
-// ============================================
 function abrirModalLancamento() {
   if (!jornadaAtual) {
     mostrarMensagem("mensagem", "Configure sua jornada antes de lançar.", "erro");
@@ -318,7 +332,7 @@ function abrirModalLancamento() {
   setTimeout(() => preencherModalComExistente(hojeISO), 100);
 }
 
-function preencherModalComExistente(dataISO) {
+async function preencherModalComExistente(dataISO) {
   const dataBR = isoParaBR(dataISO);
   if (!dataBR) return;
 
@@ -329,8 +343,10 @@ function preencherModalComExistente(dataISO) {
 
   if (!existente) return;
 
-  const querAtualizar = window.confirm(
-    `⚠️ Já existe o lançamento ${existente.id} em ${dataBR}.\n\nDeseja atualizar esse lançamento?`
+  const querAtualizar = await confirmarModal(
+    "⚠️ Lançamento já existe",
+    `Já existe o lançamento ${existente.id} em ${dataBR}.\n\nDeseja atualizar esse lançamento?`,
+    "Atualizar"
   );
 
   if (!querAtualizar) {
@@ -486,6 +502,7 @@ async function salvarLancamento() {
 
   const payload = {
     acao: "salvarLancamentoPonto",
+    base: colaboradorAtual.base,
     codigoColab: colaboradorAtual.codigo,
     nomeColab: colaboradorAtual.nome,
     data,
@@ -643,11 +660,10 @@ function calcularPreviaRemanejamento() {
   const quantidadeIntervalos = Math.max(1, diasDecorridos);
   const naoIntervalo = document.getElementById("lancNaoIntervalo")?.checked;
 
-  // Se marcou "Não houve intervalo", soma +2h ao bruto (jornada cheia).
   const horasTrabalhadas = naoIntervalo
-    ? bruto + intervalo * quantidadeIntervalos
-    : Math.max(0, bruto - intervalo * quantidadeIntervalos);
-
+  ? bruto
+  : Math.max(0, bruto - intervalo * quantidadeIntervalos);
+  
   const diaSemana = inicio.getDay();
   const dataBR = isoParaBR(dataInicio);
   const ehFeriado = feriados.some(f => {
@@ -756,9 +772,6 @@ function atualizarResumoSelecaoRemanejamento(evento) {
   }
 }
 
-// ============================================
-// NAVEGAÇÃO
-// ============================================
 function abrirEspelho() {
   const mesFiltro = document.getElementById("filtroMes").value;
   if (!mesFiltro) return mostrarMensagem("mensagem", "Selecione um mês primeiro.", "erro");
