@@ -154,7 +154,7 @@
         <div class="form-group">
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
             <input type="checkbox" id="lancNaoIntervalo" style="width:auto;">
-            <span>[X] Não houve intervalo (+2h ao total)</span>
+            <span>[X] Não houve intervalo</span>
           </label>
         </div>
 
@@ -217,6 +217,18 @@
         <div class="modal-acoes">
           <button type="button" class="btn btn-secundario" id="btnCancelarLancamento">Cancelar</button>
           <button type="button" class="btn" id="btnSalvarLancamento">Salvar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Confirmação Genérico -->
+    <div id="modalConfirmacao" class="modal-overlay hidden">
+      <div class="modal-box">
+        <h3 id="modalConfTitulo">⚠️ Aviso</h3>
+        <p class="modal-sub" id="modalConfTexto">—</p>
+        <div class="modal-acoes">
+          <button type="button" class="btn btn-secundario" id="btnModalConfCancelar">Cancelar</button>
+          <button type="button" class="btn" id="btnModalConfOk">Confirmar</button>
         </div>
       </div>
     </div>
