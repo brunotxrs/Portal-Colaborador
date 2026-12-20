@@ -2,14 +2,17 @@ import { login, criarSenha, salvarSessao, obterSessao, limparSessao } from "./au
 import { mostrarMensagem, limparMensagem, renderizarPerfil } from "./ui.js";
 
 let codigoPrimeiroAcesso = null;
+let basePrimeiroAcesso = null;
 
 // ============================================
 // LOGIN
 // ============================================
 async function entrar() {
+  const base = document.getElementById("base").value.trim();
   const codigo = document.getElementById("codigo").value.trim();
   const senha = document.getElementById("senha").value.trim();
 
+  if (!base) return mostrarMensagem("mensagemLogin", "Informe a Base (ex.: EQT-ITA).", "erro");
   if (!codigo) return mostrarMensagem("mensagemLogin", "Informe o código funcional.", "erro");
 
   const btn = document.getElementById("btnEntrar");
@@ -18,10 +21,11 @@ async function entrar() {
   limparMensagem("mensagemLogin");
 
   try {
-    const res = await login(codigo, senha);
+    const res = await login(codigo, senha, base);
 
     if (res.primeiroAcesso) {
       codigoPrimeiroAcesso = res.colaborador.codigo;
+      basePrimeiroAcesso = res.colaborador.base || base;
       document.getElementById("modalPrimeiroAcessoInfo").textContent =
         `Olá, ${res.colaborador.nome}! Como é seu primeiro acesso, crie uma senha para continuar.`;
       document.getElementById("novaSenha").value = "";
@@ -62,7 +66,7 @@ async function confirmarCriacaoSenha() {
   btn.textContent = "Salvando...";
 
   try {
-    const res = await criarSenha(codigoPrimeiroAcesso, senha);
+    const res = await criarSenha(codigoPrimeiroAcesso, senha, basePrimeiroAcesso);
 
     if (res.sucesso) {
       fecharPrimeiroAcesso();
@@ -84,6 +88,7 @@ async function confirmarCriacaoSenha() {
 function fecharPrimeiroAcesso() {
   document.getElementById("modalPrimeiroAcesso").classList.add("hidden");
   codigoPrimeiroAcesso = null;
+  basePrimeiroAcesso = null;
 }
 
 // ============================================
@@ -102,7 +107,6 @@ function sair() {
 // AUTO-LOGIN + EVENTOS
 // ============================================
 window.addEventListener("DOMContentLoaded", () => {
-  // Sessão já salva → vai direto pro menu
   const salvo = obterSessao();
   if (salvo && salvo.codigo) {
     renderizarPerfil(salvo);
@@ -110,13 +114,11 @@ window.addEventListener("DOMContentLoaded", () => {
     document.getElementById("telaMenu").classList.remove("hidden");
   }
 
-  // Botões
   document.getElementById("btnEntrar").addEventListener("click", entrar);
   document.getElementById("btnSair").addEventListener("click", sair);
   document.getElementById("btnConfirmarSenha").addEventListener("click", confirmarCriacaoSenha);
   document.getElementById("btnCancelarPrimeiroAcesso").addEventListener("click", fecharPrimeiroAcesso);
 
-  // Enter dispara login
   document.getElementById("senha").addEventListener("keydown", e => {
     if (e.key === "Enter") entrar();
   });

@@ -27,20 +27,20 @@ export function exigirLogin(caminhoLogin = "../../index.html") {
   return colab;
 }
 
-export async function login(codigo, senha) {
+export async function login(codigo, senha, base) {
   const res = await fetch(CONFIG.API_AUTH, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ acao: "login", codigo, senha })
+    body: JSON.stringify({ acao: "login", codigo, senha, base })
   }).then(r => r.json());
   return res;
 }
 
-export async function criarSenha(codigo, senha) {
+export async function criarSenha(codigo, senha, base) {
   const res = await fetch(CONFIG.API_AUTH, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ acao: "criarSenha", codigo, senha })
+    body: JSON.stringify({ acao: "criarSenha", codigo, senha, base })
   }).then(r => r.json());
   return res;
 }
