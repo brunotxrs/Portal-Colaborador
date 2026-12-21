@@ -26,6 +26,33 @@
       </div>
 
       <div id="painelMaster" class="hidden">
+        <div id="perfilMaster">
+          <img id="fotoMasterPreview" alt="Foto do mestre" style="width:96px;height:96px;border-radius:50%;object-fit:cover;display:none;margin:0 auto 1rem">
+          <div class="form-group">
+            <label for="nomeMaster">Meu nome</label>
+            <input type="text" id="nomeMaster">
+          </div>
+          <div class="form-group">
+            <label for="emailMaster">Meu e-mail</label>
+            <input type="email" id="emailMaster">
+          </div>
+          <div class="form-group">
+            <label for="fotoMaster">Foto de perfil</label>
+            <input type="file" id="fotoMaster" accept="image/png,image/jpeg,image/webp">
+          </div>
+          <button class="btn" id="btnSalvarPerfilMaster">Salvar perfil</button>
+          <div class="form-group">
+            <label for="senhaAtualMaster">Senha atual</label>
+            <input type="password" id="senhaAtualMaster" autocomplete="current-password">
+          </div>
+          <div class="form-group">
+            <label for="novaSenhaMaster">Nova senha (mín. 12 caracteres)</label>
+            <input type="password" id="novaSenhaMaster" autocomplete="new-password">
+          </div>
+          <button class="btn btn-secundario" id="btnTrocarSenhaMaster">Trocar senha</button>
+          <div id="mensagemPerfil" class="mensagem"></div>
+        </div>
+
         <h2>Criar base</h2>
         <div class="form-group">
           <label for="baseCodigo">Sigla da base</label>
@@ -44,7 +71,7 @@
         </div>
         <div class="form-group">
           <label for="liderCodigo">Código do líder</label>
-          <input type="text" id="liderCodigo" placeholder="Ex: BRUNO">
+          <input type="text" id="liderCodigo" placeholder="Ex: BRUNO.ITA">
         </div>
         <div class="form-group">
           <label for="liderNome">Nome do líder</label>
