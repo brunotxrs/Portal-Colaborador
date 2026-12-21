@@ -1,7 +1,6 @@
+import { CONFIG } from "./config.js";
 import { login, criarSenha, salvarSessao, obterSessao, limparSessao } from "./auth.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil } from "./ui.js";
-
-const URL_MAILER = "https://script.google.com/macros/s/AKfycbzmMghjtKUbEqWI49EvI-i9IZx3mVHWe76umCy9mbJ_7gK-xh5SyM6c60yMVkkD6Xm4/exec";
 
 let codigoPrimeiroAcesso = null;
 let basePrimeiroAcesso = null;
@@ -50,7 +49,7 @@ async function configurarBotaoAutorizarEmail(colab) {
   let autenticado = false;
   try {
     const res = await fetch(
-      `${URL_MAILER}?acao=statusToken&base=${base}&codigo=${codigo}`
+      `${CONFIG.API_MAILER}?acao=statusToken&base=${base}&codigo=${codigo}`
     ).then(r => r.json());
     autenticado = !!(res && res.sucesso && res.temToken);
   } catch (err) {
@@ -65,7 +64,7 @@ async function configurarBotaoAutorizarEmail(colab) {
     try {
       circle.disabled = true;
       const res = await fetch(
-        `${URL_MAILER}?acao=authUrl&base=${base}&codigo=${codigo}`
+        `${CONFIG.API_MAILER}?acao=authUrl&base=${base}&codigo=${codigo}`
       ).then(r => r.json());
 
       if (res.sucesso && res.url) {
@@ -225,6 +224,9 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("btnEntrar").addEventListener("click", entrar);
+  document.getElementById("btnMaster").addEventListener("click", () => {
+    window.location.href = "./src/html/master.html";
+  });
   document.getElementById("btnSair").addEventListener("click", sair);
   document.getElementById("btnConfirmarSenha").addEventListener("click", confirmarCriacaoSenha);
   document.getElementById("btnCancelarPrimeiroAcesso").addEventListener("click", fecharPrimeiroAcesso);

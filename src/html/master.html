@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal do Colaborador - Administrador Master</title>
+  <link rel="stylesheet" href="../css/index.css">
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="login-card">
+      <h1>👑 Administrador Master</h1>
+      <p class="subtitle">Área exclusiva do desenvolvedor</p>
+
+      <div id="telaLoginMaster">
+        <div class="form-group">
+          <label for="codigoMaster">Código do mestre</label>
+          <input type="text" id="codigoMaster" value="BRUNO" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="senhaMaster">Senha</label>
+          <input type="password" id="senhaMaster" autocomplete="current-password">
+        </div>
+        <button class="btn" id="btnEntrarMaster">Entrar como Master</button>
+        <div id="mensagemMaster" class="mensagem"></div>
+      </div>
+
+      <div id="painelMaster" class="hidden">
+        <h2>Criar base</h2>
+        <div class="form-group">
+          <label for="baseCodigo">Sigla da base</label>
+          <input type="text" id="baseCodigo" placeholder="Ex: EQT-ITA">
+        </div>
+        <div class="form-group">
+          <label for="baseNome">Nome da base</label>
+          <input type="text" id="baseNome" placeholder="Ex: Itacoatiara">
+        </div>
+        <button class="btn" id="btnCriarBase">Criar base</button>
+
+        <h2>Criar líder da base</h2>
+        <div class="form-group">
+          <label for="liderBase">Base</label>
+          <select id="liderBase"></select>
+        </div>
+        <div class="form-group">
+          <label for="liderCodigo">Código do líder</label>
+          <input type="text" id="liderCodigo" placeholder="Ex: BRUNO">
+        </div>
+        <div class="form-group">
+          <label for="liderNome">Nome do líder</label>
+          <input type="text" id="liderNome" placeholder="Nome completo">
+        </div>
+        <div class="form-group">
+          <label for="liderEmail">E-mail do líder</label>
+          <input type="email" id="liderEmail" placeholder="lider@empresa.com">
+        </div>
+        <button class="btn" id="btnCriarLider">Criar líder e gerar código de ativação</button>
+
+        <div id="resultadoMaster" class="mensagem"></div>
+        <h2>Bases existentes</h2>
+        <ul id="listaBases"></ul>
+        <button class="btn btn-secundario" id="btnSairMaster">Sair</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="../js/master.js"></script>
+</body>
+</html>
