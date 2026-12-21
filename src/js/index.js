@@ -158,7 +158,7 @@ async function confirmarCriacaoSenha() {
   const senha = document.getElementById("novaSenha").value.trim();
   const confirma = document.getElementById("confirmaSenha").value.trim();
 
-  if (senha.length < 6) return mostrarMensagem("mensagemPrimeiroAcesso", "A senha deve ter no mínimo 6 caracteres.", "erro");
+  if (senha.length < 8) return mostrarMensagem("mensagemPrimeiroAcesso", "A senha deve ter no mínimo 8 caracteres.", "erro");
   if (senha !== confirma) return mostrarMensagem("mensagemPrimeiroAcesso", "As senhas não coincidem.", "erro");
 
   const btn = document.getElementById("btnConfirmarSenha");
@@ -166,7 +166,8 @@ async function confirmarCriacaoSenha() {
   btn.textContent = "Salvando...";
 
   try {
-    const res = await criarSenha(codigoPrimeiroAcesso, senha, basePrimeiroAcesso);
+    const codigoAtivacao = document.getElementById("codigoAtivacao").value.trim();
+    const res = await criarSenha(codigoPrimeiroAcesso, senha, basePrimeiroAcesso, codigoAtivacao);
 
     if (res.sucesso) {
       fecharPrimeiroAcesso();
@@ -235,3 +236,28 @@ window.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Enter") entrar();
   });
 });
+function ativarOlhoSenha(campo) {
+  if (!campo || campo.dataset.olhoSenha) return;
+  campo.dataset.olhoSenha = "true";
+  const wrapper = document.createElement("div");
+  wrapper.style.position = "relative";
+  campo.parentNode.insertBefore(wrapper, campo);
+  wrapper.appendChild(campo);
+  campo.style.paddingRight = "2.75rem";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = "🙈";
+  btn.title = "Mostrar senha";
+  btn.setAttribute("aria-label", "Mostrar senha");
+  btn.style.cssText = "position:absolute;right:0.35rem;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;font-size:1.1rem;padding:0.25rem";
+  btn.addEventListener("click", () => {
+    const mostrando = campo.type === "text";
+    campo.type = mostrando ? "password" : "text";
+    btn.textContent = mostrando ? "🙈" : "👁️";
+    btn.title = mostrando ? "Mostrar senha" : "Ocultar senha";
+    btn.setAttribute("aria-label", btn.title);
+    campo.focus();
+  });
+  wrapper.appendChild(btn);
+}
+document.querySelectorAll('input[type="password"]').forEach(ativarOlhoSenha);
