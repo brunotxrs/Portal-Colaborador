@@ -455,7 +455,7 @@ document.getElementById("btnSalvarDestinatarios").addEventListener("click", asyn
     });
     mostrarMensagem("msgEmailBase", "✅ Destinatários salvos.", "sucesso");
   } catch (err) {
-    mostrarMensagem("msgEmailBase", "❌ Confira os e-mails informados.", "erro");
+    mostrarMensagem("msgEmailBase", "❌ " + err.message, "erro");
   }
 });
 if (new URLSearchParams(window.location.search).get("email") === "habilitado") {
@@ -668,7 +668,7 @@ function preencherCc(listaId, classe, valor) {
     const linha = document.createElement("div");
     linha.className = "cc-linha";
     linha.innerHTML = `<input type="email" class="${classe}" placeholder="copia@empresa.com">` +
-      (idx === 0 ? `<button type="button" class="btn-icone btn-add-cc" data-lista="${listaId}" data-classe="${classe}" title="Adicionar outro Cc">➕</button>` : "");
+      (idx === 0 ? `<button type="button" class="btn-icone btn-add-cc" data-lista="${listaId}" data-classe="${classe}" title="Adicionar outro Cc">➕</button>` : `<button type="button" class="btn-icone btn-remover-cc" title="Excluir este Cc">🗑️</button>`);
     linha.querySelector("input").value = email;
     lista.appendChild(linha);
   });
@@ -679,7 +679,12 @@ document.addEventListener("click", (event) => {
   const lista = document.getElementById(btn.dataset.lista);
   const linha = document.createElement("div");
   linha.className = "cc-linha";
-  linha.innerHTML = `<input type="email" class="${btn.dataset.classe}" placeholder="copia@empresa.com">`;
+  linha.innerHTML = `<input type="email" class="${btn.dataset.classe}" placeholder="copia@empresa.com"><button type="button" class="btn-icone btn-remover-cc" title="Excluir este Cc">🗑️</button>`;
   lista.appendChild(linha);
   linha.querySelector("input").focus();
+});
+
+document.addEventListener("click", (event) => {
+  const btn = event.target.closest(".btn-remover-cc");
+  if (btn) btn.closest(".cc-linha")?.remove();
 });
