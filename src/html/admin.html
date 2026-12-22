@@ -69,6 +69,16 @@
         </div>
       </section>
 
+      <section class="admin-card" data-card="colaboradores">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">👥</span>
+          <span class="admin-card-title"><strong>Colaboradores criados</strong>
+          <small>Código de ativação, atualizar e excluir</small></span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body"><ul id="listaColaboradores"></ul></div>
+      </section>
+
       <!-- CARD 2 — NOVO EPI -->
       <section class="admin-card" data-card="epi">
         <button type="button" class="admin-card-header" aria-expanded="false">
@@ -132,8 +142,44 @@
           <div id="msgEntrada" class="mensagem"></div>
         </div>
       </section>
+      <section class="admin-card" data-card="deletar-epi">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">🗑️</span>
+          <span class="admin-card-title"><strong>Deletar EPI</strong>
+          <small>Selecione o EPI e toque no ícone de lixeira</small></span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
+          <div class="form-group">
+            <label for="deletarEpiCodigo">EPI *</label>
+            <select id="deletarEpiCodigo"><option value="">Carregando...</option></select>
+          </div>
+          <button class="btn btn-secundario" id="btnDeletarEpi" type="button">🗑️ Deletar EPI selecionado</button>
+          <div id="msgDeletarEpi" class="mensagem"></div>
+        </div>
+      </section>
     </div>
   </div>
+
+  <div id="modalConfirmacaoAdmin" class="modal-overlay hidden"><div class="modal-box">
+    <h2 id="confirmacaoAdminTitulo">Confirmar</h2><p id="confirmacaoAdminTexto"></p>
+    <div class="modal-acoes">
+      <button class="btn btn-secundario" id="btnCancelarAdmin" type="button">Cancelar</button>
+      <button class="btn" id="btnConfirmarAdmin" type="button">Confirmar</button>
+    </div>
+  </div></div>
+  <div id="modalEditarColaborador" class="modal-overlay hidden"><div class="modal-box">
+    <h2>🔄 Atualizar colaborador</h2>
+    <div class="form-group"><label for="editarColabCodigo">Código</label><input type="text" id="editarColabCodigo"></div>
+    <div class="form-group"><label for="editarColabNome">Nome</label><input type="text" id="editarColabNome"></div>
+    <div class="form-group"><label for="editarColabFuncao">Perfil / Função</label><input type="text" id="editarColabFuncao"></div>
+    <label><input type="checkbox" id="editarColabRegenerar"> Gerar novo código de ativação</label>
+    <div id="msgEditarColab" class="mensagem"></div>
+    <div class="modal-acoes">
+      <button class="btn btn-secundario" id="btnCancelarEditarColab" type="button">Cancelar</button>
+      <button class="btn" id="btnSalvarColab" type="button">Salvar</button>
+    </div>
+  </div></div>
 
   <script type="module" src="../js/admin.js"></script>
 </body>

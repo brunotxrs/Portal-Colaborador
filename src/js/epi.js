@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { exigirLogin, limparSessao } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML } from "./ui.js";
 
 const API_URL = CONFIG.API_EPI;
 
@@ -17,7 +17,6 @@ window.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("btnEnviar").addEventListener("click", enviar);
   document.getElementById("btnHistorico").addEventListener("click", abrirHistorico);
-  document.getElementById("btnSair").addEventListener("click", sair);
   document.getElementById("btnCancelarModal").addEventListener("click", fecharModal);
   document.getElementById("btnConfirmarEnvio").addEventListener("click", confirmarEnvio);
   document.getElementById("btnFecharHistorico").addEventListener("click", fecharHistorico);
@@ -73,7 +72,7 @@ function renderEpis(lista) {
     div.innerHTML = `
       <input type="checkbox" id="chk_${idx}" ${bloqueado ? "disabled" : ""}>
       <div class="epi-info">
-        <span class="codigo">${epi.codigo}</span> - ${epi.nome}
+        <span class="codigo">${escapeHTML(epi.codigo)}</span> - ${escapeHTML(epi.nome)}
         ${semEstoque
           ? `<span class="badge-sem-estoque">SEM ESTOQUE</span>`
           : `<span class="badge-estoque">Estoque: ${estoque}</span>`}
@@ -128,8 +127,8 @@ function enviar() {
   itens.forEach(i => {
     tbody.innerHTML += `
       <tr>
-        <td>${i.codigo}</td>
-        <td>${i.nome}</td>
+        <td>${escapeHTML(i.codigo)}</td>
+        <td>${escapeHTML(i.nome)}</td>
         <td style="text-align:center;"><strong>${i.quantidade}</strong></td>
       </tr>
     `;
@@ -215,17 +214,17 @@ async function abrirHistorico() {
       const emoji = h.tipo === "Retirada" ? "🔴" : "🟢";
       html += `
         <tr>
-          <td>${h.data}</td>
-          <td>${emoji} ${h.tipo}</td>
-          <td>${h.itens}</td>
-          <td>${h.id}</td>
+          <td>${escapeHTML(h.data)}</td>
+          <td>${emoji} ${escapeHTML(h.tipo)}</td>
+          <td>${escapeHTML(h.itens)}</td>
+          <td>${escapeHTML(h.id)}</td>
         </tr>
       `;
     });
     html += `</tbody></table>`;
     document.getElementById("histConteudo").innerHTML = html;
   } catch (err) {
-    document.getElementById("histConteudo").innerHTML = `<p style="color:#c5221f;">Erro ao carregar histórico: ${err.message}</p>`;
+    document.getElementById("histConteudo").innerHTML = `<p style="color:#c5221f;">Erro ao carregar histórico: ${escapeHTML(err.message)}</p>`;
   }
 }
 

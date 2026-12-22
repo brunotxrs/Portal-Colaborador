@@ -67,6 +67,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
 
   await carregarEpisParaSelect();
+  await carregarColaboradores();
 });
 
 // ============================================
@@ -98,8 +99,10 @@ async function cadastrarColaborador() {
     });
     const dados = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(dados.erro || `Erro ${res.status}`);
+    guardarCodigoColab(dados.usuario.id, dados.codigoAtivacao);
     mostrarMensagem("msgColab",
       `✅ Colaborador cadastrado. Código de ativação: ${dados.codigoAtivacao}`, "sucesso");
+    await carregarColaboradores();
     document.getElementById("colabCodigo").value = "";
     document.getElementById("colabNome").value = "";
     document.getElementById("colabPerfil").value = "";
@@ -134,22 +137,13 @@ async function cadastrarEpi() {
   btn.textContent = "Cadastrando...";
 
   try {
-    const res = await fetch(CONFIG.API_EPI, {
+    const res = await chamarApi("/epi", {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        acao: "adicionarEpi",
-        base: lider.base,
-        codigoLider: lider.codigo,
-        codigo,
-        nome,
-        ca,
-        quantidade
-      })
-    }).then(r => r.json());
+      body: JSON.stringify({ codigo, nome, ca, quantidade }),
+    });
 
-    if (res.sucesso) {
-      mostrarMensagem("msgEpi", "✅ " + (res.mensagem || "EPI cadastrado."), "sucesso");
+    if (res.epi) {
+      mostrarMensagem("msgEpi", "✅ EPI cadastrado.", "sucesso");
       document.getElementById("epiCodigo").value = "";
       document.getElementById("epiNome").value = "";
       document.getElementById("epiCA").value = "";
@@ -175,8 +169,6 @@ async function cadastrarEpi() {
   });
 
   await carregarEpisParaSelect();
-    } else {
-      mostrarMensagem("msgEpi", "❌ " + (res.erro || "Erro desconhecido"), "erro");
     }
   } catch (err) {
     mostrarMensagem("msgEpi", "❌ Erro de conexão: " + err.message, "erro");
@@ -203,20 +195,13 @@ async function registrarEntrada() {
   btn.textContent = "Registrando...";
 
   try {
-    const res = await fetch(CONFIG.API_EPI, {
+    const res = await chamarApi(`/epi/${encodeURIComponent(codigo)}/entrada`, {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        acao: "entradaEstoque",
-        base: lider.base,
-        codigoLider: lider.codigo,
-        codigo,
-        quantidade
-      })
-    }).then(r => r.json());
+      body: JSON.stringify({ quantidade }),
+    });
 
-    if (res.sucesso) {
-      mostrarMensagem("msgEntrada", "✅ " + (res.mensagem || "Entrada registrada."), "sucesso");
+    if (res.ok) {
+      mostrarMensagem("msgEntrada", "✅ Entrada registrada.", "sucesso");
       document.getElementById("entradaQtd").value = 1;
       document.getElementById("colabFoto").addEventListener("change", (event) => {
     const arquivo = event.target.files[0];
@@ -239,8 +224,6 @@ async function registrarEntrada() {
   });
 
   await carregarEpisParaSelect();
-    } else {
-      mostrarMensagem("msgEntrada", "❌ " + (res.erro || "Erro desconhecido"), "erro");
     }
   } catch (err) {
     mostrarMensagem("msgEntrada", "❌ Erro de conexão: " + err.message, "erro");
@@ -254,24 +237,161 @@ async function registrarEntrada() {
 // CARREGA EPIs NO SELECT (GET ?acao=epis)
 // ============================================
 async function carregarEpisParaSelect() {
-  const select = document.getElementById("entradaCodigo");
-  if (!select) return;
-
+  const selects = [document.getElementById("entradaCodigo"), document.getElementById("deletarEpiCodigo")]
+    .filter(Boolean);
+  if (!selects.length) return;
   try {
-    const base = encodeURIComponent(lider.base || "");
-    const url = `${CONFIG.API_EPI}?acao=epis&base=${base}&_t=${Date.now()}`;
-    const res = await fetch(url, { cache: "no-store" }).then(r => r.json());
-
-    if (!res.sucesso || !res.epis || res.epis.length === 0) {
-      select.innerHTML = '<option value="">Nenhum EPI cadastrado</option>';
-      return;
+    const res = await chamarApi("/epi");
+    const epis = res.epis || [];
+    for (const select of selects) {
+      select.innerHTML = epis.length
+        ? epis.map(e => `<option value="${escapeHTML(e.codigo)}">${escapeHTML(e.codigo)} — ${escapeHTML(e.nome)} (Estoque: ${escapeHTML(e.estoqueAtual)})</option>`).join("")
+        : '<option value="">Nenhum EPI cadastrado</option>';
     }
-
-    select.innerHTML = res.epis
-      .map(e => `<option value="${escapeHTML(e.codigo)}">${escapeHTML(e.codigo)} — ${escapeHTML(e.nome)} (Estoque: ${escapeHTML(e.estoqueAtual)})</option>`)
-      .join("");
   } catch (err) {
     console.error("Erro ao carregar EPIs:", err);
-    select.innerHTML = '<option value="">Erro ao carregar EPIs</option>';
+    for (const select of selects) select.innerHTML = '<option value="">Erro ao carregar EPIs</option>';
   }
 }
+
+// ============================================
+// COLABORADORES + DELETAR EPI (API nova)
+// ============================================
+const codigosAtivacaoColabs = JSON.parse(sessionStorage.getItem("portal_codigos_ativacao_colabs") || "{}");
+function guardarCodigoColab(id, codigo) {
+  codigosAtivacaoColabs[id] = codigo;
+  sessionStorage.setItem("portal_codigos_ativacao_colabs", JSON.stringify(codigosAtivacaoColabs));
+}
+async function chamarApi(caminho, opcoes = {}) {
+  const res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
+    ...opcoes,
+    headers: {
+      ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
+      Authorization: `Bearer ${lider.token}`,
+      ...(opcoes.headers || {}),
+    },
+  });
+  const dados = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(dados.erro || `Erro ${res.status}`);
+  return dados;
+}
+let resolverConfirmacaoAdmin = null;
+function confirmarAdmin(titulo, texto, rotulo = "Confirmar") {
+  document.getElementById("confirmacaoAdminTitulo").textContent = titulo;
+  document.getElementById("confirmacaoAdminTexto").textContent = texto;
+  document.getElementById("btnConfirmarAdmin").textContent = rotulo;
+  document.getElementById("modalConfirmacaoAdmin").classList.remove("hidden");
+  return new Promise((resolve) => { resolverConfirmacaoAdmin = resolve; });
+}
+function fecharConfirmacaoAdmin(resultado) {
+  document.getElementById("modalConfirmacaoAdmin").classList.add("hidden");
+  if (resolverConfirmacaoAdmin) resolverConfirmacaoAdmin(resultado);
+  resolverConfirmacaoAdmin = null;
+}
+document.getElementById("btnConfirmarAdmin").addEventListener("click", () => fecharConfirmacaoAdmin(true));
+document.getElementById("btnCancelarAdmin").addEventListener("click", () => fecharConfirmacaoAdmin(false));
+document.getElementById("modalConfirmacaoAdmin").addEventListener("click", (event) => {
+  if (event.target.id === "modalConfirmacaoAdmin") fecharConfirmacaoAdmin(false);
+});
+
+async function carregarColaboradores() {
+  const lista = document.getElementById("listaColaboradores");
+  if (!lista) return;
+  try {
+    const { usuarios } = await chamarApi("/usuarios");
+    lista.innerHTML = "";
+    for (const usuario of usuarios) {
+      const item = document.createElement("li");
+      const codigoAtivacao = codigosAtivacaoColabs[usuario.id];
+      item.innerHTML = `<strong>${escapeHTML(usuario.nome)}</strong> (${escapeHTML(usuario.codigo)})` +
+        (usuario.funcao ? ` — ${escapeHTML(usuario.funcao)}` : "") +
+        (codigoAtivacao ? ` — ativação: <strong>${escapeHTML(codigoAtivacao)}</strong>`
+          : usuario.ativacaoPendente ? " — ativação pendente" : " — ativado");
+      const btnAtualizar = document.createElement("button");
+      btnAtualizar.type = "button"; btnAtualizar.textContent = "🔄";
+      btnAtualizar.title = "Atualizar colaborador";
+      btnAtualizar.addEventListener("click", () => editarColaborador(usuario));
+      const btnExcluir = document.createElement("button");
+      btnExcluir.type = "button"; btnExcluir.textContent = "🗑️";
+      btnExcluir.title = "Excluir colaborador";
+      btnExcluir.addEventListener("click", () => excluirColaborador(usuario));
+      item.append(" ", btnAtualizar, " ", btnExcluir);
+      lista.appendChild(item);
+    }
+  } catch (err) {
+    lista.innerHTML = `<li>Erro ao carregar colaboradores: ${escapeHTML(err.message)}</li>`;
+  }
+}
+
+let colaboradorEditando = null;
+function editarColaborador(usuario) {
+  colaboradorEditando = usuario;
+  document.getElementById("editarColabCodigo").value = usuario.codigo || "";
+  document.getElementById("editarColabNome").value = usuario.nome || "";
+  document.getElementById("editarColabFuncao").value = usuario.funcao || usuario.perfil || "";
+  document.getElementById("editarColabRegenerar").checked = false;
+  document.getElementById("modalEditarColaborador").classList.remove("hidden");
+}
+document.getElementById("btnCancelarEditarColab").addEventListener("click", () => {
+  document.getElementById("modalEditarColaborador").classList.add("hidden");
+});
+document.getElementById("btnSalvarColab").addEventListener("click", async () => {
+  if (!colaboradorEditando) return;
+  const codigo = document.getElementById("editarColabCodigo").value.trim();
+  const nome = document.getElementById("editarColabNome").value.trim();
+  const funcao = document.getElementById("editarColabFuncao").value.trim();
+  if (!codigo || nome.length < 2) {
+    return mostrarMensagem("msgEditarColab", "Informe código e nome.", "erro");
+  }
+  if (document.getElementById("editarColabRegenerar").checked) {
+    const ok = await confirmarAdmin("Novo código de ativação",
+      "Gerar um novo código invalida o anterior. Continuar?", "Gerar novo código");
+    if (!ok) return;
+  }
+  try {
+    await chamarApi(`/usuarios/${colaboradorEditando.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ codigo, nome, funcao,
+        perfil: funcao.toUpperCase() === "LIDER" ? "LIDER" : "COLABORADOR" }),
+    });
+    if (document.getElementById("editarColabRegenerar").checked) {
+      const dados = await chamarApi(`/usuarios/${colaboradorEditando.id}/regenerar-ativacao`,
+        { method: "POST", body: "{}" });
+      guardarCodigoColab(colaboradorEditando.id, dados.codigoAtivacao);
+    }
+    document.getElementById("modalEditarColaborador").classList.add("hidden");
+    await carregarColaboradores();
+  } catch (err) {
+    mostrarMensagem("msgEditarColab", "❌ " + err.message, "erro");
+  }
+});
+
+async function excluirColaborador(usuario) {
+  const ok = await confirmarAdmin("Excluir colaborador",
+    `Excluir ${usuario.nome} (${usuario.codigo})? As sessões dele serão encerradas.`, "Excluir");
+  if (!ok) return;
+  try {
+    await chamarApi(`/usuarios/${usuario.id}`, { method: "DELETE" });
+    delete codigosAtivacaoColabs[usuario.id];
+    sessionStorage.setItem("portal_codigos_ativacao_colabs", JSON.stringify(codigosAtivacaoColabs));
+    await carregarColaboradores();
+  } catch (err) {
+    await confirmarAdmin("Erro", "❌ " + err.message, "Entendi");
+  }
+}
+
+document.getElementById("btnDeletarEpi").addEventListener("click", async () => {
+  const select = document.getElementById("deletarEpiCodigo");
+  const codigo = select.value;
+  if (!codigo) return mostrarMensagem("msgDeletarEpi", "Selecione um EPI.", "erro");
+  const rotulo = select.options[select.selectedIndex]?.textContent || codigo;
+  const ok = await confirmarAdmin("Deletar EPI", `Deletar o EPI ${rotulo}?`, "Deletar");
+  if (!ok) return;
+  try {
+    await chamarApi(`/epi/${encodeURIComponent(codigo)}`, { method: "DELETE" });
+    mostrarMensagem("msgDeletarEpi", "✅ EPI deletado.", "sucesso");
+    await carregarEpisParaSelect();
+  } catch (err) {
+    mostrarMensagem("msgDeletarEpi", "❌ " + err.message, "erro");
+  }
+});
