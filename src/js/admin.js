@@ -425,8 +425,10 @@ async function carregarEmailBase() {
     document.getElementById("btnExcluirEmailBase").classList.toggle(
       "hidden", dados.status !== "HABILITADO");
     const d = dados.destinatarios || {};
+    document.getElementById("epiNomePrincipal").value = d.epiNome || "";
     document.getElementById("epiEmailPrincipal").value = d.epiEmail || "";
     document.getElementById("epiEmailCc").value = d.epiCc || "";
+    document.getElementById("rpcNomePrincipal").value = d.rpcNome || "";
     document.getElementById("rpcEmailPrincipal").value = d.rpcEmail || "";
     document.getElementById("rpcEmailCc").value = d.rpcCc || "";
   } catch (err) {
@@ -438,8 +440,10 @@ document.getElementById("btnSalvarDestinatarios").addEventListener("click", asyn
     await chamarApi("/email/destinatarios", {
       method: "PUT",
       body: JSON.stringify({
+        epiNome: document.getElementById("epiNomePrincipal").value.trim(),
         epiEmail: document.getElementById("epiEmailPrincipal").value.trim(),
         epiCc: document.getElementById("epiEmailCc").value.trim(),
+        rpcNome: document.getElementById("rpcNomePrincipal").value.trim(),
         rpcEmail: document.getElementById("rpcEmailPrincipal").value.trim(),
         rpcCc: document.getElementById("rpcEmailCc").value.trim(),
       }),
