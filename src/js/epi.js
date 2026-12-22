@@ -2,7 +2,28 @@ import { CONFIG } from "./config.js";
 import { exigirLogin, limparSessao } from "./auth.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML } from "./ui.js";
 
-const API_URL = CONFIG.API_EPI;
+async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
+  let res;
+  try {
+    res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
+      ...opcoes, cache: "no-store",
+      headers: {
+        ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
+        Authorization: `Bearer ${colaboradorAtual.token}`,
+        ...(opcoes.headers || {}),
+      },
+    });
+  } catch (err) {
+    if (tentativa < 1) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      return chamarApi(caminho, opcoes, tentativa + 1);
+    }
+    throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
+  }
+  const dados = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
+  return dados;
+}
 
 let colaboradorAtual = null;
 let epis = [];
@@ -33,17 +54,9 @@ window.addEventListener("DOMContentLoaded", () => {
 
 async function carregarEpis() {
   try {
-    const base = encodeURIComponent(colaboradorAtual.base || "");
-    // no-store + _t evita cache do navegador e garante estoque atualizado
-    const url = `${API_URL}?acao=epis&base=${base}&_t=${Date.now()}`;
-    const res = await fetch(url, { cache: "no-store" }).then(r => r.json());
-
-    if (res.sucesso) {
-      epis = res.epis || [];
-      renderEpis(epis);
-    } else {
-      mostrarMensagem("mensagem", "Erro ao carregar EPIs: " + (res.erro || "desconhecido"), "erro");
-    }
+    const res = await chamarApi("/epi");
+    epis = res.epis || [];
+    renderEpis(epis);
   } catch (err) {
     mostrarMensagem("mensagem", "Erro ao carregar EPIs: " + err.message, "erro");
   }
@@ -149,29 +162,20 @@ async function confirmarEnvio() {
   btn.textContent = "Enviando...";
 
   try {
-    const payload = {
-      tipo,
-      codigoColaborador: colaboradorAtual.codigo,
-      nomeColaborador: colaboradorAtual.nome,
-      itens: itensParaConfirmar,
-      base: colaboradorAtual.base
-    };
-    const res = await fetch(API_URL, {
+    const res = await chamarApi("/epi/movimentacoes", {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    }).then(r => r.json());
-
-    if (res.sucesso) {
-      fecharModal();
-      mostrarMensagem("mensagem", `✅ Movimentação registrada! ID: ${res.idSubmissao}`, "sucesso");
-
-      // 🔄 Recarrega EPIs do backend (sem cache) para refletir o novo estoque
-      await carregarEpis();
-    } else {
-      mostrarMensagem("mensagem", "❌ Erro: " + (res.erro || "desconhecido"), "erro");
-      fecharModal();
-    }
+      body: JSON.stringify({
+        tipo: tipo === "Devolução" ? "Devolucao" : tipo,
+        itens: itensParaConfirmar.map((i) => ({ codigo: i.codigo, quantidade: i.quantidade })),
+        idSubmissao: crypto.randomUUID().slice(0, 8).toUpperCase(),
+      }),
+    });
+    fecharModal();
+    mostrarMensagem("mensagem",
+      `✅ Movimentação registrada! ID: ${res.idSubmissao}` +
+      (res.email && !res.email.enviado ? " E-mail não enviado: líder precisa habilitar o e-mail da base." : ""),
+      "sucesso");
+    await carregarEpis();
   } catch (err) {
     mostrarMensagem("mensagem", "❌ Erro de conexão: " + err.message, "erro");
     fecharModal();
@@ -189,11 +193,19 @@ async function abrirHistorico() {
   document.getElementById("modalHistorico").classList.remove("hidden");
 
   try {
-    const base = encodeURIComponent(colaboradorAtual.base || "");
-    const url = `${API_URL}?acao=historico&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}&_t=${Date.now()}`;
-    const res = await fetch(url, { cache: "no-store" }).then(r => r.json());
+    const res = await chamarApi("/epi/historico");
+    const historico = (res.historico || []).map((h) => ({
+      id: h.id,
+      idSubmissao: h.id_submissao,
+      tipo: h.tipo === "Devolucao" ? "Devolução" : h.tipo,
+      data: new Date(h.criado_em).toLocaleString("pt-BR", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit",
+      }),
+      itens: (h.itens || []).map((i) => `${i.codigo} - ${i.nome} = ${i.quantidade} un`).join("\n"),
+    }));
 
-    if (!res.sucesso || !res.historico || res.historico.length === 0) {
+    if (historico.length === 0) {
       document.getElementById("histConteudo").innerHTML = `<p style="color:#777;">Nenhuma movimentação registrada ainda.</p>`;
       return;
     }
@@ -206,23 +218,30 @@ async function abrirHistorico() {
             <th>Tipo</th>
             <th>Itens</th>
             <th>ID</th>
+            <th>Ações</th>
           </tr>
         </thead>
         <tbody>
     `;
-    res.historico.forEach(h => {
+    historico.forEach(h => {
       const emoji = h.tipo === "Retirada" ? "🔴" : "🟢";
       html += `
         <tr>
           <td>${escapeHTML(h.data)}</td>
           <td>${emoji} ${escapeHTML(h.tipo)}</td>
           <td>${escapeHTML(h.itens)}</td>
-          <td>${escapeHTML(h.id)}</td>
+          <td>${escapeHTML(h.idSubmissao)}</td>
+          <td><button type="button" class="btn-icone btn-excluir-movimentacao"
+            data-id="${escapeHTML(h.id)}" data-tipo="${escapeHTML(h.tipo)}"
+            title="Deletar movimentação">🗑️</button></td>
         </tr>
       `;
     });
     html += `</tbody></table>`;
     document.getElementById("histConteudo").innerHTML = html;
+    document.querySelectorAll(".btn-excluir-movimentacao").forEach((btn) => {
+      btn.addEventListener("click", () => excluirMovimentacao(btn.dataset.id, btn.dataset.tipo));
+    });
   } catch (err) {
     document.getElementById("histConteudo").innerHTML = `<p style="color:#c5221f;">Erro ao carregar histórico: ${escapeHTML(err.message)}</p>`;
   }
@@ -235,4 +254,42 @@ function fecharHistorico() {
 function sair() {
   limparSessao();
   window.location.href = "../../index.html";
+}
+
+function excluirMovimentacao(id, tipo) {
+  let modal = document.getElementById("modalConfirmarExcluirMovimentacao");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "modalConfirmarExcluirMovimentacao";
+    modal.className = "modal-overlay hidden";
+    modal.innerHTML = `<div class="modal-box">
+      <h3>🗑️ Deletar movimentação</h3>
+      <p id="textoExcluirMovimentacao"></p>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnCancelarExcluirMovimentacao" type="button">Cancelar</button>
+        <button class="btn" id="btnConfirmarExcluirMovimentacao" type="button">Deletar</button>
+      </div>
+    </div>`;
+    document.body.appendChild(modal);
+    document.getElementById("btnCancelarExcluirMovimentacao").addEventListener("click", () => {
+      modal.classList.add("hidden");
+    });
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) modal.classList.add("hidden");
+    });
+  }
+  document.getElementById("textoExcluirMovimentacao").textContent =
+    `Deletar esta movimentação de ${tipo}? O estoque volta ao valor anterior.`;
+  modal.classList.remove("hidden");
+  document.getElementById("btnConfirmarExcluirMovimentacao").onclick = async () => {
+    try {
+      await chamarApi(`/epi/movimentacoes/${id}`, { method: "DELETE" });
+      modal.classList.add("hidden");
+      mostrarMensagem("mensagem", "✅ Movimentação deletada. Estoque atualizado.", "sucesso");
+      await carregarEpis();
+      await abrirHistorico();
+    } catch (err) {
+      mostrarMensagem("mensagem", "❌ " + err.message, "erro");
+    }
+  };
 }
