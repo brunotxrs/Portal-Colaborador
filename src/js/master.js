@@ -55,44 +55,39 @@ function mensagemErro(err) {
   return err.message;
 }
 
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function carregarBases() {
   const { bases } = await chamar("/mestre/bases");
   const select = document.getElementById("liderBase");
   select.innerHTML = "";
   const lista = document.getElementById("listaBases");
-  lista.innerHTML = "";
+  lista.innerHTML = `<table style="border-collapse:collapse;width:100%;table-layout:fixed"><thead><tr>` +
+    ["BASE","LÍDER","CÓD. ATIVAÇÃO","AÇÕES"].map(c=>`<th style="background:#1677ff;color:#fff;border:1px solid #ddd;padding:8px;text-align:left;word-break:break-word">${c}</th>`).join("") +
+    `</tr></thead><tbody></tbody></table>`;
+  const tbody = lista.querySelector("tbody");
   for (const base of bases) {
     const option = document.createElement("option");
     option.value = base.id;
     option.textContent = `${base.codigo} — ${base.nome}`;
     select.appendChild(option);
-    const item = document.createElement("li");
-    item.innerHTML = `<strong>${base.codigo} — ${base.nome}</strong>`;
-    for (const lider of base.lideres || []) {
-      const linha = document.createElement("div");
-      const codigoAtivacao = codigosAtivacaoLideres[lider.id];
-      linha.innerHTML = `👷 ${lider.nome} (${lider.codigo})` +
-        (codigoAtivacao ? ` — ativação: <strong>${codigoAtivacao}</strong>`
-          : lider.ativacaoPendente ? " — ativação pendente" : " — ativado");
-      const btnAtualizar = document.createElement("button");
-      btnAtualizar.type = "button";
-      btnAtualizar.textContent = "🔄";
-      btnAtualizar.title = "Atualizar líder / gerar novo código de ativação";
-      btnAtualizar.addEventListener("click", () => atualizarLider(lider));
-      const btnExcluir = document.createElement("button");
-      btnExcluir.type = "button";
-      btnExcluir.textContent = "🗑️";
-      btnExcluir.title = "Excluir líder";
-      btnExcluir.addEventListener("click", () => excluirLider(lider));
-      const btnSenha = document.createElement("button");
-      btnSenha.type = "button";
-      btnSenha.textContent = "🔑";
-      btnSenha.title = "Remover senha do líder (ele cria nova)";
-      btnSenha.addEventListener("click", () => removerSenhaLider(lider));
-      linha.append(" ", btnAtualizar, " ", btnSenha, " ", btnExcluir);
-      item.appendChild(linha);
+    const lideres = base.lideres?.length ? base.lideres : [null];
+    for (const lider of lideres) {
+      const tr = document.createElement("tr");
+      const codigoAtivacao = lider ? codigosAtivacaoLideres[lider.id] : null;
+      tr.innerHTML =
+        `<td style="border:1px solid #ddd;padding:8px;word-break:break-word"><strong>${esc(base.codigo)}</strong><br>${esc(base.nome)}</td>` +
+        `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${lider ? `👷 <strong>${esc(lider.nome)}</strong><br>(${esc(lider.codigo)})` : "Sem líder"}</td>` +
+        `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${codigoAtivacao ? `<strong>${esc(codigoAtivacao)}</strong>` : lider?.ativacaoPendente ? "Pendente" : lider ? "Ativado" : "-"}</td>` +
+        `<td style="border:1px solid #ddd;padding:8px"></td>`;
+      if (lider) {
+        const acoes = tr.lastElementChild;
+        for (const [icone,titulo,fn] of [["🔄","Atualizar líder / gerar novo código de ativação",atualizarLider],["🔑","Remover senha do líder (ele cria nova)",removerSenhaLider],["🗑️","Excluir líder",excluirLider]]) {
+          const btn=document.createElement("button"); btn.type="button"; btn.textContent=icone; btn.title=titulo;
+          btn.style.cssText="display:block;margin:0 auto 4px"; btn.addEventListener("click",()=>fn(lider)); acoes.appendChild(btn);
+        }
+      }
+      tbody.appendChild(tr);
     }
-    lista.appendChild(item);
   }
 }
 
