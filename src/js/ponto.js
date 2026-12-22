@@ -288,7 +288,7 @@ function renderizarLista() {
         <div><div class="label">Sobra</div><div class="valor">${escapeHTML(calcularSobraExibir(l))}</div></div>
       </div>
       ${tagAcao}
-      ${!l.origemId && ["Remanejar", "Freelance"].includes(l.acaoExtra)
+      ${!l.origemId && ["Remanejar", "Freelance", "AJUSTE NECESSÁRIO"].includes(l.acaoExtra)
         ? '<button type="button" class="btn-icone btn-excluir-ponto" title="Excluir lançamento e limpar remanejamentos">🗑️</button>' : ""}
     `;
     div.querySelector(".btn-excluir-ponto")?.addEventListener("click", async (event) => {
