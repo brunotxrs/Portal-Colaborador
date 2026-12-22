@@ -293,6 +293,31 @@ async function salvarOs() {
   }
 }
 
+
+/* Line-up em PDF: terminal no cabecalho e uma linha por navio com datas. */
+function atualizacoesDoTextoLineup(texto, alertas) {
+  const linhasBrutas = [];
+  let terminal = "";
+  for (const linha of String(texto || "").split(/\n/)) {
+    const u = linha.toUpperCase();
+    if (u.includes("HERMASA TERMINAL I") && !u.includes("II")) terminal = "HERMASA I";
+    else if (u.includes("HERMASA TERMINAL II") && !u.includes("III")) terminal = "HERMASA II";
+    else if (u.includes("HERMASA TERMINAL III")) terminal = "HERMASA III";
+    else if (u.includes("ANCHORAGE")) terminal = "ANCHORAGE ITACOATIARA";
+    const datas = [...linha.matchAll(/(\d{2}\/\d{2}(?:\s+(?:AM|PM|\d{2}:\d{2}))?)/g)].map((m) => m[1]);
+    if (datas.length < 3) continue;
+    const nome = naviosMolde.map((n) => n.nome).find((n) =>
+      u.includes(normalizarNome(n)) ||
+      u.includes(normalizarNome(n).replace(/\s+(I{1,3}|IV|V)$/, "")));
+    if (!nome) continue;
+    const ultimas = datas.slice(-3);
+    const resto = linha.toUpperCase();
+    const status = /\bLDG\b/.test(resto) ? "LDG" : /\bDIS\b/.test(resto) ? "DIS" : "ETA";
+    linhasBrutas.push({ terminal, navio: nome, etaIta: ultimas[0], etb: ultimas[1], ets: ultimas[2], status, carga: "", agencia: "" });
+  }
+  return atualizacoesDaPlanilha(linhasBrutas, alertas);
+}
+
 function mostrarResultadoImportacao(texto, alertas) {
   $("resultadoImportacao").innerHTML =
     `<p>${escapeHTML(texto)}</p>` +
@@ -302,14 +327,19 @@ function mostrarResultadoImportacao(texto, alertas) {
 async function importarLineup() {
   const arquivo = $("arquivoLineup").files[0];
   if (!arquivo) return mostrarMensagem("mensagem", "Escolha o arquivo do line-up primeiro.", "erro");
-  if (typeof window.XLSX === "undefined") {
-    return mostrarMensagem("mensagem",
-      "Biblioteca de Excel não carregou (sem internet?). Use a opção de texto do prospecto.", "erro");
-  }
   try {
-    const wb = window.XLSX.read(await arquivo.arrayBuffer(), { type: "array", cellDates: true });
     const alertas = [];
-    const linhas = atualizacoesDaPlanilha(linhasDoWorkbook(wb), alertas);
+    let linhas;
+    if (/\.pdf$/i.test(arquivo.name)) {
+      linhas = atualizacoesDoTextoLineup(await textoDoPdf(arquivo), alertas);
+    } else {
+      if (typeof window.XLSX === "undefined") {
+        return mostrarMensagem("mensagem",
+          "Biblioteca de Excel não carregou (sem internet?). Use a opção de texto do prospecto.", "erro");
+      }
+      const wb = window.XLSX.read(await arquivo.arrayBuffer(), { type: "array", cellDates: true });
+      linhas = atualizacoesDaPlanilha(linhasDoWorkbook(wb), alertas);
+    }
     if (!linhas.length) {
       mostrarResultadoImportacao("Nenhum navio do molde foi encontrado no line-up.", alertas);
       return;
