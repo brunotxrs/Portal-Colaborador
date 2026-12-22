@@ -371,6 +371,15 @@ window.addEventListener("DOMContentLoaded", async () => {
     setTimeout(() => { window.location.href = "../../index.html"; }, 1500);
     return;
   }
+  $("perfilNome").textContent = colaboradorAtual.nome || "—";
+  $("perfilCodigo").textContent = `Matrícula: ${colaboradorAtual.codigo || "—"}`;
+  if (colaboradorAtual.fotoUrl) {
+    $("avatarFoto").src = colaboradorAtual.fotoUrl;
+    $("avatarFoto").classList.remove("hidden");
+    $("avatarInicial").classList.add("hidden");
+  } else {
+    $("avatarInicial").textContent = (colaboradorAtual.nome || "?").trim().charAt(0).toUpperCase();
+  }
   $("btnSalvarOs").addEventListener("click", salvarOs);
   $("btnImportarLineup").addEventListener("click", importarLineup);
   $("btnImportarTexto").addEventListener("click", importarTexto);
