@@ -307,7 +307,7 @@ function atualizacoesDoTextoLineup(texto, alertas) {
     let pos = inteiro.indexOf(nomeNorm);
     if (pos < 0) pos = inteiro.indexOf(semSufixo);
     while (pos >= 0) {
-      const trecho = inteiro.slice(pos, pos + 400);
+      const trecho = inteiro.slice(pos, pos + 400).split(/\d{1,3}\.\d{3}/)[0];
       const datas = [...trecho.matchAll(/(\d{2}\/\d{2}(?:\s+(?:AM|PM|\d{2}:\d{2}))?)/g)].map((m) => m[1]);
       if (datas.length >= 3) {
         const terminal = [...terminais].reverse().find((t) => t.pos < pos)?.nome || "";
