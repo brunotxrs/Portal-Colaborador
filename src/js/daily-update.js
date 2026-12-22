@@ -122,6 +122,7 @@ function linhasDoWorkbook(wb) {
           else if (u.startsWith("ETB")) col.etb = i;
           else if (u.startsWith("ETS")) col.ets = i;
           else if (u === "STATUS") col.status = i;
+          else if (u === "CARGO" || u === "PRODUCT" || u === "PRODUTO" || u === "CARGA") col.carga = i;
         });
         continue;
       }
@@ -129,7 +130,7 @@ function linhasDoWorkbook(wb) {
       if (col && nome && !/^\d+$/.test(nome) && col.etaIta !== undefined) {
         linhas.push({
           terminal, navio: nome, etaIta: celulas[col.etaIta],
-          etb: celulas[col.etb], ets: celulas[col.ets], status: celulas[col.status],
+          etb: celulas[col.etb], ets: celulas[col.ets], status: celulas[col.status], carga: col.carga !== undefined ? celulas[col.carga] : "",
         });
       }
     }
@@ -181,6 +182,7 @@ function atualizacoesDaPlanilha(linhas, alertas) {
       else upd.etb = etb.texto;
     }
     if (etc) upd.etc = etc.texto;
+    if (escolhida.carga) upd.carga = String(escolhida.carga).trim().toUpperCase();
     upds.push(upd);
   }
   for (const nome of molde.keys()) {
