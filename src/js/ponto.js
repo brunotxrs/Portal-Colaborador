@@ -76,6 +76,7 @@ function mapearLancamento(l) {
     acaoExtra: l.acao_extra || "Nenhuma",
     remanejarPara: destinos.join(", "),
     observacao: l.observacao || "",
+    origemId: l.origem_id || null,
   };
 }
 
@@ -109,6 +110,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   bind("btnSalvarJornada", "click", salvarJornada);
   bind("btnCancelarLancamento", "click", fecharModalLancamento);
   bind("btnSalvarLancamento", "click", salvarLancamento);
+  bind("btnExcluirLancamento", "click", excluirLancamentoOrigem);
   bind("filtroMes", "change", renderizarLista);
   bind("btnVerEspelho", "click", abrirEspelho);
   bind("btnVerFreelance", "click", abrirFreelance);
@@ -423,11 +425,22 @@ async function preencherModalComExistente(dataISO) {
   const dataBR = isoParaBR(dataISO);
   if (!dataBR) return;
 
-  const existente = lancamentos.find(l =>
-    String(l.data || "").trim() === dataBR &&
-    String(l.acaoExtra || "").trim().toLowerCase() !== "remanejado"
-  );
-
+  const doDia = lancamentos.find(l => String(l.data || "").trim() === dataBR);
+  if (doDia && (doDia.origemId ||
+      String(doDia.acaoExtra || "").trim().toLowerCase() === "remanejado")) {
+    await confirmarModal("Dia remanejado",
+      `O dia ${dataBR} recebeu remanejamento e não pode ser atualizado nem excluído. ` +
+      "Atualize ou exclua o dia de origem.", "Entendi");
+    fecharModalLancamento();
+    return;
+  }
+  const existente = doDia;
+  const btnExcluir = document.getElementById("btnExcluirLancamento");
+  if (btnExcluir) {
+    btnExcluir.classList.toggle("hidden", !existente);
+    btnExcluir.dataset.id = existente?.id || "";
+    btnExcluir.dataset.data = dataBR;
+  }
   if (!existente) return;
 
   const querAtualizar = await confirmarModal(
@@ -880,4 +893,24 @@ function _fmtMinutos(min) {
   const h = Math.floor(m / 60);
   const r = m % 60;
   return `${h}:${String(r).padStart(2, "0")}`;
+}
+
+async function excluirLancamentoOrigem() {
+  const btn = document.getElementById("btnExcluirLancamento");
+  const id = btn?.dataset.id;
+  if (!id) return;
+  const ok = await confirmarModal("Excluir lançamento",
+    `Excluir o lançamento de ${btn.dataset.data}? ` +
+    "Todos os dias remanejados e o freelance gerados por ele também serão removidos.",
+    "Excluir");
+  if (!ok) return;
+  try {
+    await chamarApi(`/ponto/lancamentos/${id}`, { method: "DELETE" });
+    fecharModalLancamento();
+    mostrarMensagem("mensagem",
+      "✅ Lançamento excluído, com os remanejamentos e freelance gerados.", "sucesso");
+    await carregarTudo();
+  } catch (err) {
+    mostrarMensagem("mensagemLancamento", "❌ " + err.message, "erro");
+  }
 }
