@@ -458,6 +458,10 @@ document.getElementById("btnSalvarDestinatarios").addEventListener("click", asyn
     mostrarMensagem("msgEmailBase", "❌ " + err.message, "erro");
   }
 });
+if (new URLSearchParams(window.location.search).get("email") === "conta-pessoal") {
+  mostrarMensagem("msgEmailBase", "⚠️ Conta pessoal não permitida. Habilite com a conta corporativa da empresa.", "erro");
+  window.history.replaceState({}, "", window.location.pathname);
+}
 if (new URLSearchParams(window.location.search).get("email") === "habilitado") {
   mostrarMensagem("msgEmailBase", "✅ E-mail habilitado com sucesso.", "sucesso");
   window.history.replaceState({}, "", window.location.pathname);
