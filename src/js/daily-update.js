@@ -156,7 +156,7 @@ function linhasDoWorkbook(wb) {
 
 /* Filtra só navios do molde e monta as atualizações para a API. */
 function atualizacoesDaPlanilha(linhas, alertas) {
-  const molde = new Map(naviosMolde.map((n) => [normalizarNome(n.nome), n]));
+  const molde = new Map(naviosMolde.filter((n) => n.os?.length).map((n) => [normalizarNome(n.nome), n]));
   const porNavio = {};
   for (const l of linhas) {
     const nome = resolverChaveMolde(l.navio, molde);
@@ -191,6 +191,8 @@ function atualizacoesDaPlanilha(linhas, alertas) {
     if (etc) upd.etc = etc.texto;
     if (escolhida.carga) upd.carga = String(escolhida.carga).trim().toUpperCase();
     if (escolhida.agencia) upd.agencia = String(escolhida.agencia).trim().toUpperCase();
+    // Line-up prevalece sobre a programacao: o porto vem do terminal do line-up.
+    if (escolhida.terminal) upd.porto = String(escolhida.terminal).trim().toUpperCase().replace(/\s+TERMINAL\s*/g, ' ').replace(/\s+/g, ' ').trim();
     upds.push(upd);
   }
   for (const [nome, navio] of molde.entries()) {
