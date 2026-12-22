@@ -39,6 +39,7 @@
         <div class="linha-titulo">
           <label>Lançamentos de Ponto</label>
           <button class="btn-mini" id="btnNovoLancamento">+ Novo Lançamento</button>
+          <button class="btn-mini" id="btnHistoricoPeriodo">🗂️ Histórico por período</button>
         </div>
 
         <div class="filtro-periodo">
@@ -117,6 +118,20 @@
     </div>
   </div>
 
+
+    <div id="modalHistorico" class="modal-overlay hidden">
+      <div class="modal">
+        <h3>🗂️ Histórico por período</h3>
+        <label for="historicoMes">Mês/ano</label>
+        <input type="month" id="historicoMes">
+        <div id="historicoConteudo" style="margin-top:1rem;max-height:55vh;overflow:auto"></div>
+        <div id="mensagemHistorico" class="mensagem"></div>
+        <div class="modal-acoes">
+          <button type="button" class="btn btn-secundario" id="btnFecharHistorico">Fechar</button>
+          <button type="button" class="btn" id="btnBuscarHistorico">Buscar</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Modal Lançamento -->
     <div id="modalLancamento" class="modal-overlay hidden">

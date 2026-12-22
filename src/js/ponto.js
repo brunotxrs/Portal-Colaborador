@@ -106,6 +106,9 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   bind("btnJornada", "click", abrirModalJornada);
   bind("btnNovoLancamento", "click", abrirModalLancamento);
+  bind("btnHistoricoPeriodo", "click", abrirHistorico);
+  bind("btnFecharHistorico", "click", () => document.getElementById("modalHistorico").classList.add("hidden"));
+  bind("btnBuscarHistorico", "click", buscarHistorico);
   bind("btnCancelarJornada", "click", fecharModalJornada);
   bind("btnSalvarJornada", "click", salvarJornada);
   bind("btnCancelarLancamento", "click", fecharModalLancamento);
@@ -933,4 +936,26 @@ async function excluirLancamentoOrigem() {
   } catch (err) {
     mostrarMensagem("mensagemLancamento", "❌ " + err.message, "erro");
   }
+}
+
+function abrirHistorico() {
+  const el = document.getElementById("historicoMes");
+  if (!el.value) el.value = document.getElementById("filtroMes")?.value || "";
+  document.getElementById("modalHistorico").classList.remove("hidden");
+  buscarHistorico();
+}
+async function buscarHistorico() {
+  const mes = document.getElementById("historicoMes").value;
+  const box = document.getElementById("historicoConteudo");
+  if (!/^\d{4}-\d{2}$/.test(mes)) return mostrarMensagem("mensagemHistorico", "Selecione o mês/ano do histórico.", "erro");
+  try {
+    const res = await chamarApi(`/ponto/lancamentos?mes=${mes}`);
+    const itens = (res.lancamentos || []).map(mapearLancamento);
+    if (!itens.length) { box.innerHTML = "<p class=\"vazio\">Nenhum lançamento neste período.</p>"; return; }
+    box.innerHTML = itens.map((l) => {
+      const min = (v) => { const [h, m] = String(v).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+      const total = min(l.p1) + min(l.p2), he = min(l.extras), jornada = Math.max(0, total - he);
+      return `<p><strong>${escapeHTML(l.data)}</strong> — ${escapeHTML(l.servicoNavio || "Sem navio informado")}<br>${fmtMinutosPonto(jornada)}h de jornada + ${fmtMinutosPonto(he)}h de HE = <strong>${fmtMinutosPonto(total)}h no dia</strong></p>`;
+    }).join("");
+  } catch (err) { mostrarMensagem("mensagemHistorico", "❌ " + err.message, "erro"); }
 }
