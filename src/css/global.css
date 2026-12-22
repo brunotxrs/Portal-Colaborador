@@ -109,7 +109,19 @@ input[readonly] {
   text-align: center;
   box-shadow: 0 1rem 2.5rem rgba(0,0,0,0.35);
   display: none;
+  pointer-events: auto;
+  cursor: default;
+  user-select: text;
 }
+.mensagem-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99998;
+  background: rgba(0,0,0,0.35);
+  pointer-events: auto;
+  display: none;
+}
+.mensagem-backdrop.visivel { display: block; }
 .mensagem.erro {
   background: var(--vermelho-fundo);
   color: var(--vermelho);

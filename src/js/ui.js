@@ -34,12 +34,45 @@ export function hojeLocalISO(data = new Date()) {
   return `${ano}-${mes}-${dia}`;
 }
 
+function backdropMensagem() {
+  let bd = document.getElementById("mensagemBackdrop");
+  if (!bd) {
+    bd = document.createElement("div");
+    bd.id = "mensagemBackdrop";
+    bd.className = "mensagem-backdrop";
+    bd.setAttribute("aria-hidden", "true");
+    // Clique fora da mensagem e consumido aqui: nao atravessa para tras.
+    // Aproveita e fecha a mensagem visivel.
+    bd.addEventListener("click", (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      document.querySelectorAll(".mensagem.erro, .mensagem.sucesso").forEach((m) => {
+        clearTimeout(m._mensagemTimer); m.textContent = ""; m.className = "mensagem";
+      });
+      bd.classList.remove("visivel");
+    });
+    document.body.appendChild(bd);
+  }
+  return bd;
+}
+function sincronizarBackdrop() {
+  const visivel = document.querySelector(".mensagem.erro, .mensagem.sucesso");
+  backdropMensagem().classList.toggle("visivel", Boolean(visivel));
+}
+// Observa mensagens mostradas fora de mostrarMensagem (rpc-relatorio, espelho etc.)
+if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") {
+  const iniciar = () => new MutationObserver(sincronizarBackdrop)
+    .observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
+  if (document.body) iniciar(); else document.addEventListener("DOMContentLoaded", iniciar);
+}
+
 export function mostrarMensagem(elId, texto, tipo = "erro") {
   const el = document.getElementById(elId);
   if (!el) return;
   document.body.appendChild(el); // sempre na frente dos modais
   el.textContent = texto;
+  el.setAttribute("role", "alert");
   el.className = "mensagem " + tipo;
+  sincronizarBackdrop();
   clearTimeout(el._mensagemTimer);
   el._mensagemTimer = setTimeout(() => limparMensagem(elId), 5000);
 }
@@ -50,6 +83,7 @@ export function limparMensagem(elId) {
   clearTimeout(el._mensagemTimer);
   el.textContent = "";
   el.className = "mensagem";
+  sincronizarBackdrop();
 }
 
 export function renderizarPerfil(colab) {
