@@ -1,7 +1,34 @@
 import { CONFIG } from "./config.js";
 import { exigirLogin } from "./auth.js";
+import { escapeHTML, urlImagemSegura } from "./ui.js";
 
-const API_URL = CONFIG.API_RPC;
+async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
+  let res;
+  try {
+    res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
+      ...opcoes,
+      headers: {
+        ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
+        Authorization: `Bearer ${colaboradorAtual.token}`,
+        ...(opcoes.headers || {}),
+      },
+    });
+  } catch (err) {
+    if (tentativa < 1) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      return chamarApi(caminho, opcoes, tentativa + 1);
+    }
+    throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
+  }
+  const dados = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
+  return dados;
+}
+function dataPt(valor) {
+  if (!valor) return "";
+  const [ano, mes, dia] = String(valor).slice(0, 10).split("-");
+  return dia ? `${dia}/${mes}/${ano}` : valor;
+}
 
 let colaboradorAtual = null;
 let servicoAtual = null;
@@ -28,27 +55,37 @@ window.addEventListener("DOMContentLoaded", async () => {
 
 async function carregarRelatorio(idServico) {
   try {
-    const base = encodeURIComponent(colaboradorAtual.base || "");
-    const [resumo, lanc] = await Promise.all([
-      fetch(`${API_URL}?acao=resumoServico&idServico=${encodeURIComponent(idServico)}&base=${base}`).then(r => r.json()),
-      fetch(`${API_URL}?acao=listarLancamentos&idServico=${encodeURIComponent(idServico)}&base64=1&base=${base}`).then(r => r.json())
-    ]);
-
-    if (!resumo.sucesso) return mostrarMensagem("Erro ao carregar serviço: " + resumo.erro, "erro");
-    if (!lanc.sucesso) return mostrarMensagem("Erro ao carregar lançamentos: " + lanc.erro, "erro");
-
-    const resDB = await fetch(`${API_URL}?acao=obterDadosBancarios&codigo=${encodeURIComponent(resumo.servico.codigoColab)}&base=${base}`).then(r => r.json());
-    const db = (resDB.sucesso && resDB.dados)
-      ? resDB.dados
-      : { nome: resumo.servico.nomeColab, cpf: "", banco: "", agencia: "", conta: "", pix: "" };
-
-    servicoAtual = resumo.servico;
+    const resumo = await chamarApi(`/rpc/servicos/${idServico}/resumo`);
+    const resDB = await chamarApi("/rpc/dados-bancarios");
+    const db = resDB.dadosBancarios || { nome: colaboradorAtual.nome, cpf: "", banco: "", agencia: "", conta: "", pix: "" };
+    const servico = {
+      idServico: resumo.servico.id,
+      embarcacao: resumo.servico.embarcacao_operacao,
+      local: resumo.servico.local || "",
+      dataInicio: dataPt(resumo.servico.data_inicio),
+      dataFim: dataPt(resumo.servico.data_fim),
+      nomeColab: colaboradorAtual.nome,
+      codigoColab: colaboradorAtual.codigo,
+      status: resumo.servico.status,
+    };
+    const mapear = (i) => ({
+      data: dataPt(i.data), descricao: i.descricao, local: i.local || "",
+      unidade: i.unidade || "1", valor: (i.valor_centavos || 0) / 100,
+      comprovante: i.comprovante_url || "",
+    });
+    servicoAtual = servico;
     dadosRelatorio = {
-      servico: resumo.servico,
-      caixa: resumo.caixa,
-      adiantamentos: lanc.adiantamentos,
-      despesas: lanc.despesas,
-      db
+      servico,
+      caixa: {
+        totalAdiantado: (resumo.totalAdiantamentosCentavos || 0) / 100,
+        totalDespesas: (resumo.totalDespesasCentavos || 0) / 100,
+        saldoAnterior: 0,
+        saldo: (resumo.saldoCentavos || 0) / 100,
+        statusSaldo: (resumo.saldoCentavos || 0) < 0 ? "EXTORNO" : "DEVOLVER",
+      },
+      adiantamentos: (resumo.adiantamentos || []).map(mapear),
+      despesas: (resumo.despesas || []).map(mapear),
+      db: { ...db, nome: db.nome || colaboradorAtual.nome },
     };
 
     renderizarRelatorio(dadosRelatorio);
@@ -85,11 +122,11 @@ function renderizarRelatorio(d) {
   d.adiantamentos.forEach((a, i) => {
     tbodyAd.innerHTML += `
       <tr class="${i === 0 ? "h18" : "h12"}">
-        <td class="center">${a.data}</td>
-        <td>${a.descricao}</td>
+        <td class="center">${escapeHTML(a.data)}</td>
+        <td>${escapeHTML(a.descricao)}</td>
         <td></td>
         <td></td>
-        <td class="right">R$&nbsp;&nbsp;&nbsp; ${fmtNum(a.valor)}</td>
+        <td class="right">R$&nbsp;&nbsp;&nbsp; ${escapeHTML(fmtNum(a.valor))}</td>
       </tr>`;
   });
 
@@ -109,11 +146,11 @@ function renderizarRelatorio(d) {
   d.despesas.forEach(x => {
     tbodyDesp.innerHTML += `
       <tr class="h12">
-        <td class="center">${x.data}</td>
-        <td class="blue">${x.descricao}</td>
-        <td class="center">${x.local}</td>
-        <td class="center">${x.unidade || "1"}</td>
-        <td class="blue right">R$&nbsp;&nbsp;&nbsp; ${fmtNum(x.valor)}</td>
+        <td class="center">${escapeHTML(x.data)}</td>
+        <td class="blue">${escapeHTML(x.descricao)}</td>
+        <td class="center">${escapeHTML(x.local)}</td>
+        <td class="center">${escapeHTML(x.unidade || "1")}</td>
+        <td class="blue right">R$&nbsp;&nbsp;&nbsp; ${escapeHTML(fmtNum(x.valor))}</td>
       </tr>`;
   });
 
@@ -145,11 +182,11 @@ function renderizarComprovantes(d) {
   const compDesp = d.despesas.filter(x => x.comprovante).map(x => x.comprovante);
 
   gridAd.innerHTML = compAd.length > 0
-    ? compAd.map(src => `<div class="receipt-cell"><img src="${src}" alt="Comprovante"></div>`).join("")
+    ? compAd.map(src => urlImagemSegura(src)).filter(Boolean).map(src => `<div class="receipt-cell"><img src="${escapeHTML(src)}" alt="Comprovante"></div>`).join("")
     : `<div class="cell-vazia">Nenhum comprovante de adiantamento anexado.</div>`;
 
   gridDesp.innerHTML = compDesp.length > 0
-    ? compDesp.map(src => `<div class="receipt-cell"><img src="${src}" alt="Comprovante"></div>`).join("")
+    ? compDesp.map(src => urlImagemSegura(src)).filter(Boolean).map(src => `<div class="receipt-cell"><img src="${escapeHTML(src)}" alt="Comprovante"></div>`).join("")
     : `<div class="cell-vazia">Nenhum comprovante de despesa anexado.</div>`;
 }
 
@@ -219,25 +256,12 @@ async function confirmarEnvio() {
 
     btn.textContent = "Enviando...";
 
-    const res = await fetch(API_URL, {
+    await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/relatorio/email`, {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        acao: "enviarRelatorioEmail",
-        base: colaboradorAtual.base,
-        idServico: servicoAtual.idServico,
-        pdfBase64: pdfBase64
-      })
-    }).then(r => r.json());
-
-    if (res.sucesso) {
-      mostrarMensagemEnvio("✅ E-mail enviado com PDF em anexo!", "sucesso");
-      setTimeout(fecharModalEnvio, 1800);
-    } else {
-      mostrarMensagemEnvio("❌ Erro ao enviar: " + res.erro, "erro");
-      btn.disabled = false;
-      btn.textContent = "Confirmar Envio";
-    }
+      body: JSON.stringify({ pdfBase64 }),
+    });
+    mostrarMensagemEnvio("✅ E-mail enviado com PDF em anexo!", "sucesso");
+    setTimeout(fecharModalEnvio, 1800);
   } catch (err) {
     mostrarMensagemEnvio("❌ Erro ao gerar/enviar PDF: " + err.message, "erro");
     btn.disabled = false;

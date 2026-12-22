@@ -1,8 +1,46 @@
 import { CONFIG } from "./config.js";
 import { exigirLogin, limparSessao } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, urlSegura, hojeLocalISO } from "./ui.js";
 
-const API_URL = CONFIG.API_RPC;
+async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
+  let res;
+  try {
+    res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
+      ...opcoes,
+      headers: {
+        ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
+        Authorization: `Bearer ${colaboradorAtual.token}`,
+        ...(opcoes.headers || {}),
+      },
+    });
+  } catch (err) {
+    if (tentativa < 1) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      return chamarApi(caminho, opcoes, tentativa + 1);
+    }
+    throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
+  }
+  const dados = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
+  return dados;
+}
+function mapearServico(s) {
+  return {
+    idServico: s.id,
+    embarcacao: s.embarcacao_operacao,
+    local: s.local || "",
+    dataInicio: s.data_inicio,
+    dataFim: s.data_fim,
+    status: s.status === "FECHADO" ? "Fechado" : "Aberto",
+  };
+}
+function mapearLancamento(i) {
+  return {
+    data: i.data, descricao: i.descricao, local: i.local || "",
+    unidade: i.unidade || "1", valor: (i.valor_centavos || 0) / 100,
+    comprovante: i.comprovante_url || "",
+  };
+}
 
 let colaboradorAtual = null;
 let servicoAtual = null;
@@ -45,14 +83,8 @@ async function carregarServicos() {
   container.innerHTML = `<p class="vazio">Carregando serviços...</p>`;
 
   try {
-    const base = encodeURIComponent(colaboradorAtual.base || "");
-    const res = await fetch(`${API_URL}?acao=listarServicos&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json());
-    if (!res.sucesso) {
-      container.innerHTML = `<p class="vazio">Erro: ${res.erro}</p>`;
-      return;
-    }
-
-    servicos = res.servicos;
+    const res = await chamarApi("/rpc/servicos");
+    servicos = (res.servicos || []).map(mapearServico);
     if (servicos.length === 0) {
       container.innerHTML = `<p class="vazio">Nenhum serviço cadastrado ainda. Clique em "+ Novo Serviço".</p>`;
       return;
@@ -66,10 +98,10 @@ async function carregarServicos() {
 
       div.innerHTML = `
         <div style="flex:1; cursor:pointer;">
-          <div class="serv-titulo">${srv.embarcacao} — ${srv.local}</div>
-          <div class="serv-sub">${srv.idServico} · Início: ${formatarDataPt(srv.dataInicio)}${srv.dataFim ? " · Fim: " + formatarDataPt(srv.dataFim) : ""}</div>
+          <div class="serv-titulo">${escapeHTML(srv.embarcacao)} — ${escapeHTML(srv.local)}</div>
+          <div class="serv-sub">${escapeHTML(srv.idServico)} · Início: ${escapeHTML(formatarDataPt(srv.dataInicio))}${srv.dataFim ? " · Fim: " + escapeHTML(formatarDataPt(srv.dataFim)) : ""}</div>
         </div>
-        <span class="status-servico status-${srv.status}">${srv.status}</span>
+        <span class="status-servico status-${escapeHTML(String(srv.status || "").replace(/[^a-zA-Z0-9-]/g, ""))}">${escapeHTML(srv.status)}</span>
         <button class="btn-relatorio" title="Ver relatório">📄 Relatório</button>
       `;
 
@@ -82,7 +114,7 @@ async function carregarServicos() {
       container.appendChild(div);
     });
   } catch (err) {
-    container.innerHTML = `<p class="vazio">Erro de conexão: ${err.message}</p>`;
+    container.innerHTML = `<p class="vazio">Erro de conexão: ${escapeHTML(err.message)}</p>`;
   }
 }
 
@@ -99,7 +131,7 @@ function selecionarServico(srv) {
   document.getElementById("servicoTitulo").textContent = `${srv.embarcacao} — ${srv.local}`;
   const statusEl = document.getElementById("servicoStatus");
   statusEl.textContent = srv.status;
-  statusEl.className = "status-servico status-" + srv.status;
+  statusEl.className = "status-servico status-" + String(srv.status || "").replace(/[^a-zA-Z0-9-]/g, "");
   document.getElementById("servicoInfo").textContent =
     `Serviço ${srv.idServico} · Início: ${formatarDataPt(srv.dataInicio)}${srv.dataFim ? " · Fim: " + formatarDataPt(srv.dataFim) : ""}`;
 
@@ -110,11 +142,12 @@ function selecionarServico(srv) {
 async function atualizarResumo() {
   if (!servicoAtual) return;
   try {
-    const base = encodeURIComponent(colaboradorAtual.base || "");
-    const res = await fetch(`${API_URL}?acao=resumoServico&idServico=${encodeURIComponent(servicoAtual.idServico)}&base=${base}`).then(r => r.json());
-    if (!res.sucesso) return;
-
-    const { totalAdiantado, totalDespesas, saldoAnterior, saldo, statusSaldo } = res.caixa;
+    const res = await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/resumo`);
+    const totalAdiantado = (res.totalAdiantamentosCentavos || 0) / 100;
+    const totalDespesas = (res.totalDespesasCentavos || 0) / 100;
+    const saldoAnterior = 0;
+    const saldo = (res.saldoCentavos || 0) / 100;
+    const statusSaldo = saldo < 0 ? "EXTORNO" : "DEVOLVER";
     document.getElementById("totalAdiantado").textContent = formatarMoeda(totalAdiantado);
     document.getElementById("totalDespesas").textContent = formatarMoeda(totalDespesas);
     document.getElementById("saldoCaixa").textContent = formatarMoeda(saldo);
@@ -140,12 +173,9 @@ async function carregarLancamentos() {
   document.getElementById("listaDespesas").innerHTML = `<p class="vazio">Carregando...</p>`;
 
   try {
-    const base = encodeURIComponent(colaboradorAtual.base || "");
-    const res = await fetch(`${API_URL}?acao=listarLancamentos&idServico=${encodeURIComponent(servicoAtual.idServico)}&base=${base}`).then(r => r.json());
-    if (!res.sucesso) return;
-
-    renderTabelaAdiantamentos(res.adiantamentos);
-    renderTabelaDespesas(res.despesas);
+    const res = await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/resumo`);
+    renderTabelaAdiantamentos((res.adiantamentos || []).map(mapearLancamento));
+    renderTabelaDespesas((res.despesas || []).map(mapearLancamento));
   } catch (err) {
     console.error(err);
   }
@@ -160,10 +190,10 @@ function renderTabelaAdiantamentos(lista) {
   let html = `<table><thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Comprovante</th></tr></thead><tbody>`;
   lista.forEach(i => {
     html += `<tr>
-      <td>${formatarDataPt(i.data)}</td>
-      <td>${i.descricao}</td>
-      <td>${formatarMoeda(i.valor)}</td>
-      <td>${i.comprovante ? `<a href="${i.comprovante}" target="_blank" rel="noopener">Ver</a>` : "—"}</td>
+      <td>${escapeHTML(formatarDataPt(i.data))}</td>
+      <td>${escapeHTML(i.descricao)}</td>
+      <td>${escapeHTML(formatarMoeda(i.valor))}</td>
+      <td>${urlSegura(i.comprovante) ? `<a href="${escapeHTML(urlSegura(i.comprovante))}" target="_blank" rel="noopener noreferrer">Ver</a>` : "—"}</td>
     </tr>`;
   });
   html += `</tbody></table>`;
@@ -179,11 +209,11 @@ function renderTabelaDespesas(lista) {
   let html = `<table><thead><tr><th>Data</th><th>Descrição</th><th>Local</th><th>Valor</th><th>Comprovante</th></tr></thead><tbody>`;
   lista.forEach(i => {
     html += `<tr>
-      <td>${formatarDataPt(i.data)}</td>
-      <td>${i.descricao}</td>
-      <td>${i.local}</td>
-      <td>${formatarMoeda(i.valor)}</td>
-      <td>${i.comprovante ? `<a href="${i.comprovante}" target="_blank" rel="noopener">Ver</a>` : "—"}</td>
+      <td>${escapeHTML(formatarDataPt(i.data))}</td>
+      <td>${escapeHTML(i.descricao)}</td>
+      <td>${escapeHTML(i.local)}</td>
+      <td>${escapeHTML(formatarMoeda(i.valor))}</td>
+      <td>${urlSegura(i.comprovante) ? `<a href="${escapeHTML(urlSegura(i.comprovante))}" target="_blank" rel="noopener noreferrer">Ver</a>` : "—"}</td>
     </tr>`;
   });
   html += `</tbody></table>`;
@@ -193,7 +223,7 @@ function renderTabelaDespesas(lista) {
 function abrirModalNovoServico() {
   document.getElementById("embarcacao").value = "";
   document.getElementById("local").value = "";
-  document.getElementById("dataInicio").value = new Date().toISOString().split("T")[0];
+  document.getElementById("dataInicio").value = hojeLocalISO();
   limparMensagem("mensagemNovoServico");
   document.getElementById("modalNovoServico").classList.remove("hidden");
 }
@@ -214,23 +244,12 @@ async function salvarNovoServico() {
   btn.disabled = true; btn.textContent = "Criando...";
 
   try {
-    const res = await fetch(API_URL, {
+    await chamarApi("/rpc/servicos", {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        acao: "criarServico",
-        base: colaboradorAtual.base,
-        codigoColaborador: colaboradorAtual.codigo,
-        embarcacao, local, dataInicio
-      })
-    }).then(r => r.json());
-
-    if (res.sucesso) {
-      fecharModalNovoServico();
-      await carregarServicos();
-    } else {
-      mostrarMensagem("mensagemNovoServico", "❌ " + res.erro, "erro");
-    }
+      body: JSON.stringify({ embarcacaoOperacao: embarcacao, local, dataInicio }),
+    });
+    fecharModalNovoServico();
+    await carregarServicos();
   } catch (err) {
     mostrarMensagem("mensagemNovoServico", "❌ Erro de conexão: " + err.message, "erro");
   } finally {
@@ -243,7 +262,7 @@ function abrirModalLancamento(tipo) {
   modoLancamento = tipo;
   document.getElementById("modalLancamentoTitulo").textContent =
     tipo === "adiantamento" ? "➕ Novo Adiantamento" : "➕ Nova Despesa";
-  document.getElementById("lancData").value = new Date().toISOString().split("T")[0];
+  document.getElementById("lancData").value = hojeLocalISO();
   document.getElementById("lancDescricao").value = "";
   document.getElementById("lancLocal").value = "";
   document.getElementById("lancValor").value = "";
@@ -275,38 +294,27 @@ async function salvarLancamento() {
     let comprovanteBase64 = "";
     let comprovanteNome = "";
     if (fileInput.files && fileInput.files[0]) {
-      const file = fileInput.files[0];
-      comprovanteNome = file.name;
-      comprovanteBase64 = await lerComoBase64(file);
+      const comprovante = await prepararComprovante(fileInput.files[0]);
+      comprovanteNome = comprovante.nome;
+      comprovanteBase64 = comprovante.base64;
     }
 
-    const payload = {
-      acao: modoLancamento === "adiantamento" ? "lancarAdiantamento" : "lancarDespesa",
-      base: colaboradorAtual.base,
-      idServico: servicoAtual.idServico,
-      data, descricao, valor,
-      comprovanteBase64, comprovanteNome
-    };
+    const payload = { data, descricao, valor };
+    if (comprovanteBase64) payload.comprovanteUrl = comprovanteBase64;
     if (modoLancamento === "despesa") {
       payload.local = local;
       payload.unidade = "1";
     }
-
-    const res = await fetch(API_URL, {
+    await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/${modoLancamento === "adiantamento" ? "adiantamentos" : "despesas"}`, {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    }).then(r => r.json());
-
-    if (res.sucesso) {
-      fecharModalLancamento();
-      atualizarResumo();
-      carregarLancamentos();
-    } else {
-      mostrarMensagem("mensagemLancamento", "❌ " + res.erro, "erro");
-    }
+      body: JSON.stringify(payload),
+    });
+    fecharModalLancamento();
+    atualizarResumo();
+    carregarLancamentos();
   } catch (err) {
-    mostrarMensagem("mensagemLancamento", "❌ Erro de conexão: " + err.message, "erro");
+    const prefixo = err && err.isComprovante ? "❌ " : "❌ Erro de conexão: ";
+    mostrarMensagem("mensagemLancamento", prefixo + err.message, "erro");
   } finally {
     btn.disabled = false; btn.textContent = "Salvar";
   }
@@ -319,6 +327,68 @@ function lerComoBase64(file) {
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
+}
+
+function erroComprovante(mensagem) {
+  const erro = new Error(mensagem);
+  erro.isComprovante = true;
+  return erro;
+}
+
+async function prepararComprovante(file) {
+  const TAMANHO_MAXIMO_ORIGINAL = 15 * 1024 * 1024;
+  const TAMANHO_MAXIMO_SEM_COMPRESSAO = 3 * 1024 * 1024;
+  const DIMENSAO_MAXIMA = 1600;
+
+  if (!file.type || !file.type.startsWith("image/")) {
+    throw erroComprovante("O comprovante precisa ser uma imagem.");
+  }
+  if (file.size > TAMANHO_MAXIMO_ORIGINAL) {
+    throw erroComprovante("A imagem do comprovante deve ter no máximo 15 MB.");
+  }
+
+  let bitmap = null;
+  let objectUrl = "";
+  try {
+    if ("createImageBitmap" in window) {
+      bitmap = await createImageBitmap(file);
+    } else {
+      objectUrl = URL.createObjectURL(file);
+      bitmap = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = objectUrl;
+      });
+    }
+
+    const larguraOriginal = bitmap.width || bitmap.naturalWidth;
+    const alturaOriginal = bitmap.height || bitmap.naturalHeight;
+    const escala = Math.min(1, DIMENSAO_MAXIMA / Math.max(larguraOriginal, alturaOriginal));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(larguraOriginal * escala));
+    canvas.height = Math.max(1, Math.round(alturaOriginal * escala));
+
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    const nomeBase = file.name.replace(/\.[^.]+$/, "") || "comprovante";
+    return {
+      nome: `${nomeBase}.jpg`,
+      base64: canvas.toDataURL("image/jpeg", 0.82)
+    };
+  } catch (err) {
+    if (err && err.isComprovante) throw err;
+    if (file.size > TAMANHO_MAXIMO_SEM_COMPRESSAO) {
+      throw erroComprovante("Não foi possível processar esta imagem. Envie uma foto menor ou em JPG/PNG.");
+    }
+    return { nome: file.name, base64: await lerComoBase64(file) };
+  } finally {
+    if (bitmap && typeof bitmap.close === "function") bitmap.close();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
 }
 
 function abrirConfirmacao(titulo, texto, callback) {
@@ -348,25 +418,14 @@ function fecharServico() {
     `Deseja fechar o serviço ${servicoAtual.idServico} (${servicoAtual.embarcacao})?`,
     async () => {
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            acao: "fecharServico",
-            base: colaboradorAtual.base,
-            idServico: servicoAtual.idServico
-          })
-        }).then(r => r.json());
-
-        if (res.sucesso) {
-          mostrarMensagem("mensagem", "✅ Serviço fechado. Abrindo relatório...", "sucesso");
-          await carregarServicos();
-          setTimeout(() => {
-            window.location.href = `./rpc-relatorio.html?idServico=${encodeURIComponent(servicoAtual.idServico)}`;
-          }, 800);
-        } else {
-          mostrarMensagem("mensagem", "❌ " + res.erro, "erro");
-        }
+        await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/fechar`, {
+          method: "POST", body: "{}",
+        });
+        mostrarMensagem("mensagem", "✅ Serviço fechado. Abrindo relatório...", "sucesso");
+        await carregarServicos();
+        setTimeout(() => {
+          window.location.href = `./rpc-relatorio.html?idServico=${encodeURIComponent(servicoAtual.idServico)}`;
+        }, 800);
       } catch (err) {
         mostrarMensagem("mensagem", "❌ Erro de conexão: " + err.message, "erro");
       }
@@ -379,15 +438,14 @@ async function abrirModalDadosBancarios() {
   document.getElementById("modalDadosBancarios").classList.remove("hidden");
 
   try {
-    const base = encodeURIComponent(colaboradorAtual.base || "");
-    const res = await fetch(`${API_URL}?acao=obterDadosBancarios&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json());
-    if (res.sucesso && res.dados) {
-      document.getElementById("dbNome").value = res.dados.nome || "";
-      document.getElementById("dbCpf").value = res.dados.cpf || "";
-      document.getElementById("dbBanco").value = res.dados.banco || "";
-      document.getElementById("dbAgencia").value = res.dados.agencia || "";
-      document.getElementById("dbConta").value = res.dados.conta || "";
-      document.getElementById("dbPix").value = res.dados.pix || "";
+    const res = await chamarApi("/rpc/dados-bancarios");
+    if (res.dadosBancarios) {
+      document.getElementById("dbNome").value = res.dadosBancarios.nome || colaboradorAtual.nome;
+      document.getElementById("dbCpf").value = res.dadosBancarios.cpf || "";
+      document.getElementById("dbBanco").value = res.dadosBancarios.banco || "";
+      document.getElementById("dbAgencia").value = res.dadosBancarios.agencia || "";
+      document.getElementById("dbConta").value = res.dadosBancarios.conta || "";
+      document.getElementById("dbPix").value = res.dadosBancarios.pix || "";
     } else {
       document.getElementById("dbNome").value = colaboradorAtual.nome;
     }
@@ -402,9 +460,6 @@ function fecharModalDadosBancarios() {
 
 async function salvarDadosBancarios() {
   const payload = {
-    acao: "salvarDadosBancarios",
-    base: colaboradorAtual.base,
-    codigo: colaboradorAtual.codigo,
     nome: document.getElementById("dbNome").value.trim(),
     cpf: document.getElementById("dbCpf").value.trim(),
     banco: document.getElementById("dbBanco").value.trim(),
@@ -421,18 +476,12 @@ async function salvarDadosBancarios() {
   btn.disabled = true; btn.textContent = "Salvando...";
 
   try {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    }).then(r => r.json());
-
-    if (res.sucesso) {
-      fecharModalDadosBancarios();
-      mostrarMensagem("mensagem", "✅ " + res.mensagem, "sucesso");
-    } else {
-      mostrarMensagem("mensagemDadosBancarios", "❌ " + res.erro, "erro");
-    }
+    await chamarApi("/rpc/dados-bancarios", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    fecharModalDadosBancarios();
+    mostrarMensagem("mensagem", "✅ Dados bancários salvos.", "sucesso");
   } catch (err) {
     mostrarMensagem("mensagemDadosBancarios", "❌ Erro de conexão: " + err.message, "erro");
   } finally {
