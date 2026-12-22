@@ -60,6 +60,7 @@ async function carregarRelatorio(idServico) {
     const db = resDB.dadosBancarios || { nome: colaboradorAtual.nome, cpf: "", banco: "", agencia: "", conta: "", pix: "" };
     const servico = {
       idServico: resumo.servico.id,
+      numeroRelatorio: resumo.servico.numero_relatorio || "",
       embarcacao: resumo.servico.embarcacao_operacao,
       local: resumo.servico.local || "",
       dataInicio: dataPt(resumo.servico.data_inicio),
@@ -109,7 +110,7 @@ function renderizarRelatorio(d) {
   document.getElementById("relNome").textContent = (db.nome || srv.nomeColab || "").toUpperCase();
   document.getElementById("relCpf").textContent = db.cpf || "—";
   document.getElementById("relMes").textContent = mesAno || "—";
-  document.getElementById("relNumero").textContent = srv.idServico;
+  document.getElementById("relNumero").textContent = srv.numeroRelatorio || srv.idServico;
   document.getElementById("relBanco").textContent =
     `BANCO: ${db.banco || "—"} - CONTA N° ${db.conta || "—"} - AG: ${db.agencia || "—"}`;
   document.getElementById("relPix").textContent =

@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { exigirLogin, limparSessao } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, urlSegura, hojeLocalISO } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, urlSegura, urlImagemSegura, hojeLocalISO } from "./ui.js";
 
 async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
   let res;
@@ -32,6 +32,7 @@ function mapearServico(s) {
     dataInicio: s.data_inicio,
     dataFim: s.data_fim,
     status: s.status === "FECHADO" ? "Fechado" : "Aberto",
+    numeroRelatorio: s.numero_relatorio || "",
   };
 }
 function mapearLancamento(i) {
@@ -181,6 +182,14 @@ async function carregarLancamentos() {
   }
 }
 
+function previewComprovante(comprovante) {
+  const src = urlImagemSegura(comprovante);
+  if (!src) return "—";
+  return `<a href="${escapeHTML(src)}" target="_blank" rel="noopener noreferrer" title="Abrir comprovante">
+    <img src="${escapeHTML(src)}" alt="Comprovante" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #ddd">
+  </a>`;
+}
+
 function renderTabelaAdiantamentos(lista) {
   const el = document.getElementById("listaAdiantamentos");
   if (!lista || lista.length === 0) {
@@ -193,7 +202,7 @@ function renderTabelaAdiantamentos(lista) {
       <td>${escapeHTML(formatarDataPt(i.data))}</td>
       <td>${escapeHTML(i.descricao)}</td>
       <td>${escapeHTML(formatarMoeda(i.valor))}</td>
-      <td>${urlSegura(i.comprovante) ? `<a href="${escapeHTML(urlSegura(i.comprovante))}" target="_blank" rel="noopener noreferrer">Ver</a>` : "—"}</td>
+      <td>${previewComprovante(i.comprovante)}</td>
     </tr>`;
   });
   html += `</tbody></table>`;
@@ -213,7 +222,7 @@ function renderTabelaDespesas(lista) {
       <td>${escapeHTML(i.descricao)}</td>
       <td>${escapeHTML(i.local)}</td>
       <td>${escapeHTML(formatarMoeda(i.valor))}</td>
-      <td>${urlSegura(i.comprovante) ? `<a href="${escapeHTML(urlSegura(i.comprovante))}" target="_blank" rel="noopener noreferrer">Ver</a>` : "—"}</td>
+      <td>${previewComprovante(i.comprovante)}</td>
     </tr>`;
   });
   html += `</tbody></table>`;
