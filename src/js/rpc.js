@@ -192,9 +192,10 @@ async function carregarLancamentos() {
 function previewComprovante(comprovante) {
   const src = urlImagemSegura(comprovante);
   if (!src) return "—";
-  return `<a href="${escapeHTML(src)}" target="_blank" rel="noopener noreferrer" title="Abrir comprovante">
+  return `<button type="button" class="btn-preview-comprovante" title="Visualizar comprovante"
+      data-comprovante="${escapeHTML(src)}" style="border:0;background:transparent;padding:0;cursor:pointer">
     <img src="${escapeHTML(src)}" alt="Comprovante" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #ddd">
-  </a>`;
+  </button>`;
 }
 
 function acoesLancamento(tipo, item) {
@@ -582,3 +583,33 @@ function excluirLancamento(tipo, item) {
     },
   );
 }
+
+
+function abrirModalComprovante(src) {
+  let modal = document.getElementById("modalComprovante");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "modalComprovante";
+    modal.className = "modal-overlay hidden";
+    modal.innerHTML = `<div class="modal-box" style="max-width:min(92vw,720px)">
+      <h3>🧾 Comprovante</h3>
+      <img id="comprovanteAmpliado" alt="Comprovante" style="width:100%;max-height:75vh;object-fit:contain;border-radius:8px">
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnFecharComprovante" type="button">Fechar</button>
+      </div>
+    </div>`;
+    document.body.appendChild(modal);
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) modal.classList.add("hidden");
+    });
+    document.getElementById("btnFecharComprovante").addEventListener("click", () => {
+      modal.classList.add("hidden");
+    });
+  }
+  document.getElementById("comprovanteAmpliado").src = src;
+  modal.classList.remove("hidden");
+}
+document.addEventListener("click", (event) => {
+  const btn = event.target.closest(".btn-preview-comprovante");
+  if (btn) abrirModalComprovante(btn.dataset.comprovante);
+});
