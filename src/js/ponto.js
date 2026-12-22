@@ -631,7 +631,7 @@ async function salvarLancamento() {
   } catch (err) {
     if (/dias trabalhados|dias consecutivos|folga/i.test(err.message)) {
       mostrarAvisoOperador(
-        "Ei amigo! Esse dia fecharia 6 ou 7 dias seguidos. Remaneje para depois das folgas. 👷");
+        "Ei amigo! Esse dia fecharia 6 ou 7 dias seguidos. Remaneje para um dia livre do período ou lance na folha de freelance. 👷");
     }
     mostrarMensagem("mensagemLancamento", "❌ " + err.message, "erro");
   } finally {
@@ -686,12 +686,13 @@ function popularRemanejar() {
   const candidatos = [];
 
   for (const d = new Date(inicio); d <= fim; d.setDate(d.getDate() + 1)) {
-    if (d <= origem) continue;
+    if (d.getTime() === origem.getTime()) continue;
     const dow = d.getDay();
     const tipoDestino = (dow === 0 || dow === 6) ? "fds" : "normal";
     if (tipoDestino !== tipoOrigem) continue;
     const dataBR = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
     if (dataJaRecebeuRemanejamento(dataBR)) continue;
+    if ((lancamentos || []).some((l) => l.data === dataBR)) continue;
     candidatos.push({ data: dataBR, diaSemana: nomes[dow] });
   }
 
