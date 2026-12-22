@@ -123,12 +123,14 @@ input[readonly] {
 }
 .mensagem-backdrop.visivel { display: block; }
 .mensagem.erro {
-  background: var(--vermelho-fundo);
+  background: #fff;
+  border: 2px solid var(--vermelho);
   color: var(--vermelho);
   display: block;
 }
 .mensagem.sucesso {
-  background: var(--verde-fundo);
+  background: #fff;
+  border: 2px solid var(--verde);
   color: var(--verde);
   display: block;
 }
