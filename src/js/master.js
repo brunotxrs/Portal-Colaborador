@@ -180,6 +180,7 @@ document.getElementById("btnSairMaster").addEventListener("click", () => {
 let fotoMasterDataUrl = "";
 
 function preencherPerfil(usuario) {
+  document.getElementById("codigoPerfilMaster").value = usuario.codigo || "";
   document.getElementById("nomeMaster").value = usuario.nome || "";
   document.getElementById("emailMaster").value = usuario.email || "";
   fotoMasterDataUrl = usuario.fotoUrl || "";
@@ -218,6 +219,7 @@ document.getElementById("btnSalvarPerfilMaster").addEventListener("click", async
     const dados = await chamar("/auth/perfil", {
       method: "PUT",
       body: JSON.stringify({
+        codigo: document.getElementById("codigoPerfilMaster").value.trim(),
         nome: document.getElementById("nomeMaster").value.trim(),
         email: document.getElementById("emailMaster").value.trim(),
         fotoUrl: fotoMasterDataUrl,
