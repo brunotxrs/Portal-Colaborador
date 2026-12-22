@@ -262,15 +262,24 @@ function guardarCodigoColab(id, codigo) {
   codigosAtivacaoColabs[id] = codigo;
   sessionStorage.setItem("portal_codigos_ativacao_colabs", JSON.stringify(codigosAtivacaoColabs));
 }
-async function chamarApi(caminho, opcoes = {}) {
-  const res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
+async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
+  let res;
+  try {
+    res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
     ...opcoes,
     headers: {
       ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
       Authorization: `Bearer ${lider.token}`,
       ...(opcoes.headers || {}),
     },
-  });
+    });
+  } catch (err) {
+    if (tentativa < 1) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      return chamarApi(caminho, opcoes, tentativa + 1);
+    }
+    throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
+  }
   const dados = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(dados.erro || `Erro ${res.status}`);
   return dados;
