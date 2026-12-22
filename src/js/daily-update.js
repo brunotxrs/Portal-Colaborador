@@ -145,9 +145,12 @@ function atualizacoesDaPlanilha(linhas, alertas) {
     let nome = normalizarNome(l.navio);
     if (!molde.has(nome)) {
       // Line-up pode trazer o nome sem o sufixo (ex.: SCYTHIA GRAECA x SCYTHIA GRAECA II)
-      const compativel = [...molde.keys()].find((k) =>
+      const compativeis = [...molde.keys()].filter((k) =>
         k.startsWith(nome + " ") || nome.startsWith(k + " "));
-      if (!compativel) continue;
+      // So usa o nome sem sufixo se houver um unico navio compativel no molde;
+      // com dois (ex.: SCYTHIA GRAECA e SCYTHIA GRAECA II), nao adivinha.
+      if (compativeis.length !== 1) continue;
+      const compativel = compativeis[0];
       nome = compativel;
     }
     (porNavio[nome] = porNavio[nome] || []).push(l);
