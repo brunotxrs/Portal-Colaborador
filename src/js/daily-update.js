@@ -59,6 +59,18 @@ function normalizarNome(s) {
   return APELIDOS[n] || n;
 }
 
+/* Resolve o nome vindo da fonte para a chave do molde.
+   Exato primeiro; sem o sufixo (ex.: SCYTHIA GRAECA x SCYTHIA GRAECA II)
+   somente quando houver um unico navio compativel no molde. Se existirem
+   os dois no molde e a fonte vier sem sufixo, nao adivinha. */
+function resolverChaveMolde(nomeFonte, molde) {
+  const fonte = normalizarNome(nomeFonte);
+  if (molde.has(fonte)) return fonte;
+  const compativeis = [...molde.keys()].filter((k) =>
+    k.startsWith(fonte + " ") || fonte.startsWith(k + " "));
+  return compativeis.length === 1 ? compativeis[0] : null;
+}
+
 function interpretarData(bruto, dataReport = new Date()) {
   if (bruto == null) return null;
   const s = String(bruto).trim();
@@ -112,18 +124,21 @@ function linhasDoWorkbook(wb) {
           !/VESSELS/.test(juntas) && celulas.filter(Boolean).length <= 2) {
         terminal = celulas.find(Boolean) || terminal; col = null; continue;
       }
-      const iNavio = celulas.findIndex((c) => /^VESSELS?$/i.test(c));
+      const iNavio = celulas.findIndex((c) =>
+        /^(VESSELS?|SHIP|NAVIO|M\s*\/?\s*V)(\s+NAME)?[.:]?$/i.test(c.trim()));
       if (iNavio >= 0) {
         col = { navio: iNavio };
         celulas.forEach((c, i) => {
-          const u = c.toUpperCase();
+          const u = normalizarNome(c);
           if (u.includes("FAZENDINHA")) return;
           if (u.includes("ETA") && (u.includes("ITACOATIARA") || col.etaIta === undefined)) col.etaIta = i;
           else if (u.startsWith("ETB")) col.etb = i;
-          else if (u.startsWith("ETS")) col.ets = i;
-          else if (u === "STATUS") col.status = i;
-          else if (u === "CARGO" || u === "PRODUCT" || u === "PRODUTO" || u === "CARGA") col.carga = i;
-          else if (u === "AGENCY" || u === "AGENT" || u === "AGENCIA" || u === "AGENTE") col.agencia = i;
+          else if (u.startsWith("ETS") || u.startsWith("ETC")) col.ets = i;
+          else if (/\bSTATUS\b/.test(u)) col.status = i;
+          // A fonte pode rotular a carga como Cargo ou Product.
+          else if (/\b(CARGO|PRODUCT|PRODUTO|CARGA)\b/.test(u)) col.carga = i;
+          // E a agencia como Agency ou Agent.
+          else if (/\b(AGENCY|AGENT|AGENTS|AGENCIA|AGENTE)\b/.test(u)) col.agencia = i;
         });
         continue;
       }
@@ -144,17 +159,8 @@ function atualizacoesDaPlanilha(linhas, alertas) {
   const molde = new Map(naviosMolde.map((n) => [normalizarNome(n.nome), n]));
   const porNavio = {};
   for (const l of linhas) {
-    let nome = normalizarNome(l.navio);
-    if (!molde.has(nome)) {
-      // Line-up pode trazer o nome sem o sufixo (ex.: SCYTHIA GRAECA x SCYTHIA GRAECA II)
-      const compativeis = [...molde.keys()].filter((k) =>
-        k.startsWith(nome + " ") || nome.startsWith(k + " "));
-      // So usa o nome sem sufixo se houver um unico navio compativel no molde;
-      // com dois (ex.: SCYTHIA GRAECA e SCYTHIA GRAECA II), nao adivinha.
-      if (compativeis.length !== 1) continue;
-      const compativel = compativeis[0];
-      nome = compativel;
-    }
+    const nome = resolverChaveMolde(l.navio, molde);
+    if (!nome) continue;
     (porNavio[nome] = porNavio[nome] || []).push(l);
   }
   const upds = [];
@@ -591,7 +597,10 @@ async function aplicarProgramacao(registros) {
     vistas.add(normalizarOs(r.os));
     const existente = moldeOs.get(normalizarOs(r.os));
     if (!existente) {
-      if (moldeNavios.has(normalizarNome(r.navio))) novas.push(r);
+      // Programacao pode trazer o nome sem o sufixo (ex.: SCYTHIA GRAECA);
+      // a OS nova so e oferecida se resolver para um unico navio do molde.
+      const chave = resolverChaveMolde(r.navio, moldeNavios);
+      if (chave) novas.push({ ...r, navioMolde: moldeNavios.get(chave) });
       else ignoradas.push(`MV ${r.navio} (${r.os})`);
       continue;
     }
@@ -630,13 +639,13 @@ async function aplicarProgramacao(registros) {
   // OS nova de navio já salvo: oferece adicionar, uma a uma, em modal próprio.
   let adicionadas = 0;
   for (const r of novas) {
+    const navio = r.navioMolde;
     const ok = await confirmar("OS nova na Programação",
-      `MV ${r.navio} já está no molde e a Programação traz uma OS nova:\n\n` +
+      `MV ${navio.nome} já está no molde e a Programação traz uma OS nova:\n\n` +
       `${r.os} — ${r.servico || "serviço não informado"}\n` +
       `Cliente: ${r.cliente || "—"} · OS cliente: ${r.osCliente || "—"} · Local: ${r.local || "—"}\n\n` +
       "Adicionar como bloco novo do update?", "Adicionar");
     if (!ok) continue;
-    const navio = moldeNavios.get(normalizarNome(r.navio));
     await chamarApi(`/daily-update/navios/${navio.id}/os`, {
       method: "POST",
       body: JSON.stringify({
