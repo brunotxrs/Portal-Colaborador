@@ -37,6 +37,7 @@ export function hojeLocalISO(data = new Date()) {
 export function mostrarMensagem(elId, texto, tipo = "erro") {
   const el = document.getElementById(elId);
   if (!el) return;
+  document.body.appendChild(el); // sempre na frente dos modais
   el.textContent = texto;
   el.className = "mensagem " + tipo;
   clearTimeout(el._mensagemTimer);
