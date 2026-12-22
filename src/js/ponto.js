@@ -953,10 +953,16 @@ async function buscarHistorico() {
     const itens = (res.lancamentos || []).map(mapearLancamento)
       .filter((l) => !/^remanejado/i.test(l.servicoNavio || ""));
     if (!itens.length) { box.innerHTML = "<p class=\"vazio\">Nenhum lançamento neste período.</p>"; return; }
-    box.innerHTML = itens.map((l) => {
-      const min = (v) => { const [h, m] = String(v).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+    const min = (v) => { const [h, m] = String(v).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+    const linhas = itens.map((l) => {
       const total = min(l.p1) + min(l.p2), he = min(l.extras), jornada = Math.max(0, total - he);
-      return `<p><strong>${escapeHTML(l.data)}</strong> — ${escapeHTML(l.servicoNavio || "Sem navio informado")}<br>${fmtMinutosPonto(jornada)}h de jornada + ${fmtMinutosPonto(he)}h de HE = <strong>${fmtMinutosPonto(total)}h no dia</strong></p>`;
+      const fds = ["Sábado", "Domingo"].includes(l.diaSemana) || /feriado/i.test(l.tipoDia || "");
+      const ddmm = String(l.data).slice(0, 5);
+      return `<tr${fds ? ' style="background:#fff3cd"' : ""}><td>${escapeHTML(ddmm)}</td><td>${escapeHTML(l.servicoNavio || "Sem navio informado")}</td><td>${fmtMinutosPonto(jornada)}h</td><td>${fmtMinutosPonto(he)}h</td><td><strong>${fmtMinutosPonto(total)}h</strong></td></tr>`;
     }).join("");
+    box.innerHTML = `<table style="border-collapse:collapse;width:100%"><thead><tr>` +
+      ["DD/MM", "SERVIÇO", "JORNADA", "HORA EXTRAS", "TOTAL"].map((c) =>
+        `<th style="background:#1677ff;color:#fff;border:1px solid #ddd;padding:8px;text-align:left">${c}</th>`).join("") +
+      `</tr></thead><tbody>${linhas}</tbody></table>`;
   } catch (err) { mostrarMensagem("mensagemHistorico", "❌ " + err.message, "erro"); }
 }
