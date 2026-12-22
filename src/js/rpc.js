@@ -113,6 +113,7 @@ async function carregarServicos() {
         ${srv.arquivado ? '<span class="status-servico">Arquivado</span>' : ""}
         <button class="btn-relatorio" title="Ver relatório">📄 Relatório</button>
         <button class="btn-icone btn-arquivar" title="${srv.arquivado ? "Desarquivar" : "Arquivar"}">${srv.arquivado ? "📤" : "🗄️"}</button>
+        ${colaboradorAtual.perfil === "LIDER" ? '<button class="btn-icone btn-excluir-servico" title="Excluir serviço">🗑️</button>' : ""}
       `;
 
       div.querySelector("div").addEventListener("click", () => selecionarServico(srv));
@@ -129,6 +130,23 @@ async function carregarServicos() {
         await carregarServicos();
       });
 
+      const btnExcluir = div.querySelector(".btn-excluir-servico");
+      if (btnExcluir) {
+        btnExcluir.addEventListener("click", (e) => {
+          e.stopPropagation();
+          abrirConfirmacao("Excluir serviço",
+            `Excluir o serviço ${srv.embarcacao} e todos os lançamentos dele?`,
+            async () => {
+              try {
+                await chamarApi(`/rpc/servicos/${srv.idServico}`, { method: "DELETE" });
+                mostrarMensagem("mensagem", "✅ Serviço excluído.", "sucesso");
+                await carregarServicos();
+              } catch (err) {
+                mostrarMensagem("mensagem", "❌ " + err.message, "erro");
+              }
+            });
+        });
+      }
       container.appendChild(div);
     });
   } catch (err) {
