@@ -414,6 +414,8 @@ async function carregarEmailBase() {
       dados.status === "HABILITADO"
         ? `✅ E-mail habilitado: ${dados.emailLider}`
         : "⚠️ E-mail ainda não habilitado pelo líder.";
+    document.getElementById("btnExcluirEmailBase").classList.toggle(
+      "hidden", dados.status !== "HABILITADO");
     const d = dados.destinatarios || {};
     document.getElementById("epiEmailPrincipal").value = d.epiEmail || "";
     document.getElementById("epiEmailCc").value = d.epiCc || "";
@@ -443,6 +445,20 @@ document.getElementById("btnAtivarEmailGoogle").addEventListener("click", async 
   try {
     const dados = await chamarApi("/email/google/auth-url");
     window.location.href = dados.authUrl;
+  } catch (err) {
+    mostrarMensagem("msgEmailBase", "❌ " + err.message, "erro");
+  }
+});
+
+
+document.getElementById("btnExcluirEmailBase").addEventListener("click", async () => {
+  const ok = await confirmarAdmin("Excluir autenticação do e-mail",
+    "Excluir a autenticação atual? Os envios param até o líder habilitar novamente.", "Excluir");
+  if (!ok) return;
+  try {
+    await chamarApi("/email", { method: "DELETE" });
+    mostrarMensagem("msgEmailBase", "✅ Autenticação excluída. Você já pode habilitar novamente.", "sucesso");
+    await carregarEmailBase();
   } catch (err) {
     mostrarMensagem("msgEmailBase", "❌ " + err.message, "erro");
   }
