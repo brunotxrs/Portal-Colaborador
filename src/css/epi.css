@@ -4,19 +4,19 @@
    LAYOUT DO MÓDULO
    ============================================ */
 body {
-  padding: 20px;
+  padding: 1.25rem;
 }
 
 .wrapper {
-  max-width: 720px;
+  max-width: 45rem;
   margin: 0 auto;
 }
 
 .banner {
   width: 100%;
-  height: 180px;
+  height: 11.25rem;
   overflow: hidden;
-  border-radius: 12px 12px 0 0;
+  border-radius: 0.75rem 0.75rem 0 0;
   background: #f0f0f0;
 }
 .banner img {
@@ -30,38 +30,38 @@ body {
 .container {
   width: 100%;
   background: #fff;
-  border-radius: 0 0 12px 12px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-  padding: 28px;
+  border-radius: 0 0 0.75rem 0.75rem;
+  box-shadow: 0 0.25rem 1rem rgba(0,0,0,0.08);
+  padding: 1.75rem;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 40rem) {
   .banner {
-    height: 130px;
+    height: 8.125rem;
   }
 }
 
 .topo-modulo {
-  margin-bottom: 18px;
+  margin-bottom: 1.125rem;
 }
 .topo-modulo h1 {
-  font-size: 22px;
+  font-size: 1.375rem;
   color: var(--azul);
-  margin-bottom: 6px;
-  margin-top: 12px;
+  margin-bottom: 0.375rem;
+  margin-top: 0.75rem;
 }
 .subtitle {
   color: var(--cinza-texto);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .btn-voltar {
   display: inline-block;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--azul);
   text-decoration: none;
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
 }
 .btn-voltar:hover {
   text-decoration: underline;
@@ -73,38 +73,38 @@ body {
 .perfil-box {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px;
+  gap: 0.875rem;
+  padding: 0.75rem;
   background: var(--cinza-fundo);
-  border: 1px solid var(--cinza-borda);
-  border-radius: 10px;
+  border: 0.0625rem solid var(--cinza-borda);
+  border-radius: 0.625rem;
 }
 .avatar {
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid var(--azul);
-  box-shadow: 0 2px 6px rgba(26,115,232,0.25);
+  border: 0.125rem solid var(--azul);
+  box-shadow: 0 0.125rem 0.375rem rgba(26,115,232,0.25);
   flex-shrink: 0;
 }
 .avatar-inicial {
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--azul), var(--azul-hover));
   color: #fff;
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 2px solid var(--azul);
+  border: 0.125rem solid var(--azul);
 }
 .perfil-info {
   flex: 1;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .perfil-nome {
   font-weight: 700;
@@ -112,25 +112,25 @@ body {
 }
 .perfil-codigo {
   color: var(--cinza-texto);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* ============================================
    LISTA DE EPIs
    ============================================ */
 .epi-list {
-  max-height: 420px;
+  max-height: 26.25rem;
   overflow-y: auto;
-  border: 1px solid var(--cinza-borda);
-  border-radius: 8px;
-  margin-top: 8px;
+  border: 0.0625rem solid var(--cinza-borda);
+  border-radius: 0.5rem;
+  margin-top: 0.5rem;
 }
 .epi-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-bottom: 1px solid #f0f0f0;
+  gap: 0.625rem;
+  padding: 0.625rem 0.75rem;
+  border-bottom: 0.0625rem solid #f0f0f0;
 }
 .epi-item:last-child {
   border-bottom: none;
@@ -139,22 +139,22 @@ body {
   background: var(--cinza-fundo);
 }
 .epi-item input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 .epi-info {
   flex: 1;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .epi-info .codigo {
   font-weight: 600;
   color: var(--azul);
 }
 .epi-item input[type="number"] {
-  width: 70px;
-  padding: 6px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
+  width: 4.375rem;
+  padding: 0.375rem;
+  border: 0.0625rem solid #ccc;
+  border-radius: 0.375rem;
   text-align: center;
 }
 .epi-item input[type="number"]:disabled {
@@ -172,22 +172,22 @@ body {
 }
 .badge-sem-estoque {
   display: inline-block;
-  margin-left: 8px;
+  margin-left: 0.5rem;
   background: var(--vermelho-fundo);
   color: var(--vermelho);
-  padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 11px;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 600;
 }
 .badge-estoque {
   display: inline-block;
-  margin-left: 8px;
+  margin-left: 0.5rem;
   background: var(--verde-fundo);
   color: var(--verde);
-  padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 11px;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 600;
 }
 
@@ -195,11 +195,11 @@ body {
   display: inline-block;
   background: var(--verde-fundo);
   color: var(--verde);
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 12px;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.75rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  margin-left: 8px;
+  margin-left: 0.5rem;
 }
 
 /* ============================================
@@ -208,28 +208,28 @@ body {
 .modal-tabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
-  margin-bottom: 16px;
+  font-size: 0.875rem;
+  margin-bottom: 1rem;
 }
 .modal-tabela th {
   background: var(--azul);
   color: #fff;
-  padding: 8px;
-  border: 1px solid #ccc;
+  padding: 0.5rem;
+  border: 0.0625rem solid #ccc;
   text-align: left;
 }
 .modal-tabela td {
-  padding: 8px;
-  border: 1px solid #ccc;
+  padding: 0.5rem;
+  border: 0.0625rem solid #ccc;
 }
 
 .rodape {
     text-align: center;
-    margin-top: 24px;
-    padding: 16px 0 8px;
-    font-size: 12px;
+    margin-top: 1.5rem;
+    padding: 1rem 0 0.5rem;
+    font-size: 0.75rem;
     color: #8a94a6;
-    border-top: 1px solid #e6e9ef;
+    border-top: 0.0625rem solid #e6e9ef;
 }
 .rodape strong {
     color: #1a73e8;

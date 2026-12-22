@@ -45,15 +45,15 @@ body {
    ============================================ */
 .btn {
   width: 100%;
-  padding: 14px;
+  padding: 0.875rem;
   background: var(--azul);
   color: #fff;
   border: none;
-  border-radius: 8px;
-  font-size: 16px;
+  border-radius: 0.5rem;
+  font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  margin-top: 12px;
+  margin-top: 0.75rem;
   transition: background 0.2s;
 }
 .btn:hover { background: var(--azul-hover); }
@@ -67,13 +67,13 @@ body {
 /* ============================================
    FORMULÁRIOS
    ============================================ */
-.form-group { margin-bottom: 16px; }
+.form-group { margin-bottom: 1rem; }
 
 label {
   display: block;
   font-weight: 600;
-  margin-bottom: 6px;
-  font-size: 14px;
+  margin-bottom: 0.375rem;
+  font-size: 0.875rem;
 }
 
 input[type="text"],
@@ -81,10 +81,10 @@ input[type="password"],
 input[type="number"],
 select {
   width: 100%;
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  font-size: 14px;
+  padding: 0.75rem;
+  border: 0.0625rem solid #ccc;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
   background: #fff;
 }
 
@@ -97,10 +97,10 @@ input[readonly] {
    MENSAGENS
    ============================================ */
 .mensagem {
-  margin-top: 14px;
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 14px;
+  margin-top: 0.875rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
   display: none;
 }
 .mensagem.erro {
@@ -124,38 +124,38 @@ input[readonly] {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 1.25rem;
   z-index: 999;
 }
 
 .modal-box {
   background: #fff;
-  border-radius: 12px;
-  padding: 24px;
-  max-width: 460px;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  max-width: 28.75rem;
   width: 100%;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+  box-shadow: 0 0.5rem 1.875rem rgba(0,0,0,0.25);
 }
 
 .modal-box h3 {
   color: var(--azul);
-  margin-bottom: 10px;
-  font-size: 18px;
+  margin-bottom: 0.625rem;
+  font-size: 1.125rem;
 }
 
 .modal-sub {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: #555;
-  margin-bottom: 16px;
+  margin-bottom: 1rem;
   line-height: 1.5;
 }
 
 .modal-acoes {
   display: flex;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 0.625rem;
+  margin-top: 0.625rem;
 }
 .modal-acoes .btn {
   margin-top: 0;
@@ -165,13 +165,13 @@ input[readonly] {
 /* Badge de perfil ao lado do nome */
 .badge-perfil {
   display: inline-block;
-  margin-left: 8px;
-  padding: 2px 8px;
-  font-size: 11px;
+  margin-left: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.3px;
-  border-radius: 10px;
+  letter-spacing: 0.0187rem;
+  border-radius: 0.625rem;
   vertical-align: middle;
 }
 
