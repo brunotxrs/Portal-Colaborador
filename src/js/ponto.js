@@ -553,6 +553,14 @@ async function salvarLancamento() {
   }
 
   const acao = document.getElementById("lancAcaoExtra").value;
+  const previaGeral = calcularPreviaRemanejamento();
+  if (previaGeral && previaGeral.sobra > 0 && acao === "Nenhuma") {
+    mostrarAvisoOperador(
+      `Ei amigo! Você tem ${formatarMinutos(previaGeral.sobra)} de horas extras para distribuir ou remanejar. 👷`);
+    return mostrarMensagem("mensagemLancamento",
+      `Você tem ${formatarMinutos(previaGeral.sobra)} de sobra de HE. Escolha Remanejar ou Freelance antes de salvar.`,
+      "erro");
+  }
   const diasRemanejar = [];
   if (acao === "Remanejar") {
     document.querySelectorAll('#listaDiasRemanejar input[type="checkbox"]:checked').forEach(cb => {
@@ -569,6 +577,8 @@ async function salvarLancamento() {
     const minutosDistribuidos = diasRemanejar.length * tetoRemanejarMin();
     const sobraDepoisDoRemanejamento = previa ? Math.max(0, previa.sobra - minutosDistribuidos) : 0;
     if (sobraDepoisDoRemanejamento > 0 && !enviarFreelance) {
+      mostrarAvisoOperador(
+        `Ei amigo! Você ainda tem ${formatarMinutos(sobraDepoisDoRemanejamento)} de horas extras para distribuir ou remanejar. 👷`);
       return mostrarMensagem(
         "mensagemLancamento",
         `Você selecionou ${diasRemanejar.length} ${diasRemanejar.length === 1 ? "dia" : "dias"}. Ainda restam ${formatarMinutos(sobraDepoisDoRemanejamento)}. Marque o envio dessa sobra para Freelance ou selecione mais dias.`,
