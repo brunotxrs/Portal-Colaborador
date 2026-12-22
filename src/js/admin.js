@@ -307,41 +307,60 @@ document.getElementById("modalConfirmacaoAdmin").addEventListener("click", (even
 async function carregarColaboradores() {
   const lista = document.getElementById("listaColaboradores");
   if (!lista) return;
+  const cabecalho = `<thead><tr>
+      <th>COLABORADOR</th><th>CÓD. ATIVAÇÃO</th><th>AÇÕES</th>
+    </tr></thead>`;
   try {
     const { usuarios } = await chamarApi("/usuarios");
-    lista.innerHTML = "";
-    for (const usuario of usuarios) {
-      const item = document.createElement("li");
-      const codigoAtivacao = codigosAtivacaoColabs[usuario.id];
-      item.innerHTML = `<strong>${escapeHTML(usuario.nome)}</strong> (${escapeHTML(usuario.codigo)})` +
-        (usuario.funcao ? ` — ${escapeHTML(usuario.funcao)}` : "") +
-        (codigoAtivacao ? ` — ativação: <strong>${escapeHTML(codigoAtivacao)}</strong>`
-          : usuario.ativacaoPendente ? " — ativação pendente" : " — ativado");
-      const btnAtualizar = document.createElement("button");
-      btnAtualizar.type = "button"; btnAtualizar.textContent = "🔄";
-      btnAtualizar.title = "Atualizar colaborador";
-      btnAtualizar.addEventListener("click", () => editarColaborador(usuario));
-      const btnExcluir = document.createElement("button");
-      btnExcluir.type = "button"; btnExcluir.textContent = "🗑️";
-      btnExcluir.title = "Excluir colaborador";
-      btnExcluir.addEventListener("click", () => excluirColaborador(usuario));
-      const btnEpi = document.createElement("button");
-      btnEpi.type = "button"; btnEpi.textContent = "🦺 EPI";
-      btnEpi.title = "Movimentações de EPI do colaborador";
-      btnEpi.addEventListener("click", () => abrirEpiColaborador(usuario));
-      const btnRpc = document.createElement("button");
-      btnRpc.type = "button"; btnRpc.textContent = "🧾 RPC";
-      btnRpc.title = "Serviços RPC do colaborador";
-      btnRpc.addEventListener("click", () => abrirRpcColaborador(usuario));
-      const btnSenha = document.createElement("button");
-      btnSenha.type = "button"; btnSenha.textContent = "🔑";
-      btnSenha.title = "Remover senha (colaborador cria nova)";
-      btnSenha.addEventListener("click", () => removerSenhaColaborador(usuario));
-      item.append(" ", btnEpi, " ", btnRpc, " ", btnAtualizar, " ", btnSenha, " ", btnExcluir);
-      lista.appendChild(item);
+    const tabela = document.createElement("table");
+    tabela.className = "tabela-colaboradores";
+    tabela.innerHTML = cabecalho;
+    const corpo = document.createElement("tbody");
+    if (!usuarios.length) {
+      corpo.innerHTML = `<tr><td colspan="3" class="colab-vazio">Nenhum colaborador criado.</td></tr>`;
     }
+    for (const usuario of usuarios) {
+      const codigoAtivacao = codigosAtivacaoColabs[usuario.id];
+      const linha = document.createElement("tr");
+
+      const celColaborador = document.createElement("td");
+      celColaborador.innerHTML = `<strong>${escapeHTML(usuario.nome)}</strong>` +
+        `<small>(${escapeHTML(usuario.codigo)})${usuario.funcao ? ` ${escapeHTML(usuario.funcao)}` : ""}</small>`;
+
+      const celAtivacao = document.createElement("td");
+      celAtivacao.className = "colab-ativacao";
+      celAtivacao.innerHTML = codigoAtivacao
+        ? `<strong>${escapeHTML(codigoAtivacao)}</strong>`
+        : usuario.ativacaoPendente ? "Pendente" : "Ativado";
+
+      const celAcoes = document.createElement("td");
+      const acoes = document.createElement("div");
+      acoes.className = "colab-acoes";
+      const criarBotao = (texto, titulo, aoClicar) => {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.textContent = texto;
+        botao.title = titulo;
+        botao.setAttribute("aria-label", `${titulo}: ${usuario.nome}`);
+        botao.addEventListener("click", aoClicar);
+        return botao;
+      };
+      acoes.append(
+        criarBotao("🦺 EPI", "Movimentações de EPI do colaborador", () => abrirEpiColaborador(usuario)),
+        criarBotao("🧾 RPC", "Serviços RPC do colaborador", () => abrirRpcColaborador(usuario)),
+        criarBotao("🔄", "Atualizar colaborador", () => editarColaborador(usuario)),
+        criarBotao("🔑", "Remover senha (colaborador cria nova)", () => removerSenhaColaborador(usuario)),
+        criarBotao("🗑️", "Excluir colaborador", () => excluirColaborador(usuario)),
+      );
+      celAcoes.appendChild(acoes);
+      linha.append(celColaborador, celAtivacao, celAcoes);
+      corpo.appendChild(linha);
+    }
+    tabela.appendChild(corpo);
+    lista.replaceChildren(tabela);
   } catch (err) {
-    lista.innerHTML = `<li>Erro ao carregar colaboradores: ${escapeHTML(err.message)}</li>`;
+    lista.innerHTML = `<table class="tabela-colaboradores">${cabecalho}` +
+      `<tbody><tr><td colspan="3" class="colab-vazio">Erro ao carregar colaboradores: ${escapeHTML(err.message)}</td></tr></tbody></table>`;
   }
 }
 

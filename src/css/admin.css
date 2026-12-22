@@ -175,3 +175,64 @@ body { padding: 20px; }
 }
 .cc-linha { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
 .cc-linha input { flex: 1; }
+
+/* Tabela de colaboradores criados */
+.admin-card[data-card="colaboradores"].open .admin-card-body { max-height: none; }
+.tabela-colaboradores {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+.tabela-colaboradores th {
+  background: #1677ff;
+  color: #fff;
+  border: 1px solid #ddd;
+  padding: 8px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.tabela-colaboradores td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.tabela-colaboradores th:nth-child(1), .tabela-colaboradores td:nth-child(1) { width: 42%; }
+.tabela-colaboradores th:nth-child(2), .tabela-colaboradores td:nth-child(2) { width: 28%; }
+.tabela-colaboradores th:nth-child(3), .tabela-colaboradores td:nth-child(3) { width: 30%; }
+.tabela-colaboradores td small {
+  display: block;
+  margin-top: 2px;
+  color: var(--cinza-texto);
+  line-height: 1.35;
+}
+.colab-ativacao strong { letter-spacing: 0.04em; }
+.colab-vazio { color: var(--cinza-texto); text-align: center; }
+.colab-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.colab-acoes button {
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 6px;
+  border: 1px solid var(--cinza-borda);
+  border-radius: 7px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.colab-acoes button:hover { background: var(--cinza-fundo); border-color: #c9d4e8; }
+.colab-acoes button:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
+
+@media (max-width: 640px) {
+  .tabela-colaboradores { font-size: 12px; }
+  .tabela-colaboradores th, .tabela-colaboradores td { padding: 6px 5px; }
+  .tabela-colaboradores th { font-size: 11px; }
+  .colab-acoes button { min-height: 28px; padding: 3px 2px; font-size: 12px; }
+}
