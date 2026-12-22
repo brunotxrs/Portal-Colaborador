@@ -223,23 +223,3 @@ body {
   border: 0.0625rem solid #ccc;
 }
 
-.rodape {
-    text-align: center;
-    margin-top: 1.5rem;
-    padding: 1rem 0 0.5rem;
-    font-size: 0.75rem;
-    color: #8a94a6;
-    border-top: 0.0625rem solid #e6e9ef;
-}
-.rodape strong {
-    color: #1a73e8;
-    font-weight: 600;
-}
-.rodape .dev-link {
-    color: #1a73e8;
-    text-decoration: none;
-    font-weight: 600;
-}
-.rodape .dev-link:hover {
-    text-decoration: underline;
-}

@@ -266,24 +266,6 @@ body { padding: 1.25rem; }
   padding: 0.375rem 0;
 }
 
-/* ============================================
-   RODAPÉ
-   ============================================ */
-.rodape {
-  text-align: center;
-  margin-top: 1.5rem;
-  padding: 1rem 0 0.5rem;
-  font-size: 0.75rem;
-  color: #8a94a6;
-  border-top: 0.0625rem solid #e6e9ef;
-}
-.rodape strong { color: var(--azul); }
-.rodape .dev-link {
-  color: var(--azul);
-  text-decoration: none;
-  font-weight: 600;
-}
-.rodape .dev-link:hover { text-decoration: underline; }
 
 /* ============================================
    RESPONSIVO (mobile)

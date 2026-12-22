@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import "./ui.js"; // registra o <portal-footer>
 
 let token = sessionStorage.getItem("portal_master_token") || "";
 const codigosAtivacaoLideres = JSON.parse(sessionStorage.getItem("portal_codigos_ativacao") || "{}");

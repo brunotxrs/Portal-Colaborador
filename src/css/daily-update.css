@@ -56,12 +56,6 @@ textarea { font-family: monospace; }
   border-radius: 0.5rem; padding: 0.5rem; margin-top: 0.5rem;
 }
 .pendencia input { flex: 1; min-width: 10rem; }
-.rodape {
-  text-align: center; margin-top: 1.5rem; padding: 1rem 0 0.5rem;
-  font-size: 0.75rem; color: #8a94a6;
-  border-top: 0.0625rem solid rgba(255,255,255,0.25);
-}
-.rodape strong, .rodape .dev-link { color: #9ec5ff; text-decoration: none; font-weight: 600; }
 @media (max-width: 40rem) {
   body { padding: 0.75rem; }
   .container { padding: 1.125rem 1rem; }

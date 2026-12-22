@@ -187,3 +187,69 @@ input[readonly] {
   background: #f1f3f4;
   color: #5f6368;
 }
+
+/* ============================================
+   FOOTER REUTILIZAVEL <portal-footer>
+   Hover, foco ou clique/toque (.pf-aberto) revelam os sociais.
+   ============================================ */
+portal-footer { display: block; }
+.portal-footer {
+  text-align: center;
+  margin-top: 1.5rem;
+  padding: 1rem 0.5rem 0.625rem;
+  font-size: 0.75rem;
+  color: #8a94a6;
+  border-top: 0.0625rem solid rgba(138, 148, 166, 0.35);
+}
+.pf-toggle {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0.25rem 0.375rem;
+  border-radius: 0.375rem;
+}
+.pf-toggle strong { color: #5b9cf5; font-weight: 600; }
+.pf-toggle .pf-nome { color: #5b9cf5; font-weight: 600; }
+.pf-toggle:hover .pf-nome, .pf-toggle:focus-visible .pf-nome { text-decoration: underline; }
+.pf-toggle:focus-visible { outline: 0.125rem solid var(--azul); outline-offset: 0.125rem; }
+.pf-sociais {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateY(-0.25rem);
+  transition: max-height .3s ease, opacity .3s ease, transform .3s ease, margin-top .3s ease;
+}
+portal-footer:hover .pf-sociais,
+portal-footer:focus-within .pf-sociais,
+portal-footer.pf-aberto .pf-sociais {
+  max-height: 3.75rem;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  margin-top: 0.625rem;
+}
+.pf-social {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.4375rem 0.875rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #fff;
+  text-decoration: none;
+  transition: filter .2s ease, transform .2s ease;
+}
+.pf-social:hover, .pf-social:focus-visible { filter: brightness(1.15); transform: translateY(-0.0625rem); }
+.pf-linkedin { background: #0a66c2; }
+.pf-github { background: #24292f; border: 0.0625rem solid rgba(255,255,255,.35); }
+@media print {
+  portal-footer { display: none !important; }
+}
