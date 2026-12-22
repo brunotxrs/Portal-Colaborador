@@ -178,10 +178,10 @@ async function atualizarResumo() {
     const res = await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/resumo`);
     const totalAdiantado = (res.totalAdiantamentosCentavos || 0) / 100;
     const totalDespesas = (res.totalDespesasCentavos || 0) / 100;
-    const saldoAnterior = 0;
+    const saldoAnterior = (res.saldoAnteriorCentavos || 0) / 100;
     const saldo = (res.saldoCentavos || 0) / 100;
     const statusSaldo = saldo < 0 ? "EXTORNO" : "DEVOLVER";
-    document.getElementById("totalAdiantado").textContent = formatarMoeda(totalAdiantado);
+    document.getElementById("totalAdiantado").textContent = formatarMoeda(totalAdiantado + saldoAnterior);
     document.getElementById("totalDespesas").textContent = formatarMoeda(totalDespesas);
     document.getElementById("saldoCaixa").textContent = formatarMoeda(saldo);
 

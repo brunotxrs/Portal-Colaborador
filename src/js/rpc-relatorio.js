@@ -80,7 +80,7 @@ async function carregarRelatorio(idServico) {
       caixa: {
         totalAdiantado: (resumo.totalAdiantamentosCentavos || 0) / 100,
         totalDespesas: (resumo.totalDespesasCentavos || 0) / 100,
-        saldoAnterior: 0,
+        saldoAnterior: (resumo.saldoAnteriorCentavos || 0) / 100,
         saldo: (resumo.saldoCentavos || 0) / 100,
         statusSaldo: (resumo.saldoCentavos || 0) < 0 ? "EXTORNO" : "DEVOLVER",
       },
