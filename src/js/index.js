@@ -2,6 +2,15 @@ import { CONFIG } from "./config.js";
 import { login, criarSenha, salvarSessao, obterSessao, limparSessao } from "./auth.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil } from "./ui.js";
 
+function mostrarAviso(texto, titulo = "Aviso") {
+  document.getElementById("avisoTitulo").textContent = titulo;
+  document.getElementById("avisoTexto").textContent = texto;
+  document.getElementById("modalAviso").classList.remove("hidden");
+}
+document.getElementById("btnFecharAviso")?.addEventListener("click", () => {
+  document.getElementById("modalAviso").classList.add("hidden");
+});
+
 let codigoPrimeiroAcesso = null;
 let basePrimeiroAcesso = null;
 
@@ -60,7 +69,7 @@ async function configurarBotaoAutorizarEmail(colab) {
     if (circle.disabled) return;
     try {
       circle.disabled = true;
-      const res = await fetch(`${CONFIG.API_BASE}/email/google/auth-url`, {
+      const res = await fetch(`${CONFIG.API_BASE}/email/google/auth-url?returnTo=${encodeURIComponent(window.location.origin + window.location.pathname)}`, {
         headers: { Authorization: `Bearer ${colab.token}` },
       }).then(r => r.json());
 
@@ -85,9 +94,11 @@ async function configurarBotaoAutorizarEmail(colab) {
 // ============================================
 function configurarBotaoAdmin(colab) {
   const btn = document.getElementById("btnAdmin");
-  if (!btn) return;
-
+  const cardDaily = document.getElementById("cardDailyUpdate");
   const isLider = String((colab && colab.perfil) || "").toUpperCase() === "LIDER";
+  if (cardDaily) cardDaily.classList.toggle("hidden", !isLider);
+  document.querySelector(".menu-cards")?.classList.toggle("menu-cards-lider", isLider);
+  if (!btn) return;
   if (!isLider) {
     btn.classList.add("hidden");
     return;
@@ -212,6 +223,10 @@ function sair() {
 // AUTO-LOGIN + EVENTOS
 // ============================================
 window.addEventListener("DOMContentLoaded", () => {
+  if (new URLSearchParams(window.location.search).get("email") === "habilitado") {
+    mostrarAviso("E-mail da base habilitado com sucesso. A chave deve ficar verde.", "✅ E-mail habilitado");
+    window.history.replaceState({}, "", window.location.pathname);
+  }
   const salvo = obterSessao();
   if (salvo && salvo.codigo) {
     renderizarPerfil(salvo);

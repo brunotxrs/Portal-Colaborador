@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Update</title>
+  <link rel="stylesheet" href="../css/daily-update.css">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+</head>
+<body>
+  <div class="wrapper">
+    <div class="container">
+      <div class="topo-modulo">
+        <a href="../../index.html" class="btn-voltar">⬅ Voltar ao Menu</a>
+        <h1>🚢 Daily Update</h1>
+        <p class="subtitle">Report diário de navios — somente líder</p>
+      </div>
+
+      <div id="mensagem" class="mensagem"></div>
+
+      <section class="card">
+        <h2>➕ Cadastrar navio / OS no molde</h2>
+        <p class="ajuda">Só entram no update os navios salvos aqui. OS nova de navio já salvo entra como bloco novo.</p>
+        <div class="grade">
+          <div class="form-group"><label for="fNavio">Navio *</label><input id="fNavio" placeholder="Ex.: GRAND STAR"></div>
+          <div class="form-group"><label for="fOs">OS *</label><input id="fOs" placeholder="Ex.: 0412-2W50/2026/SSM"></div>
+          <div class="form-group"><label for="fOsCliente">OS-CLIENT</label><input id="fOsCliente" placeholder="Ex.: 2026-1644 ou N/A"></div>
+          <div class="form-group"><label for="fCliente">Cliente</label><input id="fCliente" placeholder="Ex.: SEATECH"></div>
+          <div class="form-group"><label for="fServico">Serviço *</label><input id="fServico" placeholder="Ex.: DRAFT SURVEY - INITIAL/FINAL"></div>
+          <div class="form-group"><label for="fCarga">Carga</label><input id="fCarga" placeholder="Ex.: CORN"></div>
+          <div class="form-group"><label for="fLocal">Local (PLACE)</label><input id="fLocal" placeholder="Ex.: ITACOATIARA - AM"></div>
+          <div class="form-group"><label for="fPorto">Porto (PORT)</label><input id="fPorto" placeholder="Ex.: HERMASA II"></div>
+          <div class="form-group"><label for="fAgencia">Agência</label><input id="fAgencia" placeholder="Ex.: AMAZÔNICA AGÊNCIA MARÍTIMA"></div>
+          <div class="form-group"><label for="fStatus">Status</label>
+            <select id="fStatus">
+              <option>AWAITING</option><option>LOADING</option>
+              <option>DISCHARGING</option><option>BERTHED</option><option>SAILED</option>
+            </select></div>
+          <div class="form-group"><label for="fEta">ETA/ATA</label><input id="fEta" placeholder="Ex.: 26/12/2026 AM"></div>
+          <div class="form-group"><label for="fEtb">ETB/ATB</label><input id="fEtb" placeholder="Ex.: 29/12/2026"></div>
+          <div class="form-group"><label for="fEtc">ETC</label><input id="fEtc" placeholder="Ex.: 01/01/2027"></div>
+        </div>
+        <button class="btn" id="btnSalvarOs" type="button">Salvar no molde</button>
+      </section>
+
+      <section class="card">
+        <h2>📋 Navios e OS do molde</h2>
+        <div id="listaMolde"><p class="ajuda">Carregando...</p></div>
+      </section>
+
+      <section class="card">
+        <h2>📥 Atualizar pelo line-up ou prospecto</h2>
+        <p class="ajuda">Navios fora do molde são ignorados — nunca entram no update.</p>
+        <div class="form-group">
+          <label for="arquivoLineup">Line-up Excel (.xlsx)</label>
+          <input type="file" id="arquivoLineup" accept=".xlsx,.xls">
+        </div>
+        <button class="btn" id="btnImportarLineup" type="button">Importar line-up</button>
+        <div class="form-group" style="margin-top:1rem">
+          <label for="textoProspecto">Ou cole o texto do prospecto do agente</label>
+          <textarea id="textoProspecto" rows="6" placeholder="MV NOME&#10;ETA: 26/12 AM&#10;ETB: 29/12&#10;ETC: 01/01"></textarea>
+        </div>
+        <button class="btn btn-secundario" id="btnImportarTexto" type="button">Atualizar pelo texto</button>
+        <div id="resultadoImportacao" class="ajuda"></div>
+      </section>
+
+      <section class="card">
+        <h2>📤 Gerar update</h2>
+        <button class="btn" id="btnGerar" type="button">Gerar update</button>
+        <div id="pendencias"></div>
+        <div class="form-group" style="margin-top:1rem">
+          <label for="saida">Texto pronto para o WhatsApp (asteriscos literais)</label>
+          <textarea id="saida" rows="18" readonly placeholder="Clique em Gerar update..."></textarea>
+        </div>
+        <div class="acoes">
+          <button class="btn" id="btnCompartilhar" type="button">📲 Compartilhar</button>
+          <button class="btn btn-secundario" id="btnCopiar" type="button">📋 Copiar</button>
+          <button class="btn btn-secundario" id="btnBaixar" type="button">⬇️ Baixar .txt</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="rodape">
+    &copy; 2026 <strong>Daily Update</strong> &middot; Desenvolvido por
+    <a class="dev-link" href="https://github.com/brunotxrs" target="_blank" rel="noopener">Bruno Teixeira</a>
+  </footer>
+
+  <div id="modalConfirmacao" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3 id="modalTitulo">Confirmar</h3>
+      <p id="modalTexto" class="modal-sub"></p>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnModalCancelar" type="button">Cancelar</button>
+        <button class="btn" id="btnModalConfirmar" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../js/daily-update.js"></script>
+</body>
+</html>

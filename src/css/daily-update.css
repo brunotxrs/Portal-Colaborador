@@ -1,0 +1,25 @@
+@import url("./global.css");
+
+body { padding: 1.25rem; }
+.wrapper { max-width: 56rem; margin: 0 auto; }
+.card {
+  background: #fff; border: 0.0625rem solid var(--cinza-borda, #ddd);
+  border-radius: 0.75rem; padding: 1rem; margin-bottom: 1rem;
+}
+.card h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+.ajuda { color: #666; font-size: 0.9rem; }
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 1rem; }
+textarea { width: 100%; box-sizing: border-box; font-family: monospace; }
+#saida { white-space: pre-wrap; }
+.acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.os-item {
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  border-bottom: 0.0625rem solid #edf0f4; padding: 0.5rem 0;
+}
+.os-item .info { flex: 1; min-width: 14rem; }
+.pendencia {
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  background: #fff8e1; border: 0.0625rem solid #f0c040;
+  border-radius: 0.5rem; padding: 0.5rem; margin-top: 0.5rem;
+}
+.pendencia input { flex: 1; min-width: 10rem; }
