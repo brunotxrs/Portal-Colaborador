@@ -950,7 +950,8 @@ async function buscarHistorico() {
   if (!/^\d{4}-\d{2}$/.test(mes)) return mostrarMensagem("mensagemHistorico", "Selecione o mês/ano do histórico.", "erro");
   try {
     const res = await chamarApi(`/ponto/lancamentos?mes=${mes}`);
-    const itens = (res.lancamentos || []).map(mapearLancamento);
+    const itens = (res.lancamentos || []).map(mapearLancamento)
+      .filter((l) => !/^remanejado/i.test(l.servicoNavio || ""));
     if (!itens.length) { box.innerHTML = "<p class=\"vazio\">Nenhum lançamento neste período.</p>"; return; }
     box.innerHTML = itens.map((l) => {
       const min = (v) => { const [h, m] = String(v).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
