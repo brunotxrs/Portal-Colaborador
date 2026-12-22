@@ -288,7 +288,27 @@ function renderizarLista() {
         <div><div class="label">Sobra</div><div class="valor">${escapeHTML(calcularSobraExibir(l))}</div></div>
       </div>
       ${tagAcao}
+      ${!l.origemId && ["Remanejar", "Freelance"].includes(l.acaoExtra)
+        ? '<button type="button" class="btn-icone btn-excluir-ponto" title="Excluir lançamento e limpar remanejamentos">🗑️</button>' : ""}
     `;
+    div.querySelector(".btn-excluir-ponto")?.addEventListener("click", async (event) => {
+      event.stopPropagation();
+      const origem = lancamentos.find((x) => x.id === (l.origemId || l.id));
+      const dataOrigem = origem?.data || l.data;
+      const ok = await confirmarModal("Excluir lançamento",
+        `Excluir o lançamento de ${dataOrigem}? ` +
+        "Todos os dias remanejados e o freelance gerados por ele também serão removidos.",
+        "Excluir");
+      if (!ok) return;
+      try {
+        await chamarApi(`/ponto/lancamentos/${l.origemId || l.id}`, { method: "DELETE" });
+        mostrarMensagem("mensagem",
+          "✅ Lançamento excluído, com os remanejamentos e freelance gerados.", "sucesso");
+        await carregarTudo();
+      } catch (err) {
+        mostrarMensagem("mensagem", "❌ " + err.message, "erro");
+      }
+    });
     container.appendChild(div);
   });
 }
