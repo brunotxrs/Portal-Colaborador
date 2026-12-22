@@ -97,10 +97,17 @@ input[readonly] {
    MENSAGENS
    ============================================ */
 .mensagem {
-  margin-top: 0.875rem;
-  padding: 0.75rem;
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+  width: min(92vw, 28rem);
+  padding: 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.95rem;
+  text-align: center;
+  box-shadow: 0 1rem 2.5rem rgba(0,0,0,0.35);
   display: none;
 }
 .mensagem.erro {

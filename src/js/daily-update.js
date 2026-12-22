@@ -142,8 +142,14 @@ function atualizacoesDaPlanilha(linhas, alertas) {
   const molde = new Map(naviosMolde.map((n) => [normalizarNome(n.nome), n]));
   const porNavio = {};
   for (const l of linhas) {
-    const nome = normalizarNome(l.navio);
-    if (!molde.has(nome)) continue;
+    let nome = normalizarNome(l.navio);
+    if (!molde.has(nome)) {
+      // Line-up pode trazer o nome sem o sufixo (ex.: SCYTHIA GRAECA x SCYTHIA GRAECA II)
+      const compativel = [...molde.keys()].find((k) =>
+        k.startsWith(nome + " ") || nome.startsWith(k + " "));
+      if (!compativel) continue;
+      nome = compativel;
+    }
     (porNavio[nome] = porNavio[nome] || []).push(l);
   }
   const upds = [];
