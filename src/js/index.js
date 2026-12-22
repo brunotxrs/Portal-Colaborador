@@ -43,17 +43,14 @@ async function configurarBotaoAutorizarEmail(colab) {
 
   widget.classList.remove("hidden");
 
-  const base = encodeURIComponent((colab && colab.base) || "");
-  const codigo = encodeURIComponent((colab && colab.codigo) || "");
-
   let autenticado = false;
   try {
-    const res = await fetch(
-      `${CONFIG.API_MAILER}?acao=statusToken&base=${base}&codigo=${codigo}`
-    ).then(r => r.json());
-    autenticado = !!(res && res.sucesso && res.temToken);
+    const res = await fetch(`${CONFIG.API_BASE}/email/status`, {
+      headers: { Authorization: `Bearer ${colab.token}` },
+    }).then(r => r.json());
+    autenticado = res.status === "HABILITADO";
   } catch (err) {
-    console.warn("Falha ao verificar statusToken:", err);
+    console.warn("Falha ao verificar status do e-mail:", err);
     autenticado = false;
   }
 
@@ -63,12 +60,12 @@ async function configurarBotaoAutorizarEmail(colab) {
     if (circle.disabled) return;
     try {
       circle.disabled = true;
-      const res = await fetch(
-        `${CONFIG.API_MAILER}?acao=authUrl&base=${base}&codigo=${codigo}`
-      ).then(r => r.json());
+      const res = await fetch(`${CONFIG.API_BASE}/email/google/auth-url`, {
+        headers: { Authorization: `Bearer ${colab.token}` },
+      }).then(r => r.json());
 
-      if (res.sucesso && res.url) {
-        window.location.href = res.url;
+      if (res.authUrl) {
+        window.location.href = res.authUrl;
       } else {
         circle.disabled = false;
         mostrarAviso("Erro ao montar URL de autorização: " + (res.erro || "desconhecido"));
