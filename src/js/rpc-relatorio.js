@@ -243,12 +243,38 @@ async function confirmarEnvio() {
     const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
     for (let i = 0; i < paginas.length; i++) {
-      const canvas = await html2canvas(paginas[i], {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: "#ffffff",
-        logging: false
-      });
+      // Formato unico A4 desktop: renderiza clone em largura fixa,
+      // sem sofrer layout de celular/tablet.
+      const clone = paginas[i].cloneNode(true);
+      clone.style.width = "794px";
+      clone.style.minWidth = "794px";
+      clone.style.maxWidth = "794px";
+      // Neutraliza a escala responsiva da tela (.page usa zoom em
+      // telas menores) e a margem/sombra da visualizacao, para o
+      // clone sair identico ao desktop em qualquer aparelho.
+      clone.style.zoom = "1";
+      clone.style.margin = "0";
+      clone.style.boxShadow = "none";
+      clone.style.transform = "none";
+      const palco = document.createElement("div");
+      palco.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;background:#fff;";
+      palco.appendChild(clone);
+      document.body.appendChild(palco);
+      let canvas;
+      try {
+        canvas = await html2canvas(clone, {
+          scale: 2,
+          width: 794,
+          windowWidth: 1200,
+          scrollX: 0,
+          scrollY: 0,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false
+        });
+      } finally {
+        palco.remove();
+      }
       const imgData = canvas.toDataURL("image/jpeg", 0.95);
       if (i > 0) pdf.addPage();
       pdf.addImage(imgData, "JPEG", 0, 0, 210, 297);
