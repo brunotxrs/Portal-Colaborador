@@ -629,6 +629,10 @@ async function salvarLancamento() {
     mostrarMensagem("mensagem", msg, "sucesso");
     await carregarTudo();
   } catch (err) {
+    if (/dias trabalhados|dias consecutivos|folga/i.test(err.message)) {
+      mostrarAvisoOperador(
+        "Ei amigo! Esse dia fecharia 6 ou 7 dias seguidos. Remaneje para depois das folgas. 👷");
+    }
     mostrarMensagem("mensagemLancamento", "❌ " + err.message, "erro");
   } finally {
     btn.disabled = false; btn.textContent = "Salvar";
