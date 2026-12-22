@@ -1,3 +1,37 @@
+export function escapeHTML(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, (caractere) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[caractere]));
+}
+
+export function urlSegura(valor) {
+  try {
+    const url = new URL(String(valor || ""));
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+export function urlImagemSegura(valor) {
+  const texto = String(valor || "");
+  if (/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(texto)) {
+    return texto;
+  }
+  return urlSegura(texto);
+}
+
+export function hojeLocalISO(data = new Date()) {
+  const ano = data.getFullYear();
+  const mes = String(data.getMonth() + 1).padStart(2, "0");
+  const dia = String(data.getDate()).padStart(2, "0");
+  return `${ano}-${mes}-${dia}`;
+}
+
 export function mostrarMensagem(elId, texto, tipo = "erro") {
   const el = document.getElementById(elId);
   if (!el) return;
@@ -39,26 +73,27 @@ export function renderizarPerfil(colab) {
 
   if (nomeEl) {
     nomeEl.innerHTML = rotulo
-      ? `${colab.nome} <span class="badge-perfil badge-${classePerfil || "generico"}">${rotulo}</span>`
-      : colab.nome;
+      ? `${escapeHTML(colab.nome)} <span class="badge-perfil badge-${classePerfil || "generico"}">${escapeHTML(rotulo)}</span>`
+      : escapeHTML(colab.nome);
   }
 
   if (codigoEl) {
     codigoEl.textContent = "Matrícula: " + colab.codigo;
   }
 
-  if (colab.foto) {
-    fotoEl.src = colab.foto;
+  const fotoSegura = urlImagemSegura(colab.foto);
+  if (fotoSegura) {
+    fotoEl.src = fotoSegura;
     fotoEl.classList.remove("hidden");
     inicialEl.classList.add("hidden");
     fotoEl.onerror = () => {
       fotoEl.classList.add("hidden");
       inicialEl.classList.remove("hidden");
-      inicialEl.textContent = colab.nome.charAt(0).toUpperCase();
+      inicialEl.textContent = String(colab.nome || "?").charAt(0).toUpperCase();
     };
   } else {
     fotoEl.classList.add("hidden");
     inicialEl.classList.remove("hidden");
-    inicialEl.textContent = colab.nome.charAt(0).toUpperCase();
+    inicialEl.textContent = String(colab.nome || "?").charAt(0).toUpperCase();
   }
 }
