@@ -193,8 +193,15 @@ function atualizacoesDaPlanilha(linhas, alertas) {
     if (escolhida.agencia) upd.agencia = String(escolhida.agencia).trim().toUpperCase();
     upds.push(upd);
   }
-  for (const nome of molde.keys()) {
-    if (!porNavio[nome]) alertas.push(`ℹ ${nome} não foi encontrado no line-up — mantidas as datas do molde.`);
+  for (const [nome, navio] of molde.entries()) {
+    // Registro sem OS (duplicado/sem uso) nao gera aviso; e se outro registro
+    // compativel ja foi atualizado, tambem nao avisa.
+    if (!navio.os?.length) continue;
+    const compativelAtualizado = Object.keys(porNavio).some((k) =>
+      k.startsWith(nome + " ") || nome.startsWith(k + " "));
+    if (!porNavio[nome] && !compativelAtualizado) {
+      alertas.push(`ℹ ${nome} não foi encontrado no line-up — mantidas as datas do molde.`);
+    }
   }
   return upds;
 }
