@@ -99,7 +99,7 @@ async function cadastrarColaborador() {
       }),
     });
     const dados = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(dados.erro || `Erro ${res.status}`);
+    if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
     guardarCodigoColab(dados.usuario.id, dados.codigoAtivacao);
     mostrarMensagem("msgColab",
       `✅ Colaborador cadastrado. Código de ativação: ${dados.codigoAtivacao}`, "sucesso");
@@ -282,7 +282,7 @@ async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
     throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
   }
   const dados = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(dados.erro || `Erro ${res.status}`);
+  if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
   return dados;
 }
 let resolverConfirmacaoAdmin = null;
