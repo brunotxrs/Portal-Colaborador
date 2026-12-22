@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { exigirLogin, limparSessao } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, urlSegura, urlImagemSegura, hojeLocalISO } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador, urlSegura, urlImagemSegura, hojeLocalISO } from "./ui.js";
 
 async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
   let res;
@@ -58,6 +58,10 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!colaboradorAtual) return;
 
   renderizarPerfil(colaboradorAtual);
+  if (colaboradorAtual.perfil !== "LIDER") {
+    setTimeout(() => mostrarAvisoOperador(
+      "Precisa excluir algum dado? Fale com seu líder. 👷"), 800);
+  }
   carregarServicos();
 
   document.getElementById("btnNovoServico").addEventListener("click", abrirModalNovoServico);

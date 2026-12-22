@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { exigirLogin, limparSessao } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador } from "./ui.js";
 
 async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
   let res;
@@ -34,6 +34,10 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!colaboradorAtual) return;
 
   renderizarPerfil(colaboradorAtual);
+  if (colaboradorAtual.perfil !== "LIDER") {
+    setTimeout(() => mostrarAvisoOperador(
+      "Precisa excluir algum dado? Fale com seu líder. 👷"), 800);
+  }
   carregarEpis();
 
   document.getElementById("btnEnviar").addEventListener("click", enviar);

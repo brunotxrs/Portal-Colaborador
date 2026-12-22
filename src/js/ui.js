@@ -97,3 +97,45 @@ export function renderizarPerfil(colab) {
     inicialEl.textContent = String(colab.nome || "?").charAt(0).toUpperCase();
   }
 }
+export function mostrarAvisoOperador(mensagem) {
+  if (document.getElementById("avisoOperador")) return;
+  const style = document.createElement("style");
+  style.textContent = `
+    @keyframes operadorEntra {
+      from { transform: translateY(120%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes operadorBalanca {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(4deg); }
+    }
+    #avisoOperador {
+      position: fixed; right: 16px; bottom: 16px; z-index: 9999;
+      display: flex; align-items: flex-end; gap: 8px;
+      animation: operadorEntra .5s ease-out;
+      font-family: Arial, sans-serif;
+    }
+    #avisoOperador .balao {
+      background: #fff; color: #222; border: 2px solid #1677ff;
+      border-radius: 14px; padding: 10px 12px; max-width: 240px;
+      box-shadow: 0 4px 16px rgba(0,0,0,.25); font-size: 14px;
+    }
+    #avisoOperador .bonequinho {
+      font-size: 52px; line-height: 1;
+      animation: operadorBalanca 1.6s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+    #avisoOperador button {
+      border: none; background: transparent; cursor: pointer;
+      font-size: 16px; color: #666; padding: 0 0 0 6px;
+    }`;
+  document.head.appendChild(style);
+  const aviso = document.createElement("div");
+  aviso.id = "avisoOperador";
+  aviso.innerHTML = `<div class="balao">${mensagem}
+      <button type="button" title="Fechar aviso">✖</button></div>
+    <div class="bonequinho">👷</div>`;
+  document.body.appendChild(aviso);
+  aviso.querySelector("button").addEventListener("click", () => aviso.remove());
+  setTimeout(() => aviso.remove(), 20000);
+}
