@@ -212,6 +212,8 @@ function mostrarMensagemEnvio(texto, tipo) {
   const el = document.getElementById("mensagemEnvioEmail");
   el.textContent = texto;
   el.className = "mensagem " + tipo;
+  clearTimeout(el._mensagemTimer);
+  el._mensagemTimer = setTimeout(() => limparMensagemEnvio(), 5000);
 }
 
 function limparMensagemEnvio() {

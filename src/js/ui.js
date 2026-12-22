@@ -39,11 +39,14 @@ export function mostrarMensagem(elId, texto, tipo = "erro") {
   if (!el) return;
   el.textContent = texto;
   el.className = "mensagem " + tipo;
+  clearTimeout(el._mensagemTimer);
+  el._mensagemTimer = setTimeout(() => limparMensagem(elId), 5000);
 }
 
 export function limparMensagem(elId) {
   const el = document.getElementById(elId);
   if (!el) return;
+  clearTimeout(el._mensagemTimer);
   el.textContent = "";
   el.className = "mensagem";
 }
