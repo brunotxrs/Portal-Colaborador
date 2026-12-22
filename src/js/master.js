@@ -116,7 +116,7 @@ document.getElementById("btnCriarBase").addEventListener("click", async () => {
   const codigoBase = document.getElementById("baseCodigo").value.trim();
   const nomeBase = document.getElementById("baseNome").value.trim();
   if (codigoBase.length < 2 || nomeBase.length < 2) {
-    return mensagem("resultadoMaster", "❌ Informe a sigla e o nome da base.");
+    return mensagem("mensagemCriarBase", "❌ Informe a sigla e o nome da base.");
   }
   try {
     const dados = await chamar("/mestre/bases", {
@@ -131,7 +131,7 @@ document.getElementById("btnCriarBase").addEventListener("click", async () => {
     fecharModais();
     await carregarBases();
   } catch (err) {
-    mensagem("resultadoMaster", "❌ " + mensagemErro(err));
+    mensagem("mensagemCriarBase", "❌ " + mensagemErro(err));
   }
 });
 document.getElementById("btnCriarLider").addEventListener("click", async () => {
@@ -292,36 +292,78 @@ document.getElementById("btnVoltarLogin").addEventListener("click", () => {
 });
 
 
-async function atualizarLider(lider) {
-  const nome = prompt("Nome do líder:", lider.nome);
-  if (nome === null) return;
-  const codigo = prompt("Código do líder:", lider.codigo);
-  if (codigo === null) return;
-  const email = prompt("E-mail do líder:", lider.email || "");
-  if (email === null) return;
+let resolverConfirmacao = null;
+function confirmar(titulo, texto, rotuloConfirmar = "Confirmar", mostrarCancelar = true) {
+  document.getElementById("confirmacaoTitulo").textContent = titulo;
+  document.getElementById("confirmacaoTexto").textContent = texto;
+  document.getElementById("btnConfirmarAcao").textContent = rotuloConfirmar;
+  document.getElementById("btnCancelarConfirmacao").style.display = mostrarCancelar ? "" : "none";
+  document.getElementById("modalConfirmacao").classList.remove("hidden");
+  return new Promise((resolve) => { resolverConfirmacao = resolve; });
+}
+function fecharConfirmacao(resultado) {
+  document.getElementById("modalConfirmacao").classList.add("hidden");
+  if (resolverConfirmacao) resolverConfirmacao(resultado);
+  resolverConfirmacao = null;
+}
+document.getElementById("btnConfirmarAcao").addEventListener("click", () => fecharConfirmacao(true));
+document.getElementById("btnCancelarConfirmacao").addEventListener("click", () => fecharConfirmacao(false));
+document.getElementById("modalConfirmacao").addEventListener("click", (event) => {
+  if (event.target.id === "modalConfirmacao") fecharConfirmacao(false);
+});
+
+let liderEditando = null;
+function atualizarLider(lider) {
+  liderEditando = lider;
+  document.getElementById("editarLiderCodigo").value = lider.codigo || "";
+  document.getElementById("editarLiderNome").value = lider.nome || "";
+  document.getElementById("editarLiderEmail").value = lider.email || "";
+  document.getElementById("editarLiderRegenerar").checked = false;
+  abrirModal("modalEditarLider");
+}
+document.getElementById("btnSalvarLider").addEventListener("click", async () => {
+  if (!liderEditando) return;
+  const codigo = document.getElementById("editarLiderCodigo").value.trim();
+  const nome = document.getElementById("editarLiderNome").value.trim();
+  const email = document.getElementById("editarLiderEmail").value.trim();
+  if (!codigo || nome.length < 2) {
+    return mensagem("mensagemEditarLider", "❌ Informe código e nome do líder.");
+  }
+  if (document.getElementById("editarLiderRegenerar").checked) {
+    const ok = await confirmar("Novo código de ativação",
+      "Gerar um novo código invalida o código anterior. Continuar?", "Gerar novo código");
+    if (!ok) return;
+  }
   try {
-    await chamar(`/mestre/lideres/${lider.id}`, {
+    await chamar(`/mestre/lideres/${liderEditando.id}`, {
       method: "PUT",
-      body: JSON.stringify({ codigo: codigo.trim(), nome: nome.trim(), email: email.trim() || undefined }),
+      body: JSON.stringify({ codigo, nome, email: email || undefined }),
     });
-    if (confirm("Gerar um novo código de ativação para este líder?")) {
-      const dados = await chamar(`/mestre/lideres/${lider.id}/regenerar-ativacao`, { method: "POST", body: "{}" });
-      guardarCodigoAtivacao(lider.id, dados.codigoAtivacao);
+    if (document.getElementById("editarLiderRegenerar").checked) {
+      const dados = await chamar(`/mestre/lideres/${liderEditando.id}/regenerar-ativacao`,
+        { method: "POST", body: "{}" });
+      guardarCodigoAtivacao(liderEditando.id, dados.codigoAtivacao);
     }
+    fecharModais();
     await carregarBases();
   } catch (err) {
-    alert("❌ " + mensagemErro(err));
+    mensagem("mensagemEditarLider", "❌ " + mensagemErro(err));
   }
-}
+});
 
 async function excluirLider(lider) {
-  if (!confirm(`Excluir o líder ${lider.nome} (${lider.codigo})?`)) return;
+  const ok = await confirmar(
+    "Excluir líder",
+    `Excluir o líder ${lider.nome} (${lider.codigo})? As sessões dele serão encerradas.`,
+    "Excluir",
+  );
+  if (!ok) return;
   try {
     await chamar(`/mestre/lideres/${lider.id}`, { method: "DELETE" });
     delete codigosAtivacaoLideres[lider.id];
     sessionStorage.setItem("portal_codigos_ativacao", JSON.stringify(codigosAtivacaoLideres));
     await carregarBases();
   } catch (err) {
-    alert("❌ " + mensagemErro(err));
+    await confirmar("Erro", "❌ " + mensagemErro(err), "Entendi", false);
   }
 }

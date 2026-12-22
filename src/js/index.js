@@ -71,11 +71,11 @@ async function configurarBotaoAutorizarEmail(colab) {
         window.location.href = res.url;
       } else {
         circle.disabled = false;
-        alert("Erro ao montar URL de autorização: " + (res.erro || "desconhecido"));
+        mostrarAviso("Erro ao montar URL de autorização: " + (res.erro || "desconhecido"));
       }
     } catch (err) {
       circle.disabled = false;
-      alert("Erro de conexão: " + err.message);
+      mostrarAviso("Erro de conexão: " + err.message);
     }
   };
 

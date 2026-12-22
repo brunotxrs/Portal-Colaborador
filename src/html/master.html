@@ -22,11 +22,17 @@
           <input type="password" id="senhaMaster" autocomplete="current-password">
         </div>
         <button class="btn" id="btnEntrarMaster">Entrar como Master</button>
+        <button class="btn btn-secundario" id="btnVoltarLogin" type="button">⬅️ Voltar para o login</button>
         <div id="mensagemMaster" class="mensagem"></div>
       </div>
 
       <div id="painelMaster" class="hidden">
-        <div id="perfilMaster">
+        <div style="display:grid;gap:0.75rem;margin-bottom:1rem">
+          <button class="btn" id="btnAbrirPerfil" type="button">👤 Atualizar minhas informações</button>
+          <button class="btn" id="btnAbrirCriarBase" type="button">🏢 Criar base</button>
+          <button class="btn" id="btnAbrirCriarLider" type="button">👷 Criar líder</button>
+        </div>
+        <div id="modalPerfil" class="modal-overlay hidden"><div class="modal-box"><h2>👤 Minhas informações</h2><div id="perfilMaster">
           <img id="fotoMasterPreview" alt="Foto do mestre" style="width:96px;height:96px;border-radius:50%;object-fit:cover;display:none;margin:0 auto 1rem">
           <div class="form-group">
             <label for="nomeMaster">Meu nome</label>
@@ -52,8 +58,7 @@
           <button class="btn btn-secundario" id="btnTrocarSenhaMaster">Trocar senha</button>
           <div id="mensagemPerfil" class="mensagem"></div>
         </div>
-
-        <h2>Criar base</h2>
+        <button class="btn btn-secundario btnFecharModal" type="button">Fechar</button></div></div><div id="modalCriarBase" class="modal-overlay hidden"><div class="modal-box"><h2>🏢 Criar base</h2>
         <div class="form-group">
           <label for="baseCodigo">Sigla da base</label>
           <input type="text" id="baseCodigo" placeholder="Ex: EQT-ITA">
@@ -62,9 +67,9 @@
           <label for="baseNome">Nome da base</label>
           <input type="text" id="baseNome" placeholder="Ex: Itacoatiara">
         </div>
-        <button class="btn" id="btnCriarBase">Criar base</button>
+        <button class="btn" id="btnCriarBase">Criar base</button><div id="mensagemCriarBase" class="mensagem"></div>
 
-        <h2>Criar líder da base</h2>
+        <button class="btn btn-secundario btnFecharModal" type="button">Fechar</button></div></div><div id="modalCriarLider" class="modal-overlay hidden"><div class="modal-box"><h2>👷 Criar líder da base</h2>
         <div class="form-group">
           <label for="liderBase">Base</label>
           <select id="liderBase"></select>
@@ -83,10 +88,34 @@
         </div>
         <button class="btn" id="btnCriarLider">Criar líder e gerar código de ativação</button>
 
-        <div id="resultadoMaster" class="mensagem"></div>
+        <div id="resultadoMaster" class="mensagem"></div><button class="btn btn-secundario btnFecharModal" type="button">Fechar</button></div></div>
         <h2>Bases existentes</h2>
         <ul id="listaBases"></ul>
         <button class="btn btn-secundario" id="btnSairMaster">Sair</button>
+      </div>
+    </div>
+  </div>
+  <div id="modalConfirmacao" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h2 id="confirmacaoTitulo">Confirmar</h2>
+      <p id="confirmacaoTexto"></p>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnCancelarConfirmacao" type="button">Cancelar</button>
+        <button class="btn" id="btnConfirmarAcao" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+  <div id="modalEditarLider" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h2>🔄 Atualizar líder</h2>
+      <div class="form-group"><label for="editarLiderCodigo">Código</label><input type="text" id="editarLiderCodigo"></div>
+      <div class="form-group"><label for="editarLiderNome">Nome</label><input type="text" id="editarLiderNome"></div>
+      <div class="form-group"><label for="editarLiderEmail">E-mail</label><input type="email" id="editarLiderEmail"></div>
+      <label><input type="checkbox" id="editarLiderRegenerar"> Gerar novo código de ativação</label>
+      <div id="mensagemEditarLider" class="mensagem"></div>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario btnFecharModal" type="button">Cancelar</button>
+        <button class="btn" id="btnSalvarLider" type="button">Salvar</button>
       </div>
     </div>
   </div>
