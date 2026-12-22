@@ -253,3 +253,9 @@ portal-footer.pf-aberto .pf-sociais {
 @media print {
   portal-footer { display: none !important; }
 }
+
+.pf-nome-curto { display: none; }
+@media (max-width: 40rem) {
+  .pf-nome-longo { display: none; }
+  .pf-nome-curto { display: inline; }
+}

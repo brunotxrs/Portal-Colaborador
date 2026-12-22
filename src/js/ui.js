@@ -178,9 +178,9 @@ class PortalFooter extends HTMLElement {
         </button>
         <nav class="pf-sociais" aria-label="Redes sociais de Bruno Teixeira">
           <a class="pf-social pf-linkedin" href="https://www.linkedin.com/in/bruno-txrs/"
-             target="_blank" rel="noopener noreferrer">${ICONE_LINKEDIN}<span>LinkedIn Developer</span></a>
+             target="_blank" rel="noopener noreferrer">${ICONE_LINKEDIN}<span class="pf-nome-longo">LinkedIn Developer</span><span class="pf-nome-curto">Developer</span></a>
           <a class="pf-social pf-linkedin" href="https://www.linkedin.com/in/brunotxrs/"
-             target="_blank" rel="noopener noreferrer">${ICONE_LINKEDIN}<span>LinkedIn Marine Survey</span></a>
+             target="_blank" rel="noopener noreferrer">${ICONE_LINKEDIN}<span class="pf-nome-longo">LinkedIn Marine Survey</span><span class="pf-nome-curto">Survey</span></a>
           <a class="pf-social pf-github" href="https://github.com/brunotxrs"
              target="_blank" rel="noopener noreferrer">${ICONE_GITHUB}<span>GitHub</span></a>
         </nav>
