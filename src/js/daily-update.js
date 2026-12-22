@@ -311,7 +311,7 @@ function atualizacoesDoTextoLineup(texto, alertas) {
       const datas = [...trecho.matchAll(/(\d{2}\/\d{2}(?:\s+(?:AM|PM|\d{2}:\d{2}))?)/g)].map((m) => m[1]);
       if (datas.length >= 3) {
         const terminal = [...terminais].reverse().find((t) => t.pos < pos)?.nome || "";
-        const ultimas = datas.slice(0, 5).slice(-3);
+        const ultimas = datas.length >= 5 ? datas.slice(2, 5) : datas.slice(0, 3);
         const status = /\bLDG\b/.test(trecho) ? "LDG" : /\bDIS\b/.test(trecho) ? "DIS" : "ETA";
         linhasBrutas.push({ terminal, navio: navio.nome, etaIta: ultimas[0], etb: ultimas[1], ets: ultimas[2], status, carga: "", agencia: "" });
       }
