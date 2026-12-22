@@ -193,6 +193,7 @@ function atualizacoesDaPlanilha(linhas, alertas) {
     if (escolhida.agencia) upd.agencia = String(escolhida.agencia).trim().toUpperCase();
     // Line-up prevalece sobre a programacao: o porto vem do terminal do line-up.
     if (escolhida.terminal) upd.porto = String(escolhida.terminal).trim().toUpperCase().replace(/\s+TERMINAL\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    if (upd.porto.includes('ANCHORAGE')) upd.porto = 'ANCHORAGE ITACOATIARA';
     upds.push(upd);
   }
   for (const [nome, navio] of molde.entries()) {
