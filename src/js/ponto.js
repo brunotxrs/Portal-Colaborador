@@ -1,8 +1,87 @@
 import { CONFIG } from "./config.js";
 import { exigirLogin } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador } from "./ui.js";
 
-const API_URL = CONFIG.API_PONTO;
+async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
+  let res;
+  try {
+    res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
+      ...opcoes,
+      headers: {
+        ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
+        Authorization: `Bearer ${colaboradorAtual.token}`,
+        ...(opcoes.headers || {}),
+      },
+    });
+  } catch (err) {
+    if (tentativa < 1) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      return chamarApi(caminho, opcoes, tentativa + 1);
+    }
+    throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
+  }
+  const dados = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
+  return dados;
+}
+
+function isoParaBRPonto(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return "";
+  const [ano, mes, dia] = String(iso).split("-");
+  return `${dia}/${mes}/${ano}`;
+}
+
+function fmtMinutosPonto(min) {
+  const m = Math.max(0, Math.round(Number(min) || 0));
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+}
+
+function mapearJornada(j) {
+  if (!j) return null;
+  return {
+    escala: j.escala || "5x2",
+    segSexEntrada: j.segSexEntrada || "08:00",
+    segSexSaida: j.segSexSaida || "18:00",
+    intervaloPadraoMin: j.intervaloPadraoMin ?? 120,
+    baseDiariaMin: j.baseDiariaMin ?? 480,
+    limiteExtraDiaUtilMin: j.limiteExtraDiaUtilMin ?? 120,
+    limiteFdsFeriadoMin: j.limiteFdsFeriadoMin ?? 600,
+    maxDiasConsecutivos: j.maxDiasConsecutivos ?? 5,
+    diasFolgaConsecutivos: j.diasFolgaConsecutivos ?? 2,
+  };
+}
+
+function mapearLancamento(l) {
+  const dias = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  const dataISO = l.data_iso || String(l.data || "").slice(0, 10);
+  const destinos = String(l.remanejar_para_texto || "")
+    .split(",").map(s => isoParaBRPonto(s.trim())).filter(Boolean);
+  return {
+    id: l.id,
+    data: isoParaBRPonto(dataISO),
+    dataSaida: isoParaBRPonto(l.data_saida_iso || dataISO),
+    diaSemana: dias[new Date(`${dataISO}T12:00:00`).getDay()] || "",
+    tipoDia: l.tipo_dia || "Normal",
+    entrada1: l.entrada1 ? String(l.entrada1).slice(0, 5) : "",
+    saida1: l.saida1 ? String(l.saida1).slice(0, 5) : "",
+    entrada2: l.entrada2 ? String(l.entrada2).slice(0, 5) : "",
+    saida2: l.saida2 ? String(l.saida2).slice(0, 5) : "",
+    naoIntervalo: l.nao_intervalo ? "Sim" : "Não",
+    servicoNavio: l.servico_navio || "",
+    p1: fmtMinutosPonto(l.p1_min),
+    p2: fmtMinutosPonto(l.p2_min),
+    intervalo: fmtMinutosPonto(l.int_min),
+    hDiaria: fmtMinutosPonto(l.h_diaria_min),
+    extras: fmtMinutosPonto(l.extras_min),
+    acaoExtra: l.acao_extra || "Nenhuma",
+    remanejarPara: destinos.join(", "),
+    observacao: l.observacao || "",
+  };
+}
+
+function mapearFeriado(f) {
+  return { data: isoParaBRPonto(f.data), descricao: f.descricao || "" };
+}
 
 let colaboradorAtual = null;
 let jornadaAtual = null;
@@ -14,6 +93,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   if (!colaboradorAtual) return;
 
   renderizarPerfil(colaboradorAtual);
+  if (colaboradorAtual.perfil !== "LIDER") {
+    setTimeout(() => mostrarAvisoOperador(
+      "Precisa excluir algum dado? Fale com seu líder. 👷"), 800);
+  }
 
   const hoje = new Date();
   const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
@@ -77,20 +160,15 @@ function confirmarModal(titulo, texto, textoOk = "Confirmar") {
 
 async function carregarTudo() {
   try {
-    const base = encodeURIComponent(colaboradorAtual.base || "");
     const [jRes, pRes, fRes] = await Promise.all([
-      fetch(`${API_URL}?acao=obterJornada&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json()),
-      fetch(`${API_URL}?acao=listarPontoMes&codigo=${encodeURIComponent(colaboradorAtual.codigo)}&base=${base}`).then(r => r.json()),
-      fetch(`${API_URL}?acao=listarFeriados&base=${base}`).then(r => r.json())
+      chamarApi("/ponto/jornada"),
+      chamarApi("/ponto/lancamentos"),
+      chamarApi("/ponto/feriados")
     ]);
 
-    jornadaAtual = (jRes && jRes.sucesso) ? jRes.jornada : null;
-    lancamentos = (pRes && pRes.sucesso && pRes.ponto) ? pRes.ponto : [];
-    feriados = (fRes && fRes.sucesso && fRes.feriados) ? fRes.feriados : [];
-
-    if (pRes && !pRes.sucesso) {
-      mostrarMensagem("mensagem", "❌ Erro ao listar ponto: " + (pRes.erro || "desconhecido"), "erro");
-    }
+    jornadaAtual = mapearJornada(jRes.jornada);
+    lancamentos = (pRes.lancamentos || []).map(mapearLancamento);
+    feriados = (fRes.feriados || []).map(mapearFeriado);
 
     if (!jornadaAtual) {
       setTimeout(() => {
@@ -167,14 +245,14 @@ function renderizarLista() {
   container.innerHTML = "";
   filtrados.forEach(l => {
     const div = document.createElement("div");
-    div.className = "ponto-item tipo-" + (l.tipoDia || "Normal");
+    div.className = "ponto-item tipo-" + String(l.tipoDia || "Normal").replace(/[^a-zA-Z0-9-]/g, "");
 
     const tagAcao = l.acaoExtra && l.acaoExtra !== "Nenhuma"
-      ? `<span class="ponto-tag ${String(l.acaoExtra).toLowerCase()}">${l.acaoExtra}</span>` : "";
+      ? `<span class="ponto-tag ${escapeHTML(String(l.acaoExtra).toLowerCase().replace(/[^a-z0-9-]/g, ""))}">${escapeHTML(l.acaoExtra)}</span>` : "";
 
     const horariosHTML = [];
-    if (l.entrada1) horariosHTML.push(`<span class="horario-chip">${l.entrada1}→${l.saida1 || "?"}</span>`);
-    if (l.entrada2) horariosHTML.push(`<span class="horario-chip">${l.entrada2}→${l.saida2 || "?"}</span>`);
+    if (l.entrada1) horariosHTML.push(`<span class="horario-chip">${escapeHTML(l.entrada1)}→${escapeHTML(l.saida1 || "?")}</span>`);
+    if (l.entrada2) horariosHTML.push(`<span class="horario-chip">${escapeHTML(l.entrada2)}→${escapeHTML(l.saida2 || "?")}</span>`);
 
     const servico = String(l.servicoNavio || "").trim();
 
@@ -190,22 +268,22 @@ function renderizarLista() {
 
     div.innerHTML = `
       <div class="ponto-data">
-        ${l.data || "—"}
-        <div class="dia-semana">${l.diaSemana || ""}</div>
+        ${escapeHTML(l.data || "—")}
+        <div class="dia-semana">${escapeHTML(l.diaSemana || "")}</div>
       </div>
 
       <div class="ponto-horarios">
         <div class="horarios-linha">
           ${horariosHTML.length ? horariosHTML.join("") : "<em>—</em>"}
         </div>
-        ${servico ? `<div class="servico-linha">${servico}</div>` : ""}
-        ${obsLinhas.length ? `<div class="obs-linha">${obsLinhas.join(" · ")}</div>` : ""}
+        ${servico ? `<div class="servico-linha">${escapeHTML(servico)}</div>` : ""}
+        ${obsLinhas.length ? `<div class="obs-linha">${escapeHTML(obsLinhas.join(" · "))}</div>` : ""}
       </div>
 
       <div class="ponto-resumo">
-        <div><div class="label">Diária</div><div class="valor">${l.hDiaria || "0:00"}</div></div>
-        <div><div class="label">Extras</div><div class="valor">${l.extras || "0:00"}</div></div>
-        <div><div class="label">Sobra</div><div class="valor">${calcularSobraExibir(l)}</div></div>
+        <div><div class="label">Diária</div><div class="valor">${escapeHTML(l.hDiaria || "0:00")}</div></div>
+        <div><div class="label">Extras</div><div class="valor">${escapeHTML(l.extras || "0:00")}</div></div>
+        <div><div class="label">Sobra</div><div class="valor">${escapeHTML(calcularSobraExibir(l))}</div></div>
       </div>
       ${tagAcao}
     `;
@@ -232,7 +310,7 @@ function abrirModalJornada() {
     document.getElementById("jornSegEnt").value = jornadaAtual.segSexEntrada || "08:00";
     document.getElementById("jornSegSai").value = jornadaAtual.segSexSaida || "18:00";
     document.getElementById("jornIntervalo").value = jornadaAtual.intervaloPadraoMin || 120;
-    document.getElementById("jornBase").value = jornadaAtual.baseDiariaMin || 504;
+    document.getElementById("jornBase").value = jornadaAtual.baseDiariaMin || 480;
     document.getElementById("jornLimExtra").value = jornadaAtual.limiteExtraDiaUtilMin || 120;
     document.getElementById("jornLimFds").value = jornadaAtual.limiteFdsFeriadoMin || 600;
   } else {
@@ -240,10 +318,19 @@ function abrirModalJornada() {
     document.getElementById("jornSegEnt").value = "08:00";
     document.getElementById("jornSegSai").value = "18:00";
     document.getElementById("jornIntervalo").value = 120;
-    document.getElementById("jornBase").value = 504;
+    document.getElementById("jornBase").value = 480;
     document.getElementById("jornLimExtra").value = 120;
     document.getElementById("jornLimFds").value = 600;
   }
+
+  const ehLider = colaboradorAtual.perfil === "LIDER";
+  ["jornBase", "jornLimExtra", "jornLimFds"].forEach(id => {
+    const campo = document.getElementById(id);
+    campo.disabled = !ehLider;
+    campo.title = ehLider
+      ? "Configuração da base (vale para todos os colaboradores)"
+      : "Configuração da base, definida pelo líder";
+  });
 
   document.getElementById("modalJornada").classList.remove("hidden");
 }
@@ -253,43 +340,43 @@ function fecharModalJornada() {
 }
 
 async function salvarJornada() {
-  const payload = {
-    acao: "salvarJornada",
-    base: colaboradorAtual.base,
-    codigo: colaboradorAtual.codigo,
-    nome: colaboradorAtual.nome,
-    escala: document.getElementById("jornEscala").value,
-    segSexEntrada: document.getElementById("jornSegEnt").value.trim(),
-    segSexSaida: document.getElementById("jornSegSai").value.trim(),
-    intervaloPadraoMin: Number(document.getElementById("jornIntervalo").value) || 120,
-    baseDiariaMin: Number(document.getElementById("jornBase").value) || 504,
-    limiteExtraDiaUtilMin: Number(document.getElementById("jornLimExtra").value) || 120,
-    limiteFdsFeriadoMin: Number(document.getElementById("jornLimFds").value) || 600
-  };
-
-  if (!payload.segSexEntrada || !payload.segSexSaida) {
-    return mostrarMensagem("mensagemJornada", "Preencha entrada e saída Seg–Sex.", "erro");
+  const segSexEntrada = document.getElementById("jornSegEnt").value.trim();
+  const segSexSaida = document.getElementById("jornSegSai").value.trim();
+  if (!/^\d{2}:\d{2}$/.test(segSexEntrada) || !/^\d{2}:\d{2}$/.test(segSexSaida)) {
+    return mostrarMensagem("mensagemJornada", "Preencha entrada e saída Seg–Sex no formato HH:mm.", "erro");
   }
 
   const btn = document.getElementById("btnSalvarJornada");
   btn.disabled = true; btn.textContent = "Salvando...";
 
   try {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    }).then(r => r.json());
-
-    if (res.sucesso) {
-      fecharModalJornada();
-      mostrarMensagem("mensagem", "✅ " + res.mensagem, "sucesso");
-      await carregarTudo();
-    } else {
-      mostrarMensagem("mensagemJornada", "❌ " + res.erro, "erro");
+    if (colaboradorAtual.perfil === "LIDER") {
+      const { configuracao } = await chamarApi("/ponto/configuracao");
+      await chamarApi("/ponto/configuracao", {
+        method: "PUT",
+        body: JSON.stringify({
+          limiteExtraDiaUtilMin: Number(document.getElementById("jornLimExtra").value) || 120,
+          limiteFdsFeriadoMin: Number(document.getElementById("jornLimFds").value) || 600,
+          jornadaBaseDiariaMin: Number(document.getElementById("jornBase").value) || 480,
+          maxDiasConsecutivos: configuracao.maxDiasConsecutivos,
+          diasFolgaConsecutivos: configuracao.diasFolgaConsecutivos,
+        }),
+      });
     }
+    await chamarApi("/ponto/jornada", {
+      method: "PUT",
+      body: JSON.stringify({
+        escala: document.getElementById("jornEscala").value,
+        segsexEntrada: segSexEntrada,
+        segsexSaida: segSexSaida,
+        intervaloPadraoMin: Number(document.getElementById("jornIntervalo").value) || 120,
+      }),
+    });
+    fecharModalJornada();
+    mostrarMensagem("mensagem", "✅ Jornada salva.", "sucesso");
+    await carregarTudo();
   } catch (err) {
-    mostrarMensagem("mensagemJornada", "❌ Erro de conexão: " + err.message, "erro");
+    mostrarMensagem("mensagemJornada", "❌ " + err.message, "erro");
   } finally {
     btn.disabled = false; btn.textContent = "Salvar Jornada";
   }
@@ -345,7 +432,7 @@ async function preencherModalComExistente(dataISO) {
 
   const querAtualizar = await confirmarModal(
     "⚠️ Lançamento já existe",
-    `Já existe o lançamento ${existente.id} em ${dataBR}.\n\nDeseja atualizar esse lançamento?`,
+    `Já existe um lançamento em ${dataBR}.\n\nDeseja atualizar esse lançamento?`,
     "Atualizar"
   );
 
@@ -458,11 +545,6 @@ async function salvarLancamento() {
   if (erroPeriodo) return mostrarMensagem("mensagemLancamento", erroPeriodo, "erro");
 
   const periodoFolha = obterPeriodoSelecionado();
-  const [a, m, d] = dataISO.split("-");
-  const data = `${d}/${m}/${a}`;
-
-  const [as, ms, ds] = dataSaidaISO.split("-");
-  const dataSaida = `${ds}/${ms}/${as}`;
 
   const entrada = document.getElementById("lancEntrada").value.trim();
   const saida = document.getElementById("lancSaida").value.trim();
@@ -484,7 +566,7 @@ async function salvarLancamento() {
       return mostrarMensagem("mensagemLancamento", `Você selecionou ${diasRemanejar.length} dias, mas a sobra comporta no máximo ${previa.diasNecessarios}.`, "erro");
     }
 
-    const minutosDistribuidos = diasRemanejar.length * 120;
+    const minutosDistribuidos = diasRemanejar.length * tetoRemanejarMin();
     const sobraDepoisDoRemanejamento = previa ? Math.max(0, previa.sobra - minutosDistribuidos) : 0;
     if (sobraDepoisDoRemanejamento > 0 && !enviarFreelance) {
       return mostrarMensagem(
@@ -501,19 +583,15 @@ async function salvarLancamento() {
   const chkFreela = document.getElementById("lancSobraFreela");
 
   const payload = {
-    acao: "salvarLancamentoPonto",
-    base: colaboradorAtual.base,
-    codigoColab: colaboradorAtual.codigo,
-    nomeColab: colaboradorAtual.nome,
-    data,
-    dataSaida,
-    periodoReferencia: isoParaBR(periodoFolha.referencia),
+    data: dataISO,
+    dataSaida: dataSaidaISO,
+    periodoReferencia: periodoFolha.referencia.slice(0, 7),
     entrada,
     saida,
-    naoIntervalo: document.getElementById("lancNaoIntervalo").checked ? "Sim" : "Não",
+    naoIntervalo: document.getElementById("lancNaoIntervalo").checked,
     servicoNavio: document.getElementById("lancServico").value.trim(),
     acaoExtra: acao,
-    diasRemanejar: diasRemanejar,
+    diasRemanejar: diasRemanejar.map(br => br.split("/").reverse().join("-")),
     sobraFreela: chkFreela ? chkFreela.checked : false,
     observacao: document.getElementById("lancObservacao").value.trim()
   };
@@ -522,30 +600,26 @@ async function salvarLancamento() {
   btn.disabled = true; btn.textContent = "Salvando...";
 
   try {
-    const res = await fetch(API_URL, {
+    const res = await chamarApi("/ponto/lancamentos", {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    }).then(r => r.json());
-
-    if (res.sucesso) {
-      fecharModalLancamento();
-      const r = res.resumo;
-      const acaoTxt = res.atualizado ? "atualizado" : "salvo";
-      let msg = `✅ Lançamento ${res.idLancamento} ${acaoTxt}. Diária: ${r.hDiaria}, Extras: ${r.extrasDia}, Sobra: ${r.sobra}.`;
-      if (r.distribuicao && r.distribuicao.length > 0) {
-        msg += " Distribuição: " + r.distribuicao.map(x => `${x.dia} (${_fmtMinutos(x.minutos)})`).join(", ") + ".";
-      }
-      if (r.sobraRestante && r.sobraRestante !== "0:00") {
-        msg += ` Sobra não distribuída: ${r.sobraRestante}.`;
-      }
-      mostrarMensagem("mensagem", msg, "sucesso");
-      await carregarTudo();
-    } else {
-      mostrarMensagem("mensagemLancamento", "❌ " + res.erro, "erro");
+      body: JSON.stringify(payload),
+    });
+    fecharModalLancamento();
+    const r = res.resumo;
+    const acaoTxt = res.atualizado ? "atualizado" : "salvo";
+    let msg = `✅ Lançamento ${acaoTxt}. Diária: ${_fmtMinutos(r.hDiariaMin)}, Extras: ${_fmtMinutos(r.extrasMin)}, Sobra: ${_fmtMinutos(r.sobraMin)}.`;
+    if (r.distribuicao && r.distribuicao.length > 0) {
+      msg += " Distribuição: " + r.distribuicao
+        .map(x => `${x.data === "Freelance" ? "Freelance" : isoParaBR(x.data)} (${_fmtMinutos(x.minutos)})`)
+        .join(", ") + ".";
     }
+    if (r.sobraRestanteMin > 0) {
+      msg += ` Sobra não distribuída: ${_fmtMinutos(r.sobraRestanteMin)}.`;
+    }
+    mostrarMensagem("mensagem", msg, "sucesso");
+    await carregarTudo();
   } catch (err) {
-    mostrarMensagem("mensagemLancamento", "❌ Erro de conexão: " + err.message, "erro");
+    mostrarMensagem("mensagemLancamento", "❌ " + err.message, "erro");
   } finally {
     btn.disabled = false; btn.textContent = "Salvar";
   }
@@ -615,11 +689,15 @@ function popularRemanejar() {
 
   box.innerHTML = candidatos.map((item, i) => `
     <label style="display:flex;align-items:center;gap:8px;padding:6px 2px;cursor:pointer;font-weight:500;border-bottom:1px solid #edf0f4;">
-      <input type="checkbox" id="chkDia_${i}" value="${item.data}" style="width:auto;">
-      <span>${item.diaSemana} - ${item.data}</span>
+      <input type="checkbox" id="chkDia_${i}" value="${escapeHTML(item.data)}" style="width:auto;">
+      <span>${escapeHTML(item.diaSemana)} - ${escapeHTML(item.data)}</span>
     </label>
   `).join("");
   atualizarResumoRemanejamento();
+}
+
+function tetoRemanejarMin() {
+  return Number(jornadaAtual?.limiteExtraDiaUtilMin) || 120;
 }
 
 function minutosParaHora(minutos) {
@@ -656,7 +734,7 @@ function calcularPreviaRemanejamento() {
   if (bruto <= 0) return null;
 
   const intervalo = Number(jornadaAtual.intervaloPadraoMin) || 120;
-  const base = Number(jornadaAtual.baseDiariaMin) || 504;
+  const base = Number(jornadaAtual.baseDiariaMin) || 480;
   const quantidadeIntervalos = Math.max(1, diasDecorridos);
   const naoIntervalo = document.getElementById("lancNaoIntervalo")?.checked;
 
@@ -697,7 +775,7 @@ function calcularPreviaRemanejamento() {
     extras,
     sobra,
     complemento,
-    diasNecessarios: Math.ceil(sobra / 120),
+    diasNecessarios: Math.ceil(sobra / tetoRemanejarMin()),
     horasTrabalhadas,
     base,
     naoIntervalo
@@ -729,7 +807,7 @@ function atualizarResumoRemanejamento() {
     const partes = [];
     let restante = previa.sobra;
     for (let i = 0; i < previa.diasNecessarios; i++) {
-      const bloco = Math.min(120, restante);
+      const bloco = Math.min(tetoRemanejarMin(), restante);
       partes.push(`${i + 1}º dia: ${minutosParaHora(bloco)}`);
       restante -= bloco;
     }
@@ -760,14 +838,14 @@ function atualizarResumoSelecaoRemanejamento(evento) {
     return;
   }
   const freelaMarcado = Boolean(document.getElementById("lancSobraFreela")?.checked);
-  const minutosDistribuidos = selecionados.length * 120;
+  const minutosDistribuidos = selecionados.length * tetoRemanejarMin();
   const restante = Math.max(0, previa.sobra - minutosDistribuidos);
   if (restante === 0) {
     aviso.textContent = "Sobra totalmente distribuída nos dias selecionados.";
   } else if (freelaMarcado) {
     aviso.textContent = `${minutosParaHora(minutosDistribuidos)} serão remanejadas em ${selecionados.length} ${selecionados.length === 1 ? "dia" : "dias"}; ${minutosParaHora(restante)} serão enviadas para Freelance.`;
   } else {
-    const faltam = Math.ceil(restante / 120);
+    const faltam = Math.ceil(restante / tetoRemanejarMin());
     aviso.textContent = `Ainda restam ${minutosParaHora(restante)}. Selecione mais ${faltam} ${faltam === 1 ? "dia" : "dias"} ou marque o envio da sobra restante para Freelance.`;
   }
 }
