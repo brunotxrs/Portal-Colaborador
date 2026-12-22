@@ -1,17 +1,17 @@
 @import url("./global.css");
 
-body { padding: 1.25rem; }
+body { padding: 20px; }
 
 .wrapper {
-  max-width: 45rem;
+  max-width: 720px;
   margin: 0 auto;
 }
 
 .banner {
   width: 100%;
-  height: 8.75rem;
+  height: 140px;
   overflow: hidden;
-  border-radius: 0.75rem 0.75rem 0 0;
+  border-radius: 12px 12px 0 0;
   background: #f0f0f0;
 }
 .banner img {
@@ -25,28 +25,28 @@ body { padding: 1.25rem; }
 .container {
   width: 100%;
   background: #fff;
-  border-radius: 0 0 0.75rem 0.75rem;
-  box-shadow: 0 0.25rem 1rem rgba(0,0,0,0.08);
-  padding: 1.75rem;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  padding: 28px;
 }
 
-.topo-modulo { margin-bottom: 1.375rem; }
+.topo-modulo { margin-bottom: 22px; }
 .topo-modulo h1 {
-  font-size: 1.375rem;
+  font-size: 22px;
   color: var(--azul);
-  margin: 0.75rem 0 0.375rem;
+  margin: 12px 0 6px;
 }
 .subtitle {
   color: var(--cinza-texto);
-  font-size: 0.8125rem;
+  font-size: 13px;
 }
 .btn-voltar {
   display: inline-block;
-  font-size: 0.8125rem;
+  font-size: 13px;
   color: var(--azul);
   text-decoration: none;
   font-weight: 600;
-  margin-bottom: 0.25rem;
+  margin-bottom: 4px;
 }
 .btn-voltar:hover { text-decoration: underline; }
 
@@ -54,29 +54,29 @@ body { padding: 1.25rem; }
    CARDS EXPANSÍVEIS (ACCORDION)
    ============================================ */
 .admin-card {
-  border: 0.0625rem solid var(--cinza-borda);
-  border-radius: 0.75rem;
-  margin-bottom: 0.875rem;
+  border: 1px solid var(--cinza-borda);
+  border-radius: 12px;
+  margin-bottom: 14px;
   background: #fff;
   overflow: hidden;
   transition: box-shadow 0.2s, border-color 0.2s;
 }
 .admin-card:hover {
   border-color: #c9d4e8;
-  box-shadow: 0 0.125rem 0.625rem rgba(26, 43, 76, 0.06);
+  box-shadow: 0 2px 10px rgba(26, 43, 76, 0.06);
 }
 .admin-card.open {
   border-color: var(--azul);
-  box-shadow: 0 0.25rem 1rem rgba(26, 115, 232, 0.12);
+  box-shadow: 0 4px 16px rgba(26, 115, 232, 0.12);
 }
 
 /* Cabeçalho clicável */
 .admin-card-header {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
+  gap: 14px;
   width: 100%;
-  padding: 1rem 1.125rem;
+  padding: 16px 18px;
   background: #fff;
   border: none;
   cursor: pointer;
@@ -88,19 +88,19 @@ body { padding: 1.25rem; }
   background: var(--cinza-fundo);
 }
 .admin-card-header:focus-visible {
-  outline: 0.125rem solid var(--azul);
-  outline-offset: -0.125rem;
+  outline: 2px solid var(--azul);
+  outline-offset: -2px;
 }
 
 .admin-card-icon {
-  width: 2.625rem;
-  height: 2.625rem;
-  border-radius: 0.625rem;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
   background: var(--cinza-fundo);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.375rem;
+  font-size: 22px;
   flex-shrink: 0;
   transition: background 0.2s;
 }
@@ -112,21 +112,21 @@ body { padding: 1.25rem; }
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: 2px;
   min-width: 0;
 }
 .admin-card-title strong {
-  font-size: 0.9375rem;
+  font-size: 15px;
   color: var(--azul-escuro);
   font-weight: 700;
 }
 .admin-card-title small {
-  font-size: 0.75rem;
+  font-size: 12px;
   color: var(--cinza-texto);
 }
 
 .admin-card-chevron {
-  font-size: 1.125rem;
+  font-size: 18px;
   color: var(--cinza-texto);
   transition: transform 0.25s;
   flex-shrink: 0;
@@ -140,36 +140,38 @@ body { padding: 1.25rem; }
 .admin-card-body {
   max-height: 0;
   overflow: hidden;
-  padding: 0 1.125rem;
+  padding: 0 18px;
   opacity: 0;
   transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.2s ease;
 }
 .admin-card.open .admin-card-body {
-  max-height: 56.25rem; /* suficiente para os formulários */
-  padding: 0.25rem 1.125rem 1.25rem;
+  max-height: 900px; /* suficiente para os formulários */
+  padding: 4px 18px 20px;
   opacity: 1;
-  border-top: 0.0625rem solid var(--cinza-borda);
+  border-top: 1px solid var(--cinza-borda);
 }
 
 /* Ajustes dos inputs dentro do card */
 .admin-card-body .form-group:first-child {
-  margin-top: 0.875rem;
+  margin-top: 14px;
 }
 .admin-card-body .btn {
-  margin-top: 0.5rem;
+  margin-top: 8px;
 }
 .admin-card-body .mensagem {
-  margin-top: 0.75rem;
+  margin-top: 12px;
 }
 
 /* Responsivo */
-@media (max-width: 40rem) {
-  .banner { height: 6.875rem; }
-  .container { padding: 1.25rem 1rem; }
-  .admin-card-header { padding: 0.875rem; gap: 0.625rem; }
-  .admin-card-icon { width: 2.25rem; height: 2.25rem; font-size: 1.125rem; }
-  .admin-card-title strong { font-size: 0.875rem; }
-  .admin-card-title small { font-size: 0.6875rem; }
-  .admin-card-body { padding: 0 0.875rem; }
-  .admin-card.open .admin-card-body { padding: 0.25rem 0.875rem 1.125rem; }
+@media (max-width: 640px) {
+  .banner { height: 110px; }
+  .container { padding: 20px 16px; }
+  .admin-card-header { padding: 14px; gap: 10px; }
+  .admin-card-icon { width: 36px; height: 36px; font-size: 18px; }
+  .admin-card-title strong { font-size: 14px; }
+  .admin-card-title small { font-size: 11px; }
+  .admin-card-body { padding: 0 14px; }
+  .admin-card.open .admin-card-body { padding: 4px 14px 18px; }
 }
+.cc-linha { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+.cc-linha input { flex: 1; }

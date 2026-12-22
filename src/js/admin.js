@@ -432,10 +432,10 @@ async function carregarEmailBase() {
     const d = dados.destinatarios || {};
     document.getElementById("epiNomePrincipal").value = d.epiNome || "";
     document.getElementById("epiEmailPrincipal").value = d.epiEmail || "";
-    document.getElementById("epiEmailCc").value = d.epiCc || "";
+    preencherCc("epiCcLista", "epi-cc", d.epiCc);
     document.getElementById("rpcNomePrincipal").value = d.rpcNome || "";
     document.getElementById("rpcEmailPrincipal").value = d.rpcEmail || "";
-    document.getElementById("rpcEmailCc").value = d.rpcCc || "";
+    preencherCc("rpcCcLista", "rpc-cc", d.rpcCc);
   } catch (err) {
     document.getElementById("statusEmailBase").textContent = "Erro ao carregar e-mail: " + err.message;
   }
@@ -447,10 +447,10 @@ document.getElementById("btnSalvarDestinatarios").addEventListener("click", asyn
       body: JSON.stringify({
         epiNome: document.getElementById("epiNomePrincipal").value.trim(),
         epiEmail: document.getElementById("epiEmailPrincipal").value.trim(),
-        epiCc: document.getElementById("epiEmailCc").value.trim(),
+        epiCc: coletarCc("epi-cc"),
         rpcNome: document.getElementById("rpcNomePrincipal").value.trim(),
         rpcEmail: document.getElementById("rpcEmailPrincipal").value.trim(),
-        rpcCc: document.getElementById("rpcEmailCc").value.trim(),
+        rpcCc: coletarCc("rpc-cc"),
       }),
     });
     mostrarMensagem("msgEmailBase", "✅ Destinatários salvos.", "sucesso");
@@ -652,4 +652,34 @@ window.addEventListener("DOMContentLoaded", () => {
       }
     });
   }, 300);
+});
+
+
+function coletarCc(classe) {
+  return [...document.querySelectorAll("." + classe)]
+    .map((i) => i.value.trim()).filter(Boolean).join(", ");
+}
+function preencherCc(listaId, classe, valor) {
+  const lista = document.getElementById(listaId);
+  if (!lista) return;
+  const emails = String(valor || "").split(",").map((e) => e.trim()).filter(Boolean);
+  lista.innerHTML = "";
+  (emails.length ? emails : [""]).forEach((email, idx) => {
+    const linha = document.createElement("div");
+    linha.className = "cc-linha";
+    linha.innerHTML = `<input type="email" class="${classe}" placeholder="copia@empresa.com">` +
+      (idx === 0 ? `<button type="button" class="btn-icone btn-add-cc" data-lista="${listaId}" data-classe="${classe}" title="Adicionar outro Cc">➕</button>` : "");
+    linha.querySelector("input").value = email;
+    lista.appendChild(linha);
+  });
+}
+document.addEventListener("click", (event) => {
+  const btn = event.target.closest(".btn-add-cc");
+  if (!btn) return;
+  const lista = document.getElementById(btn.dataset.lista);
+  const linha = document.createElement("div");
+  linha.className = "cc-linha";
+  linha.innerHTML = `<input type="email" class="${btn.dataset.classe}" placeholder="copia@empresa.com">`;
+  lista.appendChild(linha);
+  linha.querySelector("input").focus();
 });

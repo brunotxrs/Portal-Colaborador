@@ -172,14 +172,14 @@
             <input type="text" id="epiNomePrincipal" placeholder="Ex: Luiz"></div>
           <div class="form-group"><label for="epiEmailPrincipal">EPI: e-mail principal</label>
             <input type="email" id="epiEmailPrincipal" placeholder="epi@empresa.com"></div>
-          <div class="form-group"><label for="epiEmailCc">EPI: Cc (opcional)</label>
-            <input type="email" id="epiEmailCc" placeholder="copia@empresa.com"></div>
+          <div class="form-group"><label>EPI: Cc (opcional)</label>
+            <div class="cc-lista" id="epiCcLista"><div class="cc-linha"><input type="email" class="epi-cc" placeholder="copia@empresa.com"><button type="button" class="btn-icone btn-add-cc" data-lista="epiCcLista" data-classe="epi-cc" title="Adicionar outro Cc">➕</button></div></div></div>
           <div class="form-group"><label for="rpcNomePrincipal">RPC: nome do destinatário</label>
             <input type="text" id="rpcNomePrincipal" placeholder="Ex: Luiz"></div>
           <div class="form-group"><label for="rpcEmailPrincipal">RPC: e-mail principal</label>
             <input type="email" id="rpcEmailPrincipal" placeholder="financeiro@empresa.com"></div>
-          <div class="form-group"><label for="rpcEmailCc">RPC: Cc (opcional)</label>
-            <input type="email" id="rpcEmailCc" placeholder="copia@empresa.com"></div>
+          <div class="form-group"><label>RPC: Cc (opcional)</label>
+            <div class="cc-lista" id="rpcCcLista"><div class="cc-linha"><input type="email" class="rpc-cc" placeholder="copia@empresa.com"><button type="button" class="btn-icone btn-add-cc" data-lista="rpcCcLista" data-classe="rpc-cc" title="Adicionar outro Cc">➕</button></div></div></div>
           <button class="btn" id="btnSalvarDestinatarios" type="button">Salvar destinatários</button>
           <button class="btn btn-secundario" id="btnAtivarEmailGoogle" type="button">🔐 Ativar e-mail do líder com Google</button>
           <div id="msgEmailBase" class="mensagem"></div>
