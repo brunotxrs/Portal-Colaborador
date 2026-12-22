@@ -1,6 +1,11 @@
 import { CONFIG } from "./config.js";
 
 let token = sessionStorage.getItem("portal_master_token") || "";
+const codigosAtivacaoLideres = JSON.parse(sessionStorage.getItem("portal_codigos_ativacao") || "{}");
+function guardarCodigoAtivacao(liderId, codigo) {
+  codigosAtivacaoLideres[liderId] = codigo;
+  sessionStorage.setItem("portal_codigos_ativacao", JSON.stringify(codigosAtivacaoLideres));
+}
 
 async function chamar(caminho, opcoes = {}) {
   const res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
@@ -16,13 +21,21 @@ async function chamar(caminho, opcoes = {}) {
   return dados;
 }
 
-function mensagem(id, texto) {
+const timersMensagem = {};
+function mensagem(id, texto, timeout = 5000) {
   const el = document.getElementById(id);
   el.textContent = texto;
   el.style.display = "block";
   el.style.marginTop = "0.75rem";
   el.style.color = texto.startsWith("✅") ? "#137333" : "#b3261e";
   el.style.fontWeight = "600";
+  clearTimeout(timersMensagem[id]);
+  if (timeout > 0) {
+    timersMensagem[id] = setTimeout(() => {
+      el.textContent = "";
+      el.style.display = "none";
+    }, timeout);
+  }
 }
 
 function mensagemErro(err) {
@@ -30,7 +43,7 @@ function mensagemErro(err) {
     return "Código ou senha incorretos. Confira e tente novamente.";
   }
   if (err.message === "DADOS_INVALIDOS") {
-    return "Confira os dados: nome com pelo menos 2 letras, e-mail válido e nova senha com pelo menos 12 caracteres.";
+    return "Confira os campos preenchidos e tente novamente.";
   }
   if (err.message === "FOTO_INVALIDA") {
     return "Foto inválida. Use uma imagem PNG, JPG ou WebP.";
@@ -53,7 +66,26 @@ async function carregarBases() {
     option.textContent = `${base.codigo} — ${base.nome}`;
     select.appendChild(option);
     const item = document.createElement("li");
-    item.textContent = `${base.codigo} — ${base.nome}`;
+    item.innerHTML = `<strong>${base.codigo} — ${base.nome}</strong>`;
+    for (const lider of base.lideres || []) {
+      const linha = document.createElement("div");
+      const codigoAtivacao = codigosAtivacaoLideres[lider.id];
+      linha.innerHTML = `👷 ${lider.nome} (${lider.codigo})` +
+        (codigoAtivacao ? ` — ativação: <strong>${codigoAtivacao}</strong>`
+          : lider.ativacaoPendente ? " — ativação pendente" : " — ativado");
+      const btnAtualizar = document.createElement("button");
+      btnAtualizar.type = "button";
+      btnAtualizar.textContent = "🔄";
+      btnAtualizar.title = "Atualizar líder / gerar novo código de ativação";
+      btnAtualizar.addEventListener("click", () => atualizarLider(lider));
+      const btnExcluir = document.createElement("button");
+      btnExcluir.type = "button";
+      btnExcluir.textContent = "🗑️";
+      btnExcluir.title = "Excluir líder";
+      btnExcluir.addEventListener("click", () => excluirLider(lider));
+      linha.append(" ", btnAtualizar, " ", btnExcluir);
+      item.appendChild(linha);
+    }
     lista.appendChild(item);
   }
 }
@@ -81,6 +113,11 @@ async function entrar() {
 
 document.getElementById("btnEntrarMaster").addEventListener("click", entrar);
 document.getElementById("btnCriarBase").addEventListener("click", async () => {
+  const codigoBase = document.getElementById("baseCodigo").value.trim();
+  const nomeBase = document.getElementById("baseNome").value.trim();
+  if (codigoBase.length < 2 || nomeBase.length < 2) {
+    return mensagem("resultadoMaster", "❌ Informe a sigla e o nome da base.");
+  }
   try {
     const dados = await chamar("/mestre/bases", {
       method: "POST",
@@ -89,15 +126,26 @@ document.getElementById("btnCriarBase").addEventListener("click", async () => {
         nome: document.getElementById("baseNome").value.trim(),
       }),
     });
-    mensagem("resultadoMaster", `✅ Base criada: ${dados.base.codigo} — ${dados.base.nome}`);
+    document.getElementById("baseCodigo").value = "";
+    document.getElementById("baseNome").value = "";
+    fecharModais();
     await carregarBases();
   } catch (err) {
     mensagem("resultadoMaster", "❌ " + mensagemErro(err));
   }
 });
 document.getElementById("btnCriarLider").addEventListener("click", async () => {
+  const baseId = document.getElementById("liderBase").value;
+  const codigoLider = document.getElementById("liderCodigo").value.trim();
+  const nomeLider = document.getElementById("liderNome").value.trim();
+  const emailLider = document.getElementById("liderEmail").value.trim();
+  if (!baseId) return mensagem("resultadoMaster", "❌ Crie ou selecione uma base primeiro.");
+  if (!codigoLider) return mensagem("resultadoMaster", "❌ Informe o código do líder.");
+  if (nomeLider.length < 2) return mensagem("resultadoMaster", "❌ Informe o nome completo do líder.");
+  if (emailLider && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLider)) {
+    return mensagem("resultadoMaster", "❌ Informe um e-mail válido para o líder.");
+  }
   try {
-    const baseId = document.getElementById("liderBase").value;
     const dados = await chamar(`/mestre/bases/${baseId}/lider`, {
       method: "POST",
       body: JSON.stringify({
@@ -106,8 +154,12 @@ document.getElementById("btnCriarLider").addEventListener("click", async () => {
         email: document.getElementById("liderEmail").value.trim() || undefined,
       }),
     });
-    mensagem("resultadoMaster",
-      `✅ Líder criado. Código de ativação (uso único): ${dados.codigoAtivacao}`);
+    guardarCodigoAtivacao(dados.lider.id, dados.codigoAtivacao);
+    document.getElementById("liderCodigo").value = "";
+    document.getElementById("liderNome").value = "";
+    document.getElementById("liderEmail").value = "";
+    fecharModais();
+    await carregarBases();
   } catch (err) {
     mensagem("resultadoMaster", "❌ " + mensagemErro(err));
   }
@@ -190,3 +242,86 @@ document.getElementById("btnTrocarSenhaMaster").addEventListener("click", async 
     mensagem("mensagemPerfil", "❌ " + texto);
   }
 });
+
+
+function abrirModal(id) {
+  document.getElementById(id).classList.remove("hidden");
+}
+function fecharModais() {
+  document.querySelectorAll(".modal-overlay").forEach((modal) => modal.classList.add("hidden"));
+}
+document.getElementById("btnAbrirPerfil").addEventListener("click", () => abrirModal("modalPerfil"));
+document.getElementById("btnAbrirCriarBase").addEventListener("click", () => abrirModal("modalCriarBase"));
+document.getElementById("btnAbrirCriarLider").addEventListener("click", () => abrirModal("modalCriarLider"));
+document.querySelectorAll(".btnFecharModal").forEach((btn) =>
+  btn.addEventListener("click", fecharModais));
+document.querySelectorAll(".modal-overlay").forEach((modal) =>
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) fecharModais();
+  }));
+
+function ativarOlhoSenha(campo) {
+  if (!campo || campo.dataset.olhoSenha) return;
+  campo.dataset.olhoSenha = "true";
+  const wrapper = document.createElement("div");
+  wrapper.style.position = "relative";
+  campo.parentNode.insertBefore(wrapper, campo);
+  wrapper.appendChild(campo);
+  campo.style.paddingRight = "2.75rem";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = "🙈";
+  btn.title = "Mostrar senha";
+  btn.setAttribute("aria-label", "Mostrar senha");
+  btn.style.cssText = "position:absolute;right:0.35rem;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;font-size:1.1rem;padding:0.25rem";
+  btn.addEventListener("click", () => {
+    const mostrando = campo.type === "text";
+    campo.type = mostrando ? "password" : "text";
+    btn.textContent = mostrando ? "🙈" : "👁️";
+    btn.title = mostrando ? "Mostrar senha" : "Ocultar senha";
+    btn.setAttribute("aria-label", btn.title);
+    campo.focus();
+  });
+  wrapper.appendChild(btn);
+}
+document.querySelectorAll('input[type="password"]').forEach(ativarOlhoSenha);
+
+
+document.getElementById("btnVoltarLogin").addEventListener("click", () => {
+  window.location.href = "../../index.html";
+});
+
+
+async function atualizarLider(lider) {
+  const nome = prompt("Nome do líder:", lider.nome);
+  if (nome === null) return;
+  const codigo = prompt("Código do líder:", lider.codigo);
+  if (codigo === null) return;
+  const email = prompt("E-mail do líder:", lider.email || "");
+  if (email === null) return;
+  try {
+    await chamar(`/mestre/lideres/${lider.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ codigo: codigo.trim(), nome: nome.trim(), email: email.trim() || undefined }),
+    });
+    if (confirm("Gerar um novo código de ativação para este líder?")) {
+      const dados = await chamar(`/mestre/lideres/${lider.id}/regenerar-ativacao`, { method: "POST", body: "{}" });
+      guardarCodigoAtivacao(lider.id, dados.codigoAtivacao);
+    }
+    await carregarBases();
+  } catch (err) {
+    alert("❌ " + mensagemErro(err));
+  }
+}
+
+async function excluirLider(lider) {
+  if (!confirm(`Excluir o líder ${lider.nome} (${lider.codigo})?`)) return;
+  try {
+    await chamar(`/mestre/lideres/${lider.id}`, { method: "DELETE" });
+    delete codigosAtivacaoLideres[lider.id];
+    sessionStorage.setItem("portal_codigos_ativacao", JSON.stringify(codigosAtivacaoLideres));
+    await carregarBases();
+  } catch (err) {
+    alert("❌ " + mensagemErro(err));
+  }
+}
