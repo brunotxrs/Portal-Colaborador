@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon/favicon-epi-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon/favicon-epi-16x16.png">
+  <link rel="shortcut icon" href="../assets/favicon/favicon-epi.ico" type="image/x-icon">
+  <title>Estoque de EPI</title>
+  <link rel="stylesheet" href="../css/estoque-publico.css">
+</head>
+<body>
+  <div class="wrapper">
+    <div class="container">
+      <div class="topo-modulo">
+        <h1>🦺 Estoque de EPI</h1>
+        <p class="subtitle">Consulta pública de estoque — somente leitura, sempre atualizado</p>
+      </div>
+      <div id="mensagem" class="mensagem"></div>
+      <p id="atualizadoEm" class="ajuda"></p>
+      <div class="tabela-wrap">
+        <table class="tabela-estoque">
+          <thead><tr><th>Código</th><th>EPI</th><th>CA</th><th>Estoque atual</th><th>Status</th></tr></thead>
+          <tbody id="corpoEstoque"><tr><td colspan="5">Carregando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <portal-footer titulo="Estoque de EPI"></portal-footer>
+  <script type="module" src="../js/estoque-publico.js"></script>
+</body>
+</html>

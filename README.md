@@ -88,6 +88,11 @@ O front-end é estático (HTML/CSS/JavaScript) e consome a **Portal Colaborador 
 - **Sobra de HE sem destino não salva:** o bonequinho operador avisa quantas horas faltam distribuir/remanejar.
 - Espelho (cartão ponto) e folha freelance para impressão.
 
+### ✉️ Mensagem ao líder e estoque público
+- O bonequinho operador sugere **enviar mensagem ao líder**; o colaborador escreve assunto e corpo em modal e o líder recebe notificação (operário de mão levantada, "Mensagem de <nome>") no menu e avalia os pedidos na Administração, marcando como atendida/arquivada.
+- **Relatório semanal de EPI:** toda sexta às 08:00, e-mail ao destinatário de EPI com as movimentações de sexta anterior a quinta (ou mensagem padrão sem movimento), com link **"acesse aqui para ver o estoque de EPI"**.
+- **Página pública de estoque:** única tela além do login sem logar, somente leitura e sempre atualizada, acessível só pelo link assinado da base que o líder pode regenerar na Administração.
+
 ### 🚢 Daily Update (somente líder)
 Report diário de navios de Marine Survey, visível apenas para o líder (a API também bloqueia colaborador).
 - **Molde por base:** o líder cadastra apenas **nome do navio + OS interna**; os demais campos podem ser preenchidos automaticamente.

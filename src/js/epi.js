@@ -36,7 +36,7 @@ window.addEventListener("DOMContentLoaded", () => {
   renderizarPerfil(colaboradorAtual);
   if (colaboradorAtual.perfil !== "LIDER") {
     setTimeout(() => mostrarAvisoOperador(
-      "Precisa excluir algum dado? Fale com seu líder. 👷"), 800);
+      "Precisa excluir algum dado? Fale com seu líder. 👷", { modulo: "EPI" }), 800);
   }
   carregarEpis();
 

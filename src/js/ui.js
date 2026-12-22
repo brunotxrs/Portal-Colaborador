@@ -1,3 +1,5 @@
+import { CONFIG } from "./config.js";
+
 export function escapeHTML(valor) {
   return String(valor ?? "").replace(/[&<>"']/g, (caractere) => ({
     "&": "&amp;",
@@ -97,7 +99,7 @@ export function renderizarPerfil(colab) {
     inicialEl.textContent = String(colab.nome || "?").charAt(0).toUpperCase();
   }
 }
-export function mostrarAvisoOperador(mensagem) {
+export function mostrarAvisoOperador(mensagem, opcoes = {}) {
   if (document.getElementById("avisoOperador")) return;
   const style = document.createElement("style");
   style.textContent = `
@@ -132,11 +134,20 @@ export function mostrarAvisoOperador(mensagem) {
   document.head.appendChild(style);
   const aviso = document.createElement("div");
   aviso.id = "avisoOperador";
+  const sessao = (() => { try { return JSON.parse(localStorage.getItem("portal_colaborador")); } catch { return null; } })();
+  const ehColaborador = sessao && String(sessao.perfil || "").toUpperCase() === "COLABORADOR";
   aviso.innerHTML = `<div class="balao">${mensagem}
-      <button type="button" title="Fechar aviso">✖</button></div>
+      <button type="button" title="Fechar aviso">✖</button>
+      ${ehColaborador && !opcoes.semBotao
+        ? '<br><button type="button" data-msg-lider style="background:#1677ff;color:#fff;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:13px">✉️ Enviar mensagem ao líder</button>'
+        : ""}</div>
     <div class="bonequinho">👷</div>`;
   document.body.appendChild(aviso);
   aviso.querySelector("button").addEventListener("click", () => aviso.remove());
+  aviso.querySelector("[data-msg-lider]")?.addEventListener("click", () => {
+    aviso.remove();
+    abrirModalMensagemLider(opcoes.modulo || document.title || "");
+  });
   setTimeout(() => aviso.remove(), 20000);
 }
 
@@ -181,4 +192,87 @@ class PortalFooter extends HTMLElement {
 
 if (!customElements.get("portal-footer")) {
   customElements.define("portal-footer", PortalFooter);
+}
+
+/* ============================================
+   MENSAGEM DO COLABORADOR AO LIDER
+   Bonequinho sugere enviar; modal com assunto e corpo.
+   ============================================ */
+
+function sessaoAtual() {
+  try { return JSON.parse(localStorage.getItem("portal_colaborador")); } catch { return null; }
+}
+async function apiMensagens(caminho, opcoes = {}) {
+  const sessao = sessaoAtual();
+  const res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
+    ...opcoes,
+    headers: { "Content-Type": "application/json",
+      Authorization: `Bearer ${sessao?.token || ""}`, ...(opcoes.headers || {}) },
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.mensagem || json.erro || `Erro ${res.status}`);
+  return json;
+}
+export function abrirModalMensagemLider(modulo = "") {
+  document.getElementById("modalMensagemLider")?.remove();
+  const modal = document.createElement("div");
+  modal.id = "modalMensagemLider";
+  modal.className = "modal-overlay";
+  modal.style.zIndex = "10001";
+  modal.innerHTML = `<div class="modal-box">
+    <h2>✉️ Mensagem para o líder</h2>
+    <p class="modal-sub">Descreva o que você precisa. O líder recebe no Portal e avalia o pedido.</p>
+    <div class="form-group"><label for="msgLiderAssunto">Assunto *</label>
+      <input id="msgLiderAssunto" placeholder="Ex.: Excluir uma retirada de EPI"></div>
+    <div class="form-group"><label for="msgLiderCorpo">Mensagem *</label>
+      <textarea id="msgLiderCorpo" rows="5" placeholder="Explique o que precisa, com data e detalhes..."></textarea></div>
+    <div id="msgLiderErro" class="mensagem"></div>
+    <div class="modal-acoes">
+      <button class="btn btn-secundario" type="button" data-fechar>Cancelar</button>
+      <button class="btn" type="button" data-enviar>Enviar ao líder</button>
+    </div></div>`;
+  document.body.appendChild(modal);
+  modal.querySelector("[data-fechar]").addEventListener("click", () => modal.remove());
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
+  modal.querySelector("[data-enviar]").addEventListener("click", async () => {
+    const assunto = modal.querySelector("#msgLiderAssunto").value.trim();
+    const corpo = modal.querySelector("#msgLiderCorpo").value.trim();
+    const erro = modal.querySelector("#msgLiderErro");
+    if (assunto.length < 3 || corpo.length < 3) {
+      erro.textContent = "Preencha assunto e mensagem para enviar.";
+      erro.className = "mensagem erro";
+      return;
+    }
+    try {
+      await apiMensagens("/mensagens", { method: "POST",
+        body: JSON.stringify({ assunto, corpo, modulo }) });
+      modal.remove();
+      mostrarAvisoOperador("✅ Mensagem enviada ao líder! Ele vai avaliar seu pedido. 👷", { semBotao: true });
+    } catch (err) {
+      erro.textContent = "❌ " + err.message;
+      erro.className = "mensagem erro";
+    }
+  });
+  modal.querySelector("#msgLiderAssunto").focus();
+}
+
+/* Notificacao do lider: operario de mao levantada com balao. */
+export async function mostrarNotificacaoMensagens(destino = "admin.html") {
+  const sessao = sessaoAtual();
+  if (!sessao || String(sessao.perfil || "").toUpperCase() !== "LIDER") return;
+  let dados;
+  try { dados = await apiMensagens("/mensagens/nao-lidas"); } catch { return; }
+  if (!dados.total) return;
+  document.getElementById("avisoMensagensLider")?.remove();
+  const aviso = document.createElement("button");
+  aviso.id = "avisoMensagensLider";
+  aviso.type = "button";
+  aviso.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;align-items:flex-end;gap:8px;background:transparent;border:none;cursor:pointer;font-family:Arial,sans-serif";
+  const nome = dados.ultimoRemetente || "colaborador";
+  aviso.innerHTML = `<span style="background:#fff;color:#222;border:2px solid #f5a623;border-radius:14px;padding:10px 12px;max-width:240px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:14px;text-align:left">
+      ✋ Mensagem de ${escapeHTML(nome)}${dados.total > 1 ? ` e mais ${dados.total - 1}` : ""}<br>
+      <small>Toque para ver o pedido</small></span>
+    <span style="font-size:52px;line-height:1">👷</span>`;
+  aviso.addEventListener("click", () => { window.location.href = destino; });
+  document.body.appendChild(aviso);
 }

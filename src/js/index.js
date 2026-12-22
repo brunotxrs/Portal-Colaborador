@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { login, criarSenha, salvarSessao, obterSessao, limparSessao } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens } from "./ui.js";
 
 function mostrarAviso(texto, titulo = "Aviso") {
   document.getElementById("avisoTitulo").textContent = titulo;
@@ -98,6 +98,7 @@ function configurarBotaoAdmin(colab) {
   const isLider = String((colab && colab.perfil) || "").toUpperCase() === "LIDER";
   if (cardDaily) cardDaily.classList.toggle("hidden", !isLider);
   document.querySelector(".menu-cards")?.classList.toggle("menu-cards-lider", isLider);
+  if (isLider) mostrarNotificacaoMensagens("src/html/admin.html");
   if (!btn) return;
   if (!isLider) {
     btn.classList.add("hidden");

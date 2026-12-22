@@ -185,6 +185,34 @@
           <div id="msgEmailBase" class="mensagem"></div>
         </div>
       </section>
+      <section class="admin-card" data-card="mensagens">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">✉️</span>
+          <span class="admin-card-title"><strong>Mensagens dos colaboradores</strong>
+          <small>Pedidos enviados pelo bonequinho operador</small></span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
+          <div id="listaMensagens"><p>Carregando...</p></div>
+          <div id="msgMensagens" class="mensagem"></div>
+        </div>
+      </section>
+      <section class="admin-card" data-card="estoque-publico">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">🦺</span>
+          <span class="admin-card-title"><strong>Relatório semanal e estoque público</strong>
+          <small>E-mail de sexta à TST e link de estoque sem login</small></span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
+          <p>Toda sexta às 08:00 o relatório semanal de EPI é enviado ao destinatário de EPI configurado acima, com o link do estoque.</p>
+          <button class="btn" id="btnEnviarSemanal" type="button">📧 Enviar relatório semanal agora</button>
+          <button class="btn btn-secundario" id="btnRegenerarEstoque" type="button">🔗 Gerar novo link de estoque público</button>
+          <div class="form-group"><label for="linkEstoquePublico">Link vigente (gerado agora)</label>
+            <input type="text" id="linkEstoquePublico" readonly placeholder="Clique em gerar para ver o link"></div>
+          <div id="msgEstoquePublico" class="mensagem"></div>
+        </div>
+      </section>
     </div>
   </div>
 

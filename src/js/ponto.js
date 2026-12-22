@@ -96,7 +96,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   renderizarPerfil(colaboradorAtual);
   if (colaboradorAtual.perfil !== "LIDER") {
     setTimeout(() => mostrarAvisoOperador(
-      "Precisa excluir algum dado? Fale com seu líder. 👷"), 800);
+      "Precisa excluir algum dado? Fale com seu líder. 👷", { modulo: "Ponto" }), 800);
   }
 
   const hoje = new Date();

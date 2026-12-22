@@ -585,3 +585,71 @@ async function abrirRpcColaborador(usuario) {
     conteudo.innerHTML = `<p>❌ ${escapeHTML(err.message)}</p>`;
   }
 }
+
+/* ============================================
+   MENSAGENS DOS COLABORADORES + ESTOQUE PUBLICO
+   ============================================ */
+async function carregarMensagens() {
+  const lista = document.getElementById("listaMensagens");
+  if (!lista) return;
+  try {
+    const { mensagens } = await chamarApi("/mensagens");
+    if (!mensagens.length) {
+      lista.innerHTML = "<p>Nenhuma mensagem de colaborador.</p>";
+      return;
+    }
+    lista.innerHTML = mensagens.map((m) => `
+      <div class="mensagem-item" data-id="${escapeHTML(m.id)}" style="border-bottom:1px solid #edf0f4;padding:10px 0">
+        <strong>${m.status === "NOVA" ? "✋ " : ""}${escapeHTML(m.assunto)}</strong>
+        <div><small>De ${escapeHTML(m.remetente_nome)} (${escapeHTML(m.remetente_codigo)})
+          ${m.modulo ? "· " + escapeHTML(m.modulo) : ""}
+          · ${new Date(m.criado_em).toLocaleString("pt-BR")} · ${escapeHTML(m.status)}</small></div>
+        <p>${escapeHTML(m.corpo)}</p>
+        <button class="btn btn-secundario" type="button" data-status="ATENDIDA">✅ Marcar atendida</button>
+        <button class="btn btn-secundario" type="button" data-status="ARQUIVADA">🗄️ Arquivar</button>
+      </div>`).join("");
+    lista.querySelectorAll("[data-status]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.closest(".mensagem-item").dataset.id;
+        try {
+          await chamarApi(`/mensagens/${id}`, { method: "PATCH",
+            body: JSON.stringify({ status: btn.dataset.status }) });
+          mostrarMensagem("msgMensagens", "✅ Mensagem atualizada.", "sucesso");
+          await carregarMensagens();
+        } catch (err) {
+          mostrarMensagem("msgMensagens", "❌ " + err.message, "erro");
+        }
+      });
+    });
+  } catch (err) {
+    lista.innerHTML = `<p>Erro ao carregar mensagens: ${escapeHTML(err.message)}</p>`;
+  }
+}
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(() => {
+    carregarMensagens();
+    document.getElementById("btnEnviarSemanal")?.addEventListener("click", async () => {
+      try {
+        const r = await chamarApi("/epi/relatorio-semanal/enviar", { method: "POST" });
+        mostrarMensagem("msgEstoquePublico",
+          r.status === "enviado"
+            ? `✅ Relatório semanal enviado (${r.movimentacoes} movimentação(ões)).`
+            : "⚠️ " + (r.status === "email-nao-habilitado"
+              ? "E-mail da base não habilitado. Ative o e-mail do líder primeiro." : r.status),
+          r.status === "enviado" ? "sucesso" : "erro");
+      } catch (err) {
+        mostrarMensagem("msgEstoquePublico", "❌ " + err.message, "erro");
+      }
+    });
+    document.getElementById("btnRegenerarEstoque")?.addEventListener("click", async () => {
+      try {
+        const { link } = await chamarApi("/epi/estoque-publico/regenerar", { method: "POST" });
+        document.getElementById("linkEstoquePublico").value = link;
+        mostrarMensagem("msgEstoquePublico",
+          "✅ Novo link gerado. O link anterior parou de funcionar.", "sucesso");
+      } catch (err) {
+        mostrarMensagem("msgEstoquePublico", "❌ " + err.message, "erro");
+      }
+    });
+  }, 300);
+});
