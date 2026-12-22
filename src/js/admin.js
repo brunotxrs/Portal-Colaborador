@@ -68,6 +68,7 @@ window.addEventListener("DOMContentLoaded", async () => {
 
   await carregarEpisParaSelect();
   await carregarColaboradores();
+  await carregarEmailBase();
 });
 
 // ============================================
@@ -402,5 +403,47 @@ document.getElementById("btnDeletarEpi").addEventListener("click", async () => {
     await carregarEpisParaSelect();
   } catch (err) {
     mostrarMensagem("msgDeletarEpi", "❌ " + err.message, "erro");
+  }
+});
+
+
+async function carregarEmailBase() {
+  try {
+    const dados = await chamarApi("/email/status");
+    document.getElementById("statusEmailBase").textContent =
+      dados.status === "HABILITADO"
+        ? `✅ E-mail habilitado: ${dados.emailLider}`
+        : "⚠️ E-mail ainda não habilitado pelo líder.";
+    const d = dados.destinatarios || {};
+    document.getElementById("epiEmailPrincipal").value = d.epiEmail || "";
+    document.getElementById("epiEmailCc").value = d.epiCc || "";
+    document.getElementById("rpcEmailPrincipal").value = d.rpcEmail || "";
+    document.getElementById("rpcEmailCc").value = d.rpcCc || "";
+  } catch (err) {
+    document.getElementById("statusEmailBase").textContent = "Erro ao carregar e-mail: " + err.message;
+  }
+}
+document.getElementById("btnSalvarDestinatarios").addEventListener("click", async () => {
+  try {
+    await chamarApi("/email/destinatarios", {
+      method: "PUT",
+      body: JSON.stringify({
+        epiEmail: document.getElementById("epiEmailPrincipal").value.trim(),
+        epiCc: document.getElementById("epiEmailCc").value.trim(),
+        rpcEmail: document.getElementById("rpcEmailPrincipal").value.trim(),
+        rpcCc: document.getElementById("rpcEmailCc").value.trim(),
+      }),
+    });
+    mostrarMensagem("msgEmailBase", "✅ Destinatários salvos.", "sucesso");
+  } catch (err) {
+    mostrarMensagem("msgEmailBase", "❌ Confira os e-mails informados.", "erro");
+  }
+});
+document.getElementById("btnAtivarEmailGoogle").addEventListener("click", async () => {
+  try {
+    const dados = await chamarApi("/email/google/auth-url");
+    window.location.href = dados.authUrl;
+  } catch (err) {
+    mostrarMensagem("msgEmailBase", "❌ " + err.message, "erro");
   }
 });
