@@ -36,7 +36,7 @@ export async function login(codigo, senha, base) {
   try {
     const dados = await chamar("/auth/login", { baseCodigo: base, codigo, senha });
     return { sucesso: true, colaborador: {
-      ...dados.usuario, base: dados.usuario.baseCodigo, token: dados.token } };
+      ...dados.usuario, base: dados.usuario.baseCodigo, foto: dados.usuario.fotoUrl, token: dados.token } };
   } catch (err) {
     return { sucesso: false, erro: err.message === "CREDENCIAIS_INVALIDAS"
       ? "Código ou senha incorretos." : err.message };

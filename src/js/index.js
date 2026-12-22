@@ -261,3 +261,69 @@ function ativarOlhoSenha(campo) {
   wrapper.appendChild(btn);
 }
 document.querySelectorAll('input[type="password"]').forEach(ativarOlhoSenha);
+
+
+let fotoPerfilDataUrl = "";
+function abrirModalFotoPerfil() {
+  const colab = obterSessao();
+  if (!colab) return;
+  fotoPerfilDataUrl = colab.foto || colab.fotoUrl || "";
+  const preview = document.getElementById("fotoPerfilPreview");
+  preview.style.display = fotoPerfilDataUrl ? "block" : "none";
+  if (fotoPerfilDataUrl) preview.src = fotoPerfilDataUrl;
+  document.getElementById("modalFotoPerfil").classList.remove("hidden");
+}
+document.getElementById("avatarInicial").addEventListener("click", abrirModalFotoPerfil);
+document.getElementById("avatarFoto").addEventListener("click", abrirModalFotoPerfil);
+document.getElementById("avatarInicial").style.cursor = "pointer";
+document.getElementById("avatarFoto").style.cursor = "pointer";
+document.getElementById("avatarInicial").title = "Alterar foto de perfil";
+document.getElementById("avatarFoto").title = "Alterar foto de perfil";
+document.getElementById("btnCancelarFotoPerfil").addEventListener("click", () => {
+  document.getElementById("modalFotoPerfil").classList.add("hidden");
+});
+document.getElementById("fotoPerfilArquivo").addEventListener("change", (event) => {
+  const arquivo = event.target.files[0];
+  if (!arquivo) return;
+  const imagem = new Image();
+  imagem.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256; canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    const escala = Math.max(256 / imagem.width, 256 / imagem.height);
+    ctx.drawImage(imagem, (256 - imagem.width * escala) / 2,
+      (256 - imagem.height * escala) / 2, imagem.width * escala, imagem.height * escala);
+    fotoPerfilDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    const preview = document.getElementById("fotoPerfilPreview");
+    preview.src = fotoPerfilDataUrl;
+    preview.style.display = "block";
+    URL.revokeObjectURL(imagem.src);
+  };
+  imagem.src = URL.createObjectURL(arquivo);
+});
+document.getElementById("btnSalvarFotoPerfil").addEventListener("click", async () => {
+  const colab = obterSessao();
+  if (!colab || !fotoPerfilDataUrl) {
+    return mostrarMensagem("mensagemFotoPerfil", "Escolha uma foto primeiro.", "erro");
+  }
+  try {
+    const res = await fetch(`${CONFIG.API_BASE}/auth/perfil`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${colab.token}`,
+      },
+      body: JSON.stringify({
+        nome: colab.nome, email: colab.email || "", fotoUrl: fotoPerfilDataUrl,
+      }),
+    });
+    const dados = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(dados.erro || `Erro ${res.status}`);
+    const atualizado = { ...colab, ...dados.usuario, foto: dados.usuario.fotoUrl };
+    salvarSessao(atualizado);
+    renderizarPerfil(atualizado);
+    document.getElementById("modalFotoPerfil").classList.add("hidden");
+  } catch (err) {
+    mostrarMensagem("mensagemFotoPerfil", "❌ " + err.message, "erro");
+  }
+});

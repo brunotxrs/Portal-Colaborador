@@ -1,15 +1,16 @@
 import { CONFIG } from "./config.js";
 import { exigirLogin } from "./auth.js";
-import { mostrarMensagem, limparMensagem } from "./ui.js";
+import { mostrarMensagem, limparMensagem, escapeHTML } from "./ui.js";
 
 let lider = null;
+let fotoColaboradorDataUrl = "";
 
 window.addEventListener("DOMContentLoaded", async () => {
   lider = exigirLogin("../../index.html");
   if (!lider) return;
 
   if (String(lider.perfil || "").toUpperCase() !== "LIDER") {
-    alert("Acesso restrito a líderes.");
+    mostrarMensagem("msgColab", "Acesso restrito a líderes.", "erro");
     window.location.href = "../../index.html";
     return;
   }
@@ -45,6 +46,26 @@ window.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("btnAddEpi").addEventListener("click", cadastrarEpi);
   document.getElementById("btnEntradaEstoque").addEventListener("click", registrarEntrada);
 
+  document.getElementById("colabFoto").addEventListener("change", (event) => {
+    const arquivo = event.target.files[0];
+    if (!arquivo) return;
+    const imagem = new Image();
+    imagem.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      const escala = Math.max(256 / imagem.width, 256 / imagem.height);
+      ctx.drawImage(imagem, (256 - imagem.width * escala) / 2,
+        (256 - imagem.height * escala) / 2, imagem.width * escala, imagem.height * escala);
+      fotoColaboradorDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      const preview = document.getElementById("colabFotoPreview");
+      preview.src = fotoColaboradorDataUrl;
+      preview.style.display = "block";
+      URL.revokeObjectURL(imagem.src);
+    };
+    imagem.src = URL.createObjectURL(arquivo);
+  });
+
   await carregarEpisParaSelect();
 });
 
@@ -53,45 +74,40 @@ window.addEventListener("DOMContentLoaded", async () => {
 // ============================================
 async function cadastrarColaborador() {
   limparMensagem("msgColab");
-
   const codigo = document.getElementById("colabCodigo").value.trim();
   const nome = document.getElementById("colabNome").value.trim();
-  const perfil = document.getElementById("colabPerfil").value.trim().toUpperCase();
-    const email = document.getElementById("colabEmail").value.trim();
-
-    if (!codigo || !nome || !perfil) {
-        return mostrarMensagem("msgColab", "Código, Nome e Perfil são obrigatórios.", "erro");
-    }
-
+  const funcao = document.getElementById("colabPerfil").value.trim();
+  if (!codigo || !nome || !funcao) {
+    return mostrarMensagem("msgColab", "Código, Nome e Perfil são obrigatórios.", "erro");
+  }
   const btn = document.getElementById("btnAddColab");
   btn.disabled = true;
   btn.textContent = "Cadastrando...";
-
   try {
-    const res = await fetch(CONFIG.API_AUTH, {
+    const res = await fetch(`${CONFIG.API_BASE}/usuarios`, {
       method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${lider.token}`,
+      },
       body: JSON.stringify({
-            acao: "adicionarColaborador",
-            base: lider.base,
-            codigoLider: lider.codigo,
-            codigo,
-            nome,
-            perfil,
-            email
-        })
-    }).then(r => r.json());
-
-    if (res.sucesso) {
-      mostrarMensagem("msgColab", "✅ " + (res.mensagem || "Colaborador cadastrado."), "sucesso");
-      document.getElementById("colabCodigo").value = "";
-      document.getElementById("colabNome").value = "";
-      document.getElementById("colabEmail").value = "";
-    } else {
-      mostrarMensagem("msgColab", "❌ " + (res.erro || "Erro desconhecido"), "erro");
-    }
+        codigo, nome, funcao,
+        perfil: funcao.toUpperCase() === "LIDER" ? "LIDER" : "COLABORADOR",
+        fotoUrl: fotoColaboradorDataUrl || undefined,
+      }),
+    });
+    const dados = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(dados.erro || `Erro ${res.status}`);
+    mostrarMensagem("msgColab",
+      `✅ Colaborador cadastrado. Código de ativação: ${dados.codigoAtivacao}`, "sucesso");
+    document.getElementById("colabCodigo").value = "";
+    document.getElementById("colabNome").value = "";
+    document.getElementById("colabPerfil").value = "";
+    document.getElementById("colabFoto").value = "";
+    document.getElementById("colabFotoPreview").style.display = "none";
+    fotoColaboradorDataUrl = "";
   } catch (err) {
-    mostrarMensagem("msgColab", "❌ Erro de conexão: " + err.message, "erro");
+    mostrarMensagem("msgColab", "❌ " + err.message, "erro");
   } finally {
     btn.disabled = false;
     btn.textContent = "Cadastrar Colaborador";
@@ -138,7 +154,27 @@ async function cadastrarEpi() {
       document.getElementById("epiNome").value = "";
       document.getElementById("epiCA").value = "";
       document.getElementById("epiQtdInicial").value = 0;
-      await carregarEpisParaSelect();
+      document.getElementById("colabFoto").addEventListener("change", (event) => {
+    const arquivo = event.target.files[0];
+    if (!arquivo) return;
+    const imagem = new Image();
+    imagem.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      const escala = Math.max(256 / imagem.width, 256 / imagem.height);
+      ctx.drawImage(imagem, (256 - imagem.width * escala) / 2,
+        (256 - imagem.height * escala) / 2, imagem.width * escala, imagem.height * escala);
+      fotoColaboradorDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      const preview = document.getElementById("colabFotoPreview");
+      preview.src = fotoColaboradorDataUrl;
+      preview.style.display = "block";
+      URL.revokeObjectURL(imagem.src);
+    };
+    imagem.src = URL.createObjectURL(arquivo);
+  });
+
+  await carregarEpisParaSelect();
     } else {
       mostrarMensagem("msgEpi", "❌ " + (res.erro || "Erro desconhecido"), "erro");
     }
@@ -182,7 +218,27 @@ async function registrarEntrada() {
     if (res.sucesso) {
       mostrarMensagem("msgEntrada", "✅ " + (res.mensagem || "Entrada registrada."), "sucesso");
       document.getElementById("entradaQtd").value = 1;
-      await carregarEpisParaSelect();
+      document.getElementById("colabFoto").addEventListener("change", (event) => {
+    const arquivo = event.target.files[0];
+    if (!arquivo) return;
+    const imagem = new Image();
+    imagem.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      const escala = Math.max(256 / imagem.width, 256 / imagem.height);
+      ctx.drawImage(imagem, (256 - imagem.width * escala) / 2,
+        (256 - imagem.height * escala) / 2, imagem.width * escala, imagem.height * escala);
+      fotoColaboradorDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      const preview = document.getElementById("colabFotoPreview");
+      preview.src = fotoColaboradorDataUrl;
+      preview.style.display = "block";
+      URL.revokeObjectURL(imagem.src);
+    };
+    imagem.src = URL.createObjectURL(arquivo);
+  });
+
+  await carregarEpisParaSelect();
     } else {
       mostrarMensagem("msgEntrada", "❌ " + (res.erro || "Erro desconhecido"), "erro");
     }
@@ -212,7 +268,7 @@ async function carregarEpisParaSelect() {
     }
 
     select.innerHTML = res.epis
-      .map(e => `<option value="${e.codigo}">${e.codigo} — ${e.nome} (Estoque: ${e.estoqueAtual})</option>`)
+      .map(e => `<option value="${escapeHTML(e.codigo)}">${escapeHTML(e.codigo)} — ${escapeHTML(e.nome)} (Estoque: ${escapeHTML(e.estoqueAtual)})</option>`)
       .join("");
   } catch (err) {
     console.error("Erro ao carregar EPIs:", err);
