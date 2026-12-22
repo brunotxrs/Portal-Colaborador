@@ -129,8 +129,8 @@ async function cadastrarEpi() {
   const ca = document.getElementById("epiCA").value.trim();
   const quantidade = parseInt(document.getElementById("epiQtdInicial").value, 10) || 0;
 
-  if (!codigo || !nome) {
-    return mostrarMensagem("msgEpi", "Código e Nome são obrigatórios.", "erro");
+  if (!nome) {
+    return mostrarMensagem("msgEpi", "Nome do EPI é obrigatório.", "erro");
   }
 
   const btn = document.getElementById("btnAddEpi");
@@ -140,11 +140,11 @@ async function cadastrarEpi() {
   try {
     const res = await chamarApi("/epi", {
       method: "POST",
-      body: JSON.stringify({ codigo, nome, ca, quantidade }),
+      body: JSON.stringify({ nome, ca, quantidade }),
     });
 
     if (res.epi) {
-      mostrarMensagem("msgEpi", "✅ EPI cadastrado.", "sucesso");
+      mostrarMensagem("msgEpi", `✅ EPI cadastrado: ${res.epi.codigo}`, "sucesso");
       document.getElementById("epiCodigo").value = "";
       document.getElementById("epiNome").value = "";
       document.getElementById("epiCA").value = "";
