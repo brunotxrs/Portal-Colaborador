@@ -218,7 +218,6 @@ async function abrirHistorico() {
             <th>Tipo</th>
             <th>Itens</th>
             <th>ID</th>
-            <th>Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -231,17 +230,11 @@ async function abrirHistorico() {
           <td>${emoji} ${escapeHTML(h.tipo)}</td>
           <td>${escapeHTML(h.itens)}</td>
           <td>${escapeHTML(h.idSubmissao)}</td>
-          <td><button type="button" class="btn-icone btn-excluir-movimentacao"
-            data-id="${escapeHTML(h.id)}" data-tipo="${escapeHTML(h.tipo)}"
-            title="Deletar movimentação">🗑️</button></td>
         </tr>
       `;
     });
     html += `</tbody></table>`;
     document.getElementById("histConteudo").innerHTML = html;
-    document.querySelectorAll(".btn-excluir-movimentacao").forEach((btn) => {
-      btn.addEventListener("click", () => excluirMovimentacao(btn.dataset.id, btn.dataset.tipo));
-    });
   } catch (err) {
     document.getElementById("histConteudo").innerHTML = `<p style="color:#c5221f;">Erro ao carregar histórico: ${escapeHTML(err.message)}</p>`;
   }

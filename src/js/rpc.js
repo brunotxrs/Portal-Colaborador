@@ -113,7 +113,6 @@ async function carregarServicos() {
         ${srv.arquivado ? '<span class="status-servico">Arquivado</span>' : ""}
         <button class="btn-relatorio" title="Ver relatório">📄 Relatório</button>
         <button class="btn-icone btn-arquivar" title="${srv.arquivado ? "Desarquivar" : "Arquivar"}">${srv.arquivado ? "📤" : "🗄️"}</button>
-        <button class="btn-icone btn-excluir-servico" title="Excluir serviço">🗑️</button>
       `;
 
       div.querySelector("div").addEventListener("click", () => selecionarServico(srv));
@@ -128,16 +127,6 @@ async function carregarServicos() {
           body: JSON.stringify({ arquivado: !srv.arquivado }),
         });
         await carregarServicos();
-      });
-      div.querySelector(".btn-excluir-servico").addEventListener("click", (e) => {
-        e.stopPropagation();
-        abrirConfirmacao("Excluir serviço",
-          `Excluir o serviço ${srv.numeroRelatorio || ""} (${srv.embarcacao}) e todos os lançamentos?`,
-          async () => {
-            await chamarApi(`/rpc/servicos/${srv.idServico}`, { method: "DELETE" });
-            document.getElementById("areaServico").classList.add("hidden");
-            await carregarServicos();
-          });
       });
 
       container.appendChild(div);

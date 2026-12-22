@@ -325,7 +325,15 @@ async function carregarColaboradores() {
       btnExcluir.type = "button"; btnExcluir.textContent = "🗑️";
       btnExcluir.title = "Excluir colaborador";
       btnExcluir.addEventListener("click", () => excluirColaborador(usuario));
-      item.append(" ", btnAtualizar, " ", btnExcluir);
+      const btnEpi = document.createElement("button");
+      btnEpi.type = "button"; btnEpi.textContent = "🦺 EPI";
+      btnEpi.title = "Movimentações de EPI do colaborador";
+      btnEpi.addEventListener("click", () => abrirEpiColaborador(usuario));
+      const btnRpc = document.createElement("button");
+      btnRpc.type = "button"; btnRpc.textContent = "🧾 RPC";
+      btnRpc.title = "Serviços RPC do colaborador";
+      btnRpc.addEventListener("click", () => abrirRpcColaborador(usuario));
+      item.append(" ", btnEpi, " ", btnRpc, " ", btnAtualizar, " ", btnExcluir);
       lista.appendChild(item);
     }
   } catch (err) {
@@ -441,9 +449,13 @@ document.getElementById("btnSalvarDestinatarios").addEventListener("click", asyn
     mostrarMensagem("msgEmailBase", "❌ Confira os e-mails informados.", "erro");
   }
 });
+if (new URLSearchParams(window.location.search).get("email") === "habilitado") {
+  mostrarMensagem("msgEmailBase", "✅ E-mail habilitado com sucesso.", "sucesso");
+  window.history.replaceState({}, "", window.location.pathname);
+}
 document.getElementById("btnAtivarEmailGoogle").addEventListener("click", async () => {
   try {
-    const dados = await chamarApi("/email/google/auth-url");
+    const dados = await chamarApi(`/email/google/auth-url?returnTo=${encodeURIComponent(window.location.origin + window.location.pathname)}`);
     window.location.href = dados.authUrl;
   } catch (err) {
     mostrarMensagem("msgEmailBase", "❌ " + err.message, "erro");
@@ -463,3 +475,104 @@ document.getElementById("btnExcluirEmailBase").addEventListener("click", async (
     mostrarMensagem("msgEmailBase", "❌ " + err.message, "erro");
   }
 });
+
+function modalAdminColaborador(titulo) {
+  let modal = document.getElementById("modalAdminColaborador");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "modalAdminColaborador";
+    modal.className = "modal-overlay hidden";
+    modal.innerHTML = `<div class="modal-box" style="max-width:760px;max-height:85vh;overflow:auto">
+      <h3 id="tituloModalAdminColaborador"></h3>
+      <div id="conteudoModalAdminColaborador"></div>
+      <div class="modal-acoes">
+        <button class="btn" id="btnFecharModalAdminColaborador" type="button">Fechar</button>
+      </div>
+    </div>`;
+    document.body.appendChild(modal);
+    document.getElementById("btnFecharModalAdminColaborador")
+      .addEventListener("click", () => modal.classList.add("hidden"));
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) modal.classList.add("hidden");
+    });
+  }
+  document.getElementById("tituloModalAdminColaborador").textContent = titulo;
+  modal.classList.remove("hidden");
+  return document.getElementById("conteudoModalAdminColaborador");
+}
+
+async function abrirEpiColaborador(usuario) {
+  const conteudo = modalAdminColaborador(`🦺 EPIs — ${usuario.nome} (${usuario.codigo})`);
+  conteudo.innerHTML = "<p>Carregando...</p>";
+  try {
+    const { historico } = await chamarApi(`/usuarios/${usuario.id}/epi-historico`);
+    if (!historico.length) {
+      conteudo.innerHTML = "<p>Nenhuma movimentação de EPI registrada.</p>";
+      return;
+    }
+    conteudo.innerHTML = historico.map((mov) => `
+      <div style="border:1px solid #ddd;border-radius:8px;padding:10px;margin-bottom:10px">
+        <strong>${escapeHTML(mov.tipo === "Devolucao" ? "Devolução" : mov.tipo)}</strong>
+        — ${new Date(mov.criado_em).toLocaleString("pt-BR")}
+        <button type="button" class="btn-icone" data-excluir-mov="${escapeHTML(mov.id)}" title="Excluir movimentação">🗑️</button>
+        ${(mov.itens || []).map((item) => `
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+            <span style="flex:1">${escapeHTML(item.codigo)} - ${escapeHTML(item.nome)}</span>
+            <input type="number" min="1" value="${escapeHTML(item.quantidade)}"
+              id="qtd-${escapeHTML(mov.id)}-${escapeHTML(item.epiId)}" style="width:70px">
+            <button type="button" data-salvar-qtd="${escapeHTML(mov.id)}"
+              data-epi="${escapeHTML(item.epiId)}" title="Corrigir quantidade">💾</button>
+          </div>`).join("")}
+      </div>`).join("");
+    conteudo.querySelectorAll("[data-excluir-mov]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const ok = await confirmarAdmin("Excluir movimentação",
+          "Excluir esta movimentação? O estoque volta ao valor anterior.", "Excluir");
+        if (!ok) return;
+        await chamarApi(`/epi/movimentacoes/${btn.dataset.excluirMov}`, { method: "DELETE" });
+        await abrirEpiColaborador(usuario);
+      });
+    });
+    conteudo.querySelectorAll("[data-salvar-qtd]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const input = document.getElementById(`qtd-${btn.dataset.salvarQtd}-${btn.dataset.epi}`);
+        await chamarApi(`/epi/movimentacoes/${btn.dataset.salvarQtd}/itens/${btn.dataset.epi}`, {
+          method: "PUT",
+          body: JSON.stringify({ quantidade: Number(input.value) }),
+        });
+        await abrirEpiColaborador(usuario);
+      });
+    });
+  } catch (err) {
+    conteudo.innerHTML = `<p>❌ ${escapeHTML(err.message)}</p>`;
+  }
+}
+
+async function abrirRpcColaborador(usuario) {
+  const conteudo = modalAdminColaborador(`🧾 RPC — ${usuario.nome} (${usuario.codigo})`);
+  conteudo.innerHTML = "<p>Carregando...</p>";
+  try {
+    const { servicos } = await chamarApi(`/usuarios/${usuario.id}/rpc-servicos`);
+    if (!servicos.length) {
+      conteudo.innerHTML = "<p>Nenhum serviço RPC registrado.</p>";
+      return;
+    }
+    conteudo.innerHTML = servicos.map((srv) => `
+      <div style="border:1px solid #ddd;border-radius:8px;padding:10px;margin-bottom:10px">
+        <strong>${escapeHTML(srv.embarcacao_operacao || "")}</strong>
+        — ${escapeHTML(srv.numero_relatorio || "")} — ${escapeHTML(srv.status)}
+        <button type="button" class="btn-icone" data-excluir-rpc="${escapeHTML(srv.id)}" title="Excluir RPC">🗑️</button>
+      </div>`).join("");
+    conteudo.querySelectorAll("[data-excluir-rpc]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const ok = await confirmarAdmin("Excluir RPC",
+          "Excluir este serviço RPC e todos os lançamentos dele?", "Excluir");
+        if (!ok) return;
+        await chamarApi(`/rpc/servicos/${btn.dataset.excluirRpc}`, { method: "DELETE" });
+        await abrirRpcColaborador(usuario);
+      });
+    });
+  } catch (err) {
+    conteudo.innerHTML = `<p>❌ ${escapeHTML(err.message)}</p>`;
+  }
+}
