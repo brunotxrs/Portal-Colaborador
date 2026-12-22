@@ -37,6 +37,7 @@ function mapearServico(s) {
 }
 function mapearLancamento(i) {
   return {
+    id: i.id,
     data: i.data, descricao: i.descricao, local: i.local || "",
     unidade: i.unidade || "1", valor: (i.valor_centavos || 0) / 100,
     comprovante: i.comprovante_url || "",
@@ -47,6 +48,8 @@ let colaboradorAtual = null;
 let servicoAtual = null;
 let servicos = [];
 let modoLancamento = null;
+let lancamentoEditando = null;
+let lancamentosAtuais = { adiantamentos: [], despesas: [] };
 let acaoConfirmada = null;
 
 window.addEventListener("DOMContentLoaded", () => {
@@ -175,8 +178,12 @@ async function carregarLancamentos() {
 
   try {
     const res = await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/resumo`);
-    renderTabelaAdiantamentos((res.adiantamentos || []).map(mapearLancamento));
-    renderTabelaDespesas((res.despesas || []).map(mapearLancamento));
+    lancamentosAtuais = {
+      adiantamentos: (res.adiantamentos || []).map(mapearLancamento),
+      despesas: (res.despesas || []).map(mapearLancamento),
+    };
+    renderTabelaAdiantamentos(lancamentosAtuais.adiantamentos);
+    renderTabelaDespesas(lancamentosAtuais.despesas);
   } catch (err) {
     console.error(err);
   }
@@ -190,23 +197,30 @@ function previewComprovante(comprovante) {
   </a>`;
 }
 
+function acoesLancamento(tipo, item) {
+  return `<button type="button" class="btn-icone" title="Atualizar" data-acao="editar" data-tipo="${tipo}" data-id="${escapeHTML(item.id)}">🔄</button>
+    <button type="button" class="btn-icone" title="Deletar" data-acao="excluir" data-tipo="${tipo}" data-id="${escapeHTML(item.id)}">🗑️</button>`;
+}
+
 function renderTabelaAdiantamentos(lista) {
   const el = document.getElementById("listaAdiantamentos");
   if (!lista || lista.length === 0) {
     el.innerHTML = `<p class="vazio">Nenhum adiantamento lançado.</p>`;
     return;
   }
-  let html = `<table><thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Comprovante</th></tr></thead><tbody>`;
+  let html = `<table><thead><tr><th>Data</th><th>Descrição</th><th>Valor</th><th>Comprovante</th><th>Ações</th></tr></thead><tbody>`;
   lista.forEach(i => {
     html += `<tr>
       <td>${escapeHTML(formatarDataPt(i.data))}</td>
       <td>${escapeHTML(i.descricao)}</td>
       <td>${escapeHTML(formatarMoeda(i.valor))}</td>
       <td>${previewComprovante(i.comprovante)}</td>
+      <td>${acoesLancamento("adiantamentos", i)}</td>
     </tr>`;
   });
   html += `</tbody></table>`;
   el.innerHTML = html;
+  ligarAcoesLancamento(el);
 }
 
 function renderTabelaDespesas(lista) {
@@ -215,7 +229,7 @@ function renderTabelaDespesas(lista) {
     el.innerHTML = `<p class="vazio">Nenhuma despesa lançada.</p>`;
     return;
   }
-  let html = `<table><thead><tr><th>Data</th><th>Descrição</th><th>Local</th><th>Valor</th><th>Comprovante</th></tr></thead><tbody>`;
+  let html = `<table><thead><tr><th>Data</th><th>Descrição</th><th>Local</th><th>Valor</th><th>Comprovante</th><th>Ações</th></tr></thead><tbody>`;
   lista.forEach(i => {
     html += `<tr>
       <td>${escapeHTML(formatarDataPt(i.data))}</td>
@@ -223,10 +237,12 @@ function renderTabelaDespesas(lista) {
       <td>${escapeHTML(i.local)}</td>
       <td>${escapeHTML(formatarMoeda(i.valor))}</td>
       <td>${previewComprovante(i.comprovante)}</td>
+      <td>${acoesLancamento("despesas", i)}</td>
     </tr>`;
   });
   html += `</tbody></table>`;
   el.innerHTML = html;
+  ligarAcoesLancamento(el);
 }
 
 function abrirModalNovoServico() {
@@ -268,6 +284,7 @@ async function salvarNovoServico() {
 
 function abrirModalLancamento(tipo) {
   if (!servicoAtual) return;
+  lancamentoEditando = null;
   modoLancamento = tipo;
   document.getElementById("modalLancamentoTitulo").textContent =
     tipo === "adiantamento" ? "➕ Novo Adiantamento" : "➕ Nova Despesa";
@@ -314,10 +331,19 @@ async function salvarLancamento() {
       payload.local = local;
       payload.unidade = "1";
     }
-    await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/${modoLancamento === "adiantamento" ? "adiantamentos" : "despesas"}`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
+    const tipo = modoLancamento === "adiantamento" ? "adiantamentos" : "despesas";
+    if (lancamentoEditando) {
+      await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/${tipo}/${lancamentoEditando.id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+      lancamentoEditando = null;
+    } else {
+      await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/${tipo}`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    }
     fecharModalLancamento();
     atualizarResumo();
     carregarLancamentos();
@@ -511,4 +537,48 @@ function formatarDataPt(valor) {
   const mes = String(d.getMonth() + 1).padStart(2, "0");
   const ano = d.getFullYear();
   return `${dia}/${mes}/${ano}`;
+}
+
+function ligarAcoesLancamento(container) {
+  container.querySelectorAll("[data-acao]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tipo = btn.dataset.tipo;
+      const item = lancamentosAtuais[tipo].find((i) => String(i.id) === btn.dataset.id);
+      if (!item) return;
+      if (btn.dataset.acao === "editar") editarLancamento(tipo, item);
+      else excluirLancamento(tipo, item);
+    });
+  });
+}
+
+function editarLancamento(tipo, item) {
+  lancamentoEditando = { tipo, id: item.id };
+  modoLancamento = tipo === "adiantamentos" ? "adiantamento" : "despesa";
+  document.getElementById("modalLancamentoTitulo").textContent =
+    tipo === "adiantamentos" ? "🔄 Atualizar Adiantamento" : "🔄 Atualizar Despesa";
+  document.getElementById("lancData").value = String(item.data || "").slice(0, 10);
+  document.getElementById("lancDescricao").value = item.descricao || "";
+  document.getElementById("lancLocal").value = item.local || "";
+  document.getElementById("lancValor").value = item.valor;
+  document.getElementById("lancComprovante").value = "";
+  limparMensagem("mensagemLancamento");
+  document.getElementById("modalLancamento").classList.remove("hidden");
+}
+
+function excluirLancamento(tipo, item) {
+  abrirConfirmacao(
+    tipo === "adiantamentos" ? "Deletar adiantamento" : "Deletar despesa",
+    `Deletar "${item.descricao}" de ${formatarMoeda(item.valor)}?`,
+    async () => {
+      try {
+        await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/${tipo}/${item.id}`,
+          { method: "DELETE" });
+        mostrarMensagem("mensagem", "✅ Lançamento deletado.", "sucesso");
+        atualizarResumo();
+        carregarLancamentos();
+      } catch (err) {
+        mostrarMensagem("mensagem", "❌ " + err.message, "erro");
+      }
+    },
+  );
 }
