@@ -150,7 +150,7 @@ function atualizacoesDaPlanilha(linhas, alertas) {
   for (const [nome, ocorrencias] of Object.entries(porNavio)) {
     const navio = molde.get(nome);
     const portoMolde = navio.os?.[0]?.porto || navio.porto_padrao || "";
-    let escolhida = ocorrencias.find((o) => terminalCombina(o.terminal, portoMolde));
+    let escolhida = ocorrencias.find((o) => terminalCombina(o.terminal, portoMolde)) || ocorrencias[0];
     if (ocorrencias.length > 1 && !escolhida) {
       alertas.push(`⚠ ${nome} aparece em ${ocorrencias.length} terminais e nenhum bate com o porto do molde (${portoMolde}). Usada a primeira ocorrência — confira.`);
       escolhida = ocorrencias[0];
