@@ -112,6 +112,7 @@ input[readonly] {
   pointer-events: auto;
   cursor: default;
   user-select: text;
+  background-color: #fff;
 }
 .mensagem-backdrop {
   position: fixed;
