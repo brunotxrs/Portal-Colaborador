@@ -298,23 +298,25 @@ async function salvarOs() {
 /* Line-up em PDF: terminal no cabecalho e uma linha por navio com datas. */
 function atualizacoesDoTextoLineup(texto, alertas) {
   const linhasBrutas = [];
-  let terminal = "";
-  for (const linha of String(texto || "").split(/\n/)) {
-    const u = linha.toUpperCase();
-    if (u.includes("HERMASA TERMINAL I") && !u.includes("II")) terminal = "HERMASA I";
-    else if (u.includes("HERMASA TERMINAL II") && !u.includes("III")) terminal = "HERMASA II";
-    else if (u.includes("HERMASA TERMINAL III")) terminal = "HERMASA III";
-    else if (u.includes("ANCHORAGE")) terminal = "ANCHORAGE ITACOATIARA";
-    const datas = [...linha.matchAll(/(\d{2}\/\d{2}(?:\s+(?:AM|PM|\d{2}:\d{2}))?)/g)].map((m) => m[1]);
-    if (datas.length < 3) continue;
-    const nome = naviosMolde.map((n) => n.nome).find((n) =>
-      u.includes(normalizarNome(n)) ||
-      u.includes(normalizarNome(n).replace(/\s+(I{1,3}|IV|V)$/, "")));
-    if (!nome) continue;
-    const ultimas = datas.slice(-3);
-    const resto = linha.toUpperCase();
-    const status = /\bLDG\b/.test(resto) ? "LDG" : /\bDIS\b/.test(resto) ? "DIS" : "ETA";
-    linhasBrutas.push({ terminal, navio: nome, etaIta: ultimas[0], etb: ultimas[1], ets: ultimas[2], status, carga: "", agencia: "" });
+  const inteiro = String(texto || "").replace(/\s+/g, " ").toUpperCase();
+  const terminais = [...inteiro.matchAll(/(HERMASA TERMINAL (I{1,3})|ANCHORAGE)/g)]
+    .map((m) => ({ pos: m.index, nome: m[2] ? `HERMASA ${m[2]}` : "ANCHORAGE ITACOATIARA" }));
+  for (const navio of naviosMolde.filter((n) => n.os?.length)) {
+    const nomeNorm = normalizarNome(navio.nome);
+    const semSufixo = nomeNorm.replace(/\s+(I{1,3}|IV|V)$/, "");
+    let pos = inteiro.indexOf(nomeNorm);
+    if (pos < 0) pos = inteiro.indexOf(semSufixo);
+    while (pos >= 0) {
+      const trecho = inteiro.slice(pos, pos + 400);
+      const datas = [...trecho.matchAll(/(\d{2}\/\d{2}(?:\s+(?:AM|PM|\d{2}:\d{2}))?)/g)].map((m) => m[1]);
+      if (datas.length >= 3) {
+        const terminal = [...terminais].reverse().find((t) => t.pos < pos)?.nome || "";
+        const ultimas = datas.slice(0, 5).slice(-3);
+        const status = /\bLDG\b/.test(trecho) ? "LDG" : /\bDIS\b/.test(trecho) ? "DIS" : "ETA";
+        linhasBrutas.push({ terminal, navio: navio.nome, etaIta: ultimas[0], etb: ultimas[1], ets: ultimas[2], status, carga: "", agencia: "" });
+      }
+      pos = inteiro.indexOf(nomeNorm, pos + nomeNorm.length);
+    }
   }
   return atualizacoesDaPlanilha(linhasBrutas, alertas);
 }
