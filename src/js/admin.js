@@ -377,6 +377,11 @@ document.getElementById("btnSalvarColab").addEventListener("click", async () => 
         { method: "POST", body: "{}" });
       guardarCodigoColab(colaboradorEditando.id, dados.codigoAtivacao);
     }
+    document.getElementById("editarColabCodigo").value = "";
+    document.getElementById("editarColabNome").value = "";
+    document.getElementById("editarColabFuncao").value = "";
+    document.getElementById("editarColabRegenerar").checked = false;
+    colaboradorEditando = null;
     document.getElementById("modalEditarColaborador").classList.add("hidden");
     await carregarColaboradores();
   } catch (err) {
