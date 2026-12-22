@@ -23,3 +23,16 @@ textarea { width: 100%; box-sizing: border-box; font-family: monospace; }
   border-radius: 0.5rem; padding: 0.5rem; margin-top: 0.5rem;
 }
 .pendencia input { flex: 1; min-width: 10rem; }
+
+.topo-modulo h1, .topo-modulo .subtitle { color: #fff; }
+.topo-modulo .btn-voltar { color: #9ec5ff; }
+.card summary {
+  font-size: 1.1rem; font-weight: 700; cursor: pointer;
+  list-style: none; padding: 0.25rem 0;
+}
+.card summary::-webkit-details-marker { display: none; }
+.card summary::after { content: " ▼"; float: right; color: #666; }
+.card[open ] summary::after { content: " ▲"; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; box-sizing: border-box;
+}

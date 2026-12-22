@@ -18,8 +18,8 @@
 
       <div id="mensagem" class="mensagem"></div>
 
-      <section class="card">
-        <h2>➕ Cadastrar navio / OS no molde</h2>
+      <details class="card">
+        <summary>➕ Cadastrar navio / OS no molde</summary>
         <p class="ajuda">Só entram no update os navios salvos aqui. OS nova de navio já salvo entra como bloco novo.</p>
         <div class="grade">
           <div class="form-group"><label for="fNavio">Navio *</label><input id="fNavio" placeholder="Ex.: GRAND STAR"></div>
@@ -41,15 +41,15 @@
           <div class="form-group"><label for="fEtc">ETC</label><input id="fEtc" placeholder="Ex.: 01/01/2027"></div>
         </div>
         <button class="btn" id="btnSalvarOs" type="button">Salvar no molde</button>
-      </section>
+      </details>
 
-      <section class="card">
-        <h2>📋 Navios e OS do molde</h2>
+      <details class="card">
+        <summary>📋 Navios e OS do molde</summary>
         <div id="listaMolde"><p class="ajuda">Carregando...</p></div>
-      </section>
+      </details>
 
-      <section class="card">
-        <h2>📥 Atualizar pelo line-up ou prospecto</h2>
+      <details class="card">
+        <summary>📥 Atualizar pelo line-up ou prospecto</summary>
         <p class="ajuda">Navios fora do molde são ignorados — nunca entram no update.</p>
         <div class="form-group">
           <label for="arquivoLineup">Line-up Excel (.xlsx)</label>
@@ -62,10 +62,10 @@
         </div>
         <button class="btn btn-secundario" id="btnImportarTexto" type="button">Atualizar pelo texto</button>
         <div id="resultadoImportacao" class="ajuda"></div>
-      </section>
+      </details>
 
-      <section class="card">
-        <h2>📤 Gerar update</h2>
+      <details class="card">
+        <summary>📤 Gerar update</summary>
         <button class="btn" id="btnGerar" type="button">Gerar update</button>
         <div id="pendencias"></div>
         <div class="form-group" style="margin-top:1rem">
@@ -77,7 +77,7 @@
           <button class="btn btn-secundario" id="btnCopiar" type="button">📋 Copiar</button>
           <button class="btn btn-secundario" id="btnBaixar" type="button">⬇️ Baixar .txt</button>
         </div>
-      </section>
+      </details>
     </div>
   </div>
 
