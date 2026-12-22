@@ -11,7 +11,7 @@ async function chamar(caminho, opcoes = {}) {
   const res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
     ...opcoes,
     headers: {
-      "Content-Type": "application/json",
+      ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(opcoes.headers || {}),
     },
