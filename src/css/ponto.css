@@ -72,9 +72,7 @@ body { padding: 20px; }
   padding: 12px 5px; border: 1px solid var(--cinza-borda);
   border-radius: 8px; background: #fff;
 }
-.ponto-item.tipo-Domingo { background: #fffde7; }
-.ponto-item.tipo-Feriado { background: #ffe0e0; }
-.ponto-item.tipo-Sabado { background: #f7f7f7; }
+.ponto-item.tipo-Domingo, .ponto-item.tipo-Sabado, .ponto-item.tipo-Feriado { background: #ffff00; }
 
 .ponto-data {
   min-width: 96px; text-align: center;

@@ -224,8 +224,7 @@ function renderizarEspelho(ano, mes) {
     </table>
 
     <div class="legenda">
-      <div class="item"><div class="box" style="background:#ffff00;"></div> DOMINGO</div>
-      <div class="item"><div class="box" style="background:#ff8a80;"></div> FERIADOS</div>
+      <div class="item"><div class="box" style="background:#ffff00;"></div> SÁBADO, DOMINGO E FERIADOS</div>
       <div class="item"><div class="box" style="background:#000;"></div> FOLGA</div>
       <div class="item"><div class="box" style="background:#ff4500;"></div> AJUSTE NECESSÁRIO</div>
     </div>

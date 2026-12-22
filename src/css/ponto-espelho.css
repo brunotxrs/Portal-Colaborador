@@ -68,10 +68,9 @@ table.espelho th, table.espelho td {
 }
 table.espelho th { background: #d9d9d9; font-weight: bold; }
 
-.tipo-Domingo { background: #ffff00; }
-.tipo-Feriado { background: #ff8a80; }
+.tipo-Domingo, .tipo-Sabado, .tipo-Feriado { background: #ffff00; }
 .tipo-Folga { background: #000; color: #fff; }
-.tipo-Normal, .tipo-Sabado { background: #fff; }
+.tipo-Normal { background: #fff; }
 
 .col-dia { width: 7%; }
 .col-normal { width: 5%; }
