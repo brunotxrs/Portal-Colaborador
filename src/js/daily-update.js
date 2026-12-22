@@ -224,8 +224,9 @@ async function salvarOs() {
   const navio = valor("fNavio").toUpperCase();
   const os = valor("fOs").toUpperCase();
   const servico = valor("fServico").toUpperCase();
-  if (!navio || !os || !servico) {
-    return mostrarMensagem("mensagem", "Informe navio, OS e serviço.", "erro");
+  if (!navio || !os) {
+    return mostrarMensagem("mensagem",
+      "Informe navio e OS-EQT. O restante pode ser preenchido pela Programação.", "erro");
   }
   try {
     const { navio: salvo } = await chamarApi("/daily-update/navios", {
@@ -243,7 +244,7 @@ async function salvarOs() {
         os,
         osCliente: valor("fOsCliente") || undefined,
         cliente: valor("fCliente").toUpperCase() || undefined,
-        servico,
+        servico: servico || undefined,
         carga: valor("fCarga").toUpperCase() || undefined,
         local: valor("fLocal").toUpperCase() || undefined,
         porto: valor("fPorto").toUpperCase() || undefined,
@@ -382,6 +383,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   }
   $("btnSalvarOs").addEventListener("click", salvarOs);
   $("btnImportarLineup").addEventListener("click", importarLineup);
+  $("btnImportarProgramacao").addEventListener("click", importarProgramacaoArquivo);
+  $("btnProgramacaoTexto").addEventListener("click", importarProgramacaoTexto);
   $("btnImportarTexto").addEventListener("click", importarTexto);
   $("btnGerar").addEventListener("click", gerar);
   $("btnCopiar").addEventListener("click", async () => {
@@ -414,3 +417,277 @@ window.addEventListener("DOMContentLoaded", async () => {
     mostrarMensagem("mensagem", "❌ " + err.message, "erro");
   }
 });
+
+/* ===== Programação de Atendimentos: preencher molde por navio + OS-EQT ===== */
+// __PARSER_PROGRAMACAO_INICIO__
+const OS_EQT_RE = /\b\d{4}(?:-\d)?W\d{2}\/\d{4}\/[A-Z]{2,4}\b/;
+const SERVICO_INICIOS = ["ON HIRE", "OFF HIRE", "DRAFT SURVEY", "CARGO HOLDS",
+  "HOLD SEALING", "P&I", "BUNKER", "CONDITION SURVEY", "CARGO SURVEY",
+  "PRE-LOADING", "LOADING SURVEY", "DISCHARGE", "TALLY", "SEALING"];
+
+function normalizarOs(os) {
+  return String(os || "").toUpperCase().replace(/\s+/g, "");
+}
+
+function portoDaProgramacao(local) {
+  const l = String(local || "").toUpperCase().trim();
+  const hermasa = l.match(/HERMASA\s*(I{1,3})/);
+  if (hermasa) return `HERMASA ${hermasa[1]}`;
+  if (l.includes("ANCHORAGE")) return "ANCHORAGE ITACOATIARA";
+  return l;
+}
+
+/* Texto da programação (PDF extraído ou colado): uma linha por OS,
+   colunas CLIENTE NAVIO SERVICO OS EQT OS CLIENTE LOCAL STATUS DATA. */
+function linhasProgramacaoDoTexto(texto) {
+  const linhas = String(texto || "").split(/\r?\n/);
+  const registros = [];
+  for (let i = 0; i < linhas.length; i++) {
+    const linha = linhas[i];
+    const mOs = linha.match(OS_EQT_RE);
+    if (!mOs) continue;
+    const antes = linha.slice(0, mOs.index).replace(/\s+/g, " ").trim();
+    const depois = linha.slice(mOs.index + mOs[0].length).replace(/\s+/g, " ").trim();
+    const mNavio = antes.match(/\b(MV|MT)\s+(.+)$/i);
+    if (!mNavio) continue;
+    const cliente = antes.slice(0, mNavio.index).trim();
+    let resto = mNavio[2].trim();
+    let navio = resto, servico = "";
+    let corte = -1;
+    for (const inicio of SERVICO_INICIOS) {
+      const idx = resto.toUpperCase().indexOf(inicio);
+      if (idx > 0 && (corte < 0 || idx < corte)) corte = idx;
+    }
+    if (corte > 0) {
+      navio = resto.slice(0, corte).trim();
+      servico = resto.slice(corte).trim();
+    }
+    // Serviço quebrado em linhas vizinhas (ex.: "ON HIRE BUNKER AND CONDITION" / "SURVEY")
+    const anterior = (linhas[i - 1] || "").replace(/\s+/g, " ").trim();
+    if (!servico && anterior && !OS_EQT_RE.test(anterior) &&
+        SERVICO_INICIOS.some((ini) => anterior.toUpperCase().startsWith(ini))) {
+      servico = anterior;
+    }
+    const proxima = (linhas[i + 1] || "").replace(/\s+/g, " ").trim();
+    if (servico && /^(SURVEY|INSPECTION|SEALING)$/i.test(proxima)) {
+      servico = `${servico} ${proxima}`;
+    }
+    const mDepois = depois.match(/^(\S+)\s+(.+?)\s+(Aguardando|Operando|Conclu[ií]do|Cancelado)\b/i);
+    registros.push({
+      cliente: cliente.toUpperCase(),
+      navio: navio.toUpperCase(),
+      servico: servico.toUpperCase(),
+      os: mOs[0].toUpperCase(),
+      osCliente: mDepois ? mDepois[1].toUpperCase() : "",
+      local: mDepois ? mDepois[2].toUpperCase() : "",
+      statusProgramacao: mDepois ? mDepois[3] : "",
+    });
+  }
+  return registros;
+}
+
+/* Excel da programação: localiza o cabeçalho e mapeia as colunas. */
+function linhasProgramacaoDoWorkbook(wb) {
+  const registros = [];
+  for (const nomeAba of wb.SheetNames) {
+    const matriz = window.XLSX.utils.sheet_to_json(
+      wb.Sheets[nomeAba], { header: 1, raw: true, defval: "" });
+    let col = null;
+    for (const linha of matriz) {
+      const celulas = linha.map(formatarCelula);
+      const juntas = celulas.join(" ").toUpperCase();
+      if (!col && /OS\s*EQT/.test(juntas) && /NAVIO/.test(juntas)) {
+        col = {};
+        celulas.forEach((c, i) => {
+          const u = c.toUpperCase();
+          if (u.includes("CLIENTE") && !u.includes("OS")) col.cliente = i;
+          else if (u.includes("NAVIO")) col.navio = i;
+          else if (u.includes("SERVI")) col.servico = i;
+          else if (/OS\s*EQT/.test(u)) col.os = i;
+          else if (/OS\s*CLIENTE/.test(u)) col.osCliente = i;
+          else if (u.includes("LOCAL")) col.local = i;
+          else if (u.includes("STATUS")) col.status = i;
+        });
+        continue;
+      }
+      if (col && OS_EQT_RE.test(celulas[col.os] || "")) {
+        registros.push({
+          cliente: (celulas[col.cliente] || "").toUpperCase(),
+          navio: (celulas[col.navio] || "").toUpperCase().replace(/^(MV|MT)\s+/, ""),
+          servico: (celulas[col.servico] || "").toUpperCase(),
+          os: (celulas[col.os] || "").toUpperCase(),
+          osCliente: (celulas[col.osCliente] || "").toUpperCase(),
+          local: (celulas[col.local] || "").toUpperCase(),
+          statusProgramacao: celulas[col.status] || "",
+        });
+      }
+    }
+  }
+  return registros;
+}
+// __PARSER_PROGRAMACAO_FIM__
+
+async function textoDoPdf(arquivo) {
+  const pdfjs = await import(
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.worker.min.mjs";
+  const pdf = await pdfjs.getDocument({ data: await arquivo.arrayBuffer() }).promise;
+  const paginas = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const conteudo = await page.getTextContent();
+    const porLinha = new Map();
+    for (const item of conteudo.items) {
+      const y = Math.round(item.transform[5]);
+      const chave = [...porLinha.keys()].find((k) => Math.abs(k - y) <= 2) ?? y;
+      if (!porLinha.has(chave)) porLinha.set(chave, []);
+      porLinha.get(chave).push({ x: item.transform[4], texto: item.str });
+    }
+    const linhas = [...porLinha.entries()]
+      .sort((a, b) => b[0] - a[0])
+      .map(([, itens]) => itens.sort((a, b) => a.x - b.x)
+        .map((i) => i.texto).join("  "));
+    paginas.push(linhas.join("\n"));
+  }
+  return paginas.join("\n");
+}
+
+function mostrarResultadoProgramacao(linhas) {
+  $("resultadoProgramacao").innerHTML =
+    linhas.map((l) => `<p>${escapeHTML(l)}</p>`).join("");
+}
+
+async function aplicarProgramacao(registros) {
+  if (!registros.length) {
+    mostrarResultadoProgramacao(
+      ["⚠ Nenhuma OS-EQT foi reconhecida na Programação. Confira o arquivo ou cole o texto."]);
+    return;
+  }
+  const moldeOs = new Map();
+  const moldeNavios = new Map();
+  for (const n of naviosMolde) {
+    moldeNavios.set(normalizarNome(n.nome), n);
+    for (const o of n.os || []) {
+      moldeOs.set(normalizarOs(o.os), { navio: n, os: o });
+    }
+  }
+  const preenchidas = [], divergencias = [], ignoradas = [], novas = [];
+  const vistas = new Set();
+  for (const r of registros) {
+    vistas.add(normalizarOs(r.os));
+    const existente = moldeOs.get(normalizarOs(r.os));
+    if (!existente) {
+      if (moldeNavios.has(normalizarNome(r.navio))) novas.push(r);
+      else ignoradas.push(`MV ${r.navio} (${r.os})`);
+      continue;
+    }
+    const atual = existente.os;
+    const porto = portoDaProgramacao(r.local);
+    const campos = [
+      ["cliente", r.cliente, atual.cliente],
+      ["osCliente", r.osCliente, atual.os_cliente],
+      ["servico", r.servico, atual.servico],
+      ["porto", porto, atual.porto],
+    ];
+    const corpo = {};
+    const nomes = [];
+    for (const [campo, novo, velho] of campos) {
+      if (!novo) continue;
+      if (!velho) { corpo[campo] = novo; nomes.push(campo); }
+      else if (String(velho).toUpperCase() !== novo) {
+        divergencias.push(
+          `⚠ MV ${existente.navio.nome} (${r.os}): ${campo} no molde é "${velho}" e na Programação é "${novo}" — mantido o do molde, confira.`);
+      }
+    }
+    if (!atual.local) corpo.local = "ITACOATIARA - AM";
+    if (Object.keys(corpo).length) {
+      await chamarApi(`/daily-update/os/${atual.id}`, {
+        method: "PUT", body: JSON.stringify(corpo),
+      });
+      preenchidas.push(`MV ${existente.navio.nome} (${r.os}): ${nomes.join(", ") || "local"}`);
+    } else {
+      preenchidas.push(`MV ${existente.navio.nome} (${r.os}): já estava completa`);
+    }
+  }
+  const naoEncontradas = [...moldeOs.entries()]
+    .filter(([os]) => !vistas.has(os))
+    .map(([, v]) => `MV ${v.navio.nome} (${v.os.os})`);
+
+  // OS nova de navio já salvo: oferece adicionar, uma a uma, em modal próprio.
+  let adicionadas = 0;
+  for (const r of novas) {
+    const ok = await confirmar("OS nova na Programação",
+      `MV ${r.navio} já está no molde e a Programação traz uma OS nova:\n\n` +
+      `${r.os} — ${r.servico || "serviço não informado"}\n` +
+      `Cliente: ${r.cliente || "—"} · OS cliente: ${r.osCliente || "—"} · Local: ${r.local || "—"}\n\n` +
+      "Adicionar como bloco novo do update?", "Adicionar");
+    if (!ok) continue;
+    const navio = moldeNavios.get(normalizarNome(r.navio));
+    await chamarApi(`/daily-update/navios/${navio.id}/os`, {
+      method: "POST",
+      body: JSON.stringify({
+        os: r.os,
+        osCliente: r.osCliente || undefined,
+        cliente: r.cliente || undefined,
+        servico: r.servico || undefined,
+        local: "ITACOATIARA - AM",
+        porto: portoDaProgramacao(r.local) || undefined,
+      }),
+    });
+    adicionadas++;
+  }
+
+  const resumo = [
+    `✅ Programação lida: ${registros.length} OS encontradas.`,
+    preenchidas.length ? `Preenchidas/atualizadas (${preenchidas.length}): ${preenchidas.join("; ")}.` : "",
+    adicionadas ? `OS novas adicionadas: ${adicionadas}.` : "",
+    novas.length && !adicionadas ? `OS novas de navios do molde não adicionadas: ${novas.length}.` : "",
+    naoEncontradas.length
+      ? `Não encontradas na Programação (mantidas como estão): ${naoEncontradas.join("; ")}.`
+      : "",
+    ignoradas.length
+      ? `Ignoradas por navio fora do molde (${ignoradas.length}): ${ignoradas.join("; ")}.`
+      : "",
+    ...divergencias,
+  ].filter(Boolean);
+  mostrarResultadoProgramacao(resumo);
+  mostrarMensagem("mensagem", "✅ Molde preenchido pela Programação.", "sucesso");
+  await carregarMolde();
+}
+
+async function importarProgramacaoArquivo() {
+  const arquivo = $("arquivoProgramacao").files[0];
+  if (!arquivo) {
+    return mostrarMensagem("mensagem", "Escolha o arquivo da Programação primeiro.", "erro");
+  }
+  try {
+    let registros;
+    if (/\.pdf$/i.test(arquivo.name)) {
+      registros = linhasProgramacaoDoTexto(await textoDoPdf(arquivo));
+    } else {
+      if (typeof window.XLSX === "undefined") {
+        return mostrarMensagem("mensagem",
+          "Biblioteca de Excel não carregou (sem internet?). Cole o texto da Programação.", "erro");
+      }
+      const wb = window.XLSX.read(await arquivo.arrayBuffer(),
+        { type: "array", cellDates: true });
+      registros = linhasProgramacaoDoWorkbook(wb);
+    }
+    await aplicarProgramacao(registros);
+  } catch (err) {
+    mostrarMensagem("mensagem",
+      "❌ Não consegui ler a Programação: " + err.message +
+      " Tente colar o texto dela no campo abaixo.", "erro");
+  }
+}
+
+async function importarProgramacaoTexto() {
+  const texto = $("textoProgramacao").value.trim();
+  if (!texto) return mostrarMensagem("mensagem", "Cole o texto da Programação primeiro.", "erro");
+  try {
+    await aplicarProgramacao(linhasProgramacaoDoTexto(texto));
+  } catch (err) {
+    mostrarMensagem("mensagem", "❌ " + err.message, "erro");
+  }
+}

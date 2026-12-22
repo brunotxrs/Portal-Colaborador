@@ -32,13 +32,13 @@
 
       <details class="card">
         <summary>➕ Cadastrar navio / OS no molde</summary>
-        <p class="ajuda">Só entram no update os navios salvos aqui. OS nova de navio já salvo entra como bloco novo.</p>
+        <p class="ajuda">Cadastre só <strong>navio + OS-EQT</strong> e preencha o restante pela Programação no card abaixo. Os demais campos são opcionais. Só entram no update os navios salvos aqui; OS nova de navio já salvo entra como bloco novo.</p>
         <div class="grade">
           <div class="form-group"><label for="fNavio">Navio *</label><input id="fNavio" placeholder="Ex.: GRAND STAR"></div>
-          <div class="form-group"><label for="fOs">OS *</label><input id="fOs" placeholder="Ex.: 0412-2W50/2026/SSM"></div>
+          <div class="form-group"><label for="fOs">OS-EQT *</label><input id="fOs" placeholder="Ex.: 0412-2W50/2026/SSM"></div>
           <div class="form-group"><label for="fOsCliente">OS-CLIENT</label><input id="fOsCliente" placeholder="Ex.: 2026-1644 ou N/A"></div>
-          <div class="form-group"><label for="fCliente">Cliente</label><input id="fCliente" placeholder="Ex.: SEATECH"></div>
-          <div class="form-group"><label for="fServico">Serviço *</label><input id="fServico" placeholder="Ex.: DRAFT SURVEY - INITIAL/FINAL"></div>
+          <div class="form-group"><label for="fCliente">Cliente</label><input id="fCliente" placeholder="Opcional — preenche pela Programação"></div>
+          <div class="form-group"><label for="fServico">Serviço</label><input id="fServico" placeholder="Opcional — preenche pela Programação"></div>
           <div class="form-group"><label for="fCarga">Carga</label><input id="fCarga" placeholder="Ex.: CORN"></div>
           <div class="form-group"><label for="fLocal">Local (PLACE)</label><input id="fLocal" placeholder="Ex.: ITACOATIARA - AM"></div>
           <div class="form-group"><label for="fPorto">Porto (PORT)</label><input id="fPorto" placeholder="Ex.: HERMASA II"></div>
@@ -53,6 +53,23 @@
           <div class="form-group"><label for="fEtc">ETC</label><input id="fEtc" placeholder="Ex.: 01/01/2027"></div>
         </div>
         <button class="btn" id="btnSalvarOs" type="button">Salvar no molde</button>
+      </details>
+
+
+      <details class="card">
+        <summary>📥 Preencher pela Programação</summary>
+        <p class="ajuda">Envie a Programação de Atendimentos da empresa (PDF ou Excel). Para cada OS-EQT já cadastrada no molde, o sistema preenche cliente, OS do cliente, serviço e porto/local. OS nova de navio já salvo é oferecida para adicionar; navio fora do molde é ignorado.</p>
+        <div class="form-group">
+          <label for="arquivoProgramacao">Programação (PDF ou Excel .xlsx)</label>
+          <input type="file" id="arquivoProgramacao" accept=".pdf,.xlsx,.xls">
+        </div>
+        <button class="btn" id="btnImportarProgramacao" type="button">Preencher pela Programação</button>
+        <div class="form-group" style="margin-top:1rem">
+          <label for="textoProgramacao">Ou cole o texto da Programação</label>
+          <textarea id="textoProgramacao" rows="6" placeholder="CLIENTE  NAVIO  SERVIÇO  OS EQT  OS CLIENTE  LOCAL  STATUS  DATA PREVISTA"></textarea>
+        </div>
+        <button class="btn btn-secundario" id="btnProgramacaoTexto" type="button">Preencher pelo texto</button>
+        <div id="resultadoProgramacao" class="ajuda"></div>
       </details>
 
       <details class="card">
