@@ -333,7 +333,11 @@ async function carregarColaboradores() {
       btnRpc.type = "button"; btnRpc.textContent = "🧾 RPC";
       btnRpc.title = "Serviços RPC do colaborador";
       btnRpc.addEventListener("click", () => abrirRpcColaborador(usuario));
-      item.append(" ", btnEpi, " ", btnRpc, " ", btnAtualizar, " ", btnExcluir);
+      const btnSenha = document.createElement("button");
+      btnSenha.type = "button"; btnSenha.textContent = "🔑";
+      btnSenha.title = "Remover senha (colaborador cria nova)";
+      btnSenha.addEventListener("click", () => removerSenhaColaborador(usuario));
+      item.append(" ", btnEpi, " ", btnRpc, " ", btnAtualizar, " ", btnSenha, " ", btnExcluir);
       lista.appendChild(item);
     }
   } catch (err) {
@@ -388,6 +392,22 @@ document.getElementById("btnSalvarColab").addEventListener("click", async () => 
     mostrarMensagem("msgEditarColab", "❌ " + err.message, "erro");
   }
 });
+
+async function removerSenhaColaborador(usuario) {
+  const ok = await confirmarAdmin("Remover senha",
+    `Remover a senha de ${usuario.nome} (${usuario.codigo})? As sessões dele serão encerradas e ele criará uma nova senha com o código de ativação. Os dados dele permanecem.`,
+    "Remover senha");
+  if (!ok) return;
+  try {
+    const dados = await chamarApi(`/usuarios/${usuario.id}/remover-senha`, { method: "POST", body: "{}" });
+    guardarCodigoColab(usuario.id, dados.codigoAtivacao);
+    await carregarColaboradores();
+    await confirmarAdmin("Senha removida",
+      `Passe este código de ativação para ${usuario.nome} criar a nova senha: ${dados.codigoAtivacao} (válido por 48h)`, "Entendi");
+  } catch (err) {
+    await confirmarAdmin("Erro", "❌ " + err.message, "Entendi");
+  }
+}
 
 async function excluirColaborador(usuario) {
   const ok = await confirmarAdmin("Excluir colaborador",

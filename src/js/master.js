@@ -84,7 +84,12 @@ async function carregarBases() {
       btnExcluir.textContent = "🗑️";
       btnExcluir.title = "Excluir líder";
       btnExcluir.addEventListener("click", () => excluirLider(lider));
-      linha.append(" ", btnAtualizar, " ", btnExcluir);
+      const btnSenha = document.createElement("button");
+      btnSenha.type = "button";
+      btnSenha.textContent = "🔑";
+      btnSenha.title = "Remover senha do líder (ele cria nova)";
+      btnSenha.addEventListener("click", () => removerSenhaLider(lider));
+      linha.append(" ", btnAtualizar, " ", btnSenha, " ", btnExcluir);
       item.appendChild(linha);
     }
     lista.appendChild(item);
@@ -351,6 +356,25 @@ document.getElementById("btnSalvarLider").addEventListener("click", async () => 
     mensagem("mensagemEditarLider", "❌ " + mensagemErro(err));
   }
 });
+
+async function removerSenhaLider(lider) {
+  const ok = await confirmar(
+    "Remover senha do líder",
+    `Remover a senha de ${lider.nome} (${lider.codigo})? As sessões dele serão encerradas e ele criará uma nova senha com o código de ativação. Os dados dele permanecem.`,
+    "Remover senha",
+  );
+  if (!ok) return;
+  try {
+    const dados = await chamar(`/mestre/lideres/${lider.id}/remover-senha`, { method: "POST", body: "{}" });
+    guardarCodigoAtivacao(lider.id, dados.codigoAtivacao);
+    await carregarBases();
+    await confirmar("Senha removida",
+      `Passe este código de ativação para ${lider.nome} criar a nova senha: ${dados.codigoAtivacao} (válido por 48h)`,
+      "Entendi", false);
+  } catch (err) {
+    await confirmar("Erro", "❌ " + mensagemErro(err), "Entendi", false);
+  }
+}
 
 async function excluirLider(lider) {
   const ok = await confirmar(
