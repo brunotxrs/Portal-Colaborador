@@ -33,6 +33,7 @@ function mapearServico(s) {
     dataFim: s.data_fim,
     status: s.status === "FECHADO" ? "Fechado" : "Aberto",
     numeroRelatorio: s.numero_relatorio || "",
+    arquivado: !!s.arquivado,
   };
 }
 function mapearLancamento(i) {
@@ -77,6 +78,7 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnCancelarConfirmacao").addEventListener("click", fecharConfirmacao);
   document.getElementById("btnOkConfirmacao").addEventListener("click", confirmarOk);
 
+  document.getElementById("filtroServicos").addEventListener("change", carregarServicos);
   document.getElementById("btnDadosBancarios").addEventListener("click", abrirModalDadosBancarios);
   document.getElementById("btnCancelarDadosBancarios").addEventListener("click", fecharModalDadosBancarios);
   document.getElementById("btnSalvarDadosBancarios").addEventListener("click", salvarDadosBancarios);
@@ -88,9 +90,11 @@ async function carregarServicos() {
 
   try {
     const res = await chamarApi("/rpc/servicos");
-    servicos = (res.servicos || []).map(mapearServico);
+    const filtro = document.getElementById("filtroServicos")?.value || "ativos";
+    servicos = (res.servicos || []).map(mapearServico).filter((srv) =>
+      filtro === "todos" ? true : filtro === "arquivados" ? srv.arquivado : !srv.arquivado);
     if (servicos.length === 0) {
-      container.innerHTML = `<p class="vazio">Nenhum serviço cadastrado ainda. Clique em "+ Novo Serviço".</p>`;
+      container.innerHTML = `<p class="vazio">Nenhum serviço neste filtro.</p>`;
       return;
     }
 
@@ -103,16 +107,37 @@ async function carregarServicos() {
       div.innerHTML = `
         <div style="flex:1; cursor:pointer;">
           <div class="serv-titulo">${escapeHTML(srv.embarcacao)} — ${escapeHTML(srv.local)}</div>
-          <div class="serv-sub">${escapeHTML(srv.idServico)} · Início: ${escapeHTML(formatarDataPt(srv.dataInicio))}${srv.dataFim ? " · Fim: " + escapeHTML(formatarDataPt(srv.dataFim)) : ""}</div>
+          <div class="serv-sub">${escapeHTML(srv.numeroRelatorio || srv.idServico)} · Início: ${escapeHTML(formatarDataPt(srv.dataInicio))}${srv.dataFim ? " · Fim: " + escapeHTML(formatarDataPt(srv.dataFim)) : ""}</div>
         </div>
         <span class="status-servico status-${escapeHTML(String(srv.status || "").replace(/[^a-zA-Z0-9-]/g, ""))}">${escapeHTML(srv.status)}</span>
+        ${srv.arquivado ? '<span class="status-servico">Arquivado</span>' : ""}
         <button class="btn-relatorio" title="Ver relatório">📄 Relatório</button>
+        <button class="btn-icone btn-arquivar" title="${srv.arquivado ? "Desarquivar" : "Arquivar"}">${srv.arquivado ? "📤" : "🗄️"}</button>
+        <button class="btn-icone btn-excluir-servico" title="Excluir serviço">🗑️</button>
       `;
 
       div.querySelector("div").addEventListener("click", () => selecionarServico(srv));
       div.querySelector(".btn-relatorio").addEventListener("click", (e) => {
         e.stopPropagation();
         window.location.href = `./rpc-relatorio.html?idServico=${encodeURIComponent(srv.idServico)}`;
+      });
+      div.querySelector(".btn-arquivar").addEventListener("click", async (e) => {
+        e.stopPropagation();
+        await chamarApi(`/rpc/servicos/${srv.idServico}/arquivar`, {
+          method: "POST",
+          body: JSON.stringify({ arquivado: !srv.arquivado }),
+        });
+        await carregarServicos();
+      });
+      div.querySelector(".btn-excluir-servico").addEventListener("click", (e) => {
+        e.stopPropagation();
+        abrirConfirmacao("Excluir serviço",
+          `Excluir o serviço ${srv.numeroRelatorio || ""} (${srv.embarcacao}) e todos os lançamentos?`,
+          async () => {
+            await chamarApi(`/rpc/servicos/${srv.idServico}`, { method: "DELETE" });
+            document.getElementById("areaServico").classList.add("hidden");
+            await carregarServicos();
+          });
       });
 
       container.appendChild(div);
@@ -137,7 +162,11 @@ function selecionarServico(srv) {
   statusEl.textContent = srv.status;
   statusEl.className = "status-servico status-" + String(srv.status || "").replace(/[^a-zA-Z0-9-]/g, "");
   document.getElementById("servicoInfo").textContent =
-    `Serviço ${srv.idServico} · Início: ${formatarDataPt(srv.dataInicio)}${srv.dataFim ? " · Fim: " + formatarDataPt(srv.dataFim) : ""}`;
+    `Relatório ${srv.numeroRelatorio || ""} · Início: ${formatarDataPt(srv.dataInicio)}${srv.dataFim ? " · Fim: " + formatarDataPt(srv.dataFim) : ""}`;
+  const fechado = srv.status === "Fechado";
+  document.getElementById("btnFecharServico").style.display = fechado ? "none" : "";
+  document.getElementById("btnLancarAdiantamento").style.display = fechado ? "none" : "";
+  document.getElementById("btnLancarDespesa").style.display = fechado ? "none" : "";
 
   atualizarResumo();
   carregarLancamentos();
@@ -199,6 +228,7 @@ function previewComprovante(comprovante) {
 }
 
 function acoesLancamento(tipo, item) {
+  if (servicoAtual?.status === "Fechado") return "—";
   return `<button type="button" class="btn-icone" title="Atualizar" data-acao="editar" data-tipo="${tipo}" data-id="${escapeHTML(item.id)}">🔄</button>
     <button type="button" class="btn-icone" title="Deletar" data-acao="excluir" data-tipo="${tipo}" data-id="${escapeHTML(item.id)}">🗑️</button>`;
 }

@@ -40,6 +40,14 @@
           <label>Meus Serviços / Operações</label>
           <button class="btn-mini" id="btnNovoServico">+ Novo Serviço</button>
         </div>
+        <div class="form-group">
+          <label for="filtroServicos">Filtrar serviços</label>
+          <select id="filtroServicos">
+            <option value="ativos">Ativos</option>
+            <option value="arquivados">Arquivados</option>
+            <option value="todos">Todos</option>
+          </select>
+        </div>
         <div id="listaServicos" class="lista-servicos">
           <p class="vazio">Carregando serviços...</p>
         </div>
