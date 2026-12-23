@@ -41,7 +41,7 @@ async function carregarBases() {
   select.innerHTML = "";
   const lista = document.getElementById("listaBases");
   lista.innerHTML = `<table style="border-collapse:collapse;width:100%;table-layout:fixed"><thead><tr>` +
-    ["BASE","LÍDER","CÓD. ATIVAÇÃO","AÇÕES"].map(c=>`<th style="background:#1677ff;color:#fff;border:1px solid #ddd;padding:8px;text-align:left;word-break:break-word">${c}</th>`).join("") +
+    ["BASE","LÍDER","COLABORADORES","CÓD. ATIVAÇÃO","AÇÕES"].map(c=>`<th style="background:#1677ff;color:#fff;border:1px solid #ddd;padding:8px;text-align:left;word-break:break-word">${c}</th>`).join("") +
     `</tr></thead><tbody></tbody></table>`;
   const tbody = lista.querySelector("tbody");
   for (const base of bases) {
@@ -56,6 +56,7 @@ async function carregarBases() {
       tr.innerHTML =
         `<td style="border:1px solid #ddd;padding:8px;word-break:break-word"><strong>${esc(base.codigo)}</strong><br>${esc(base.nome)}</td>` +
         `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${lider ? `👷 <strong>${esc(lider.nome)}</strong><br>(${esc(lider.codigo)})` : "Sem líder"}</td>` +
+        `<td style="border:1px solid #ddd;padding:8px;text-align:center"><strong>${base.total_colaboradores ?? 0}</strong></td>` +
         `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${lider?.ativacaoPendente || codigoAtivacao ? "Pendente" : lider ? "Ativado" : "-"}</td>` +
         `<td style="border:1px solid #ddd;padding:8px"></td>`;
       if (lider) {

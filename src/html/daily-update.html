@@ -33,6 +33,28 @@
 
       <div id="mensagem" class="mensagem"></div>
 
+      <details class="card" id="cardHistoricoDaily">
+        <summary>🗂️ Histórico de atendimentos</summary>
+        <p class="ajuda">OS já concluídas (✅ atendido / ❌ não atendido) e excluídas do molde.</p>
+        <div class="grade">
+          <div class="form-group"><label for="histMes">Mês/ano</label>
+            <input type="month" id="histMes"></div>
+          <div class="form-group"><label for="histAno">Ano (sem mês = ano todo)</label>
+            <input type="number" id="histAno" min="2020" max="2100" placeholder="Ex.: 2026"></div>
+          <div class="form-group hidden" id="grupoHistBase"><label for="histBase">Base</label>
+            <input type="text" id="histBase" placeholder="Ex.: EQT-ITA"></div>
+        </div>
+        <div class="acoes">
+          <button class="btn" id="btnBuscarHistoricoDaily" type="button">Buscar histórico</button>
+          <button class="btn btn-secundario" id="btnPdfHistoricoDaily" type="button">🖨️ PDF do filtro</button>
+        </div>
+        <div id="historicoDailyResumo" class="ajuda" style="margin-top:0.75rem"></div>
+        <div id="historicoDailyLista"></div>
+      </details>
+      <details class="card">
+        <summary>📋 Navios e OS do molde</summary>
+        <div id="listaMolde"><p class="ajuda">Carregando...</p></div>
+      </details>
       <details class="card" id="cardCadastroMolde">
         <summary>➕ Cadastrar navio / OS no molde</summary>
         <p class="ajuda">Cadastre só <strong>navio + OS-EQT</strong> e preencha o restante pela Programação no card abaixo. Os demais campos são opcionais. Só entram no update os navios salvos aqui; OS nova de navio já salvo entra como bloco novo.</p>
@@ -58,8 +80,6 @@
         <button class="btn" id="btnSalvarOs" type="button">Salvar no molde</button>
         <button class="btn btn-secundario hidden" id="btnCancelarEdicaoOs" type="button">Cancelar edição</button>
       </details>
-
-
       <details class="card">
         <summary>📥 Preencher pela Programação</summary>
         <p class="ajuda">Envie a Programação de Atendimentos da empresa (PDF ou Excel). Para cada OS-EQT já cadastrada no molde, o sistema preenche cliente, OS do cliente, serviço e porto/local. OS nova de navio já salvo é oferecida para adicionar; navio fora do molde é ignorado.</p>
@@ -75,39 +95,14 @@
         <button class="btn btn-secundario" id="btnProgramacaoTexto" type="button">Preencher pelo texto</button>
         <div id="resultadoProgramacao" class="ajuda"></div>
       </details>
-
       <details class="card">
-        <summary>📋 Navios e OS do molde</summary>
-        <div id="listaMolde"><p class="ajuda">Carregando...</p></div>
-      </details>
-
-      <details class="card" id="cardHistoricoDaily">
-        <summary>🗂️ Histórico de atendimentos</summary>
-        <p class="ajuda">OS já concluídas (✅ atendido / ❌ não atendido) e excluídas do molde.</p>
-        <div class="grade">
-          <div class="form-group"><label for="histMes">Mês/ano</label>
-            <input type="month" id="histMes"></div>
-          <div class="form-group"><label for="histAno">Ano (sem mês = ano todo)</label>
-            <input type="number" id="histAno" min="2020" max="2100" placeholder="Ex.: 2026"></div>
-          <div class="form-group hidden" id="grupoHistBase"><label for="histBase">Base</label>
-            <input type="text" id="histBase" placeholder="Ex.: EQT-ITA"></div>
-        </div>
-        <div class="acoes">
-          <button class="btn" id="btnBuscarHistoricoDaily" type="button">Buscar histórico</button>
-          <button class="btn btn-secundario" id="btnPdfHistoricoDaily" type="button">🖨️ PDF do filtro</button>
-        </div>
-        <div id="historicoDailyResumo" class="ajuda" style="margin-top:0.75rem"></div>
-        <div id="historicoDailyLista"></div>
-      </details>
-
-      <details class="card">
-        <summary>📥 Atualizar pelo line-up ou prospecto</summary>
+        <summary>📥 Atualizar por line-up/prospecto</summary>
         <p class="ajuda">Navios fora do molde são ignorados — nunca entram no update.</p>
         <div class="form-group">
           <label for="arquivoLineup">Line-up (Excel .xlsx ou PDF)</label>
           <input type="file" id="arquivoLineup" accept=".xlsx,.xls,.pdf">
         </div>
-        <button class="btn" id="btnImportarLineup" type="button">Importar line-up</button>
+        <button class="btn" id="btnImportarLineup" type="button">Preencher pelo line-up</button>
         <div class="form-group" style="margin-top:1rem">
           <label for="textoProspecto">Ou cole o texto do prospecto do agente</label>
           <textarea id="textoProspecto" rows="6" placeholder="MV NOME&#10;ETA: 26/12 AM&#10;ETB: 29/12&#10;ETC: 01/01"></textarea>
@@ -115,7 +110,6 @@
         <button class="btn btn-secundario" id="btnImportarTexto" type="button">Atualizar pelo texto</button>
         <div id="resultadoImportacao" class="ajuda"></div>
       </details>
-
       <details class="card">
         <summary>📤 Gerar update</summary>
         <button class="btn" id="btnGerar" type="button">Gerar update</button>
@@ -125,7 +119,7 @@
           <textarea id="saida" rows="18" readonly placeholder="Clique em Gerar update..."></textarea>
         </div>
         <div class="acoes">
-          <button class="btn" id="btnCompartilhar" type="button">📲 Compartilhar</button>
+          <button class="btn btn-whatsapp" id="btnCompartilhar" type="button" aria-label="Compartilhar no WhatsApp"><span class="icone-whatsapp"><svg viewBox="0 0 32 32" aria-hidden="true" width="20" height="20"><path fill="currentColor" d="M16 3C9.4 3 4 8.3 4 14.9c0 2.3.7 4.5 1.9 6.4L4 29l7.9-2c1.2.7 2.6 1 4.1 1 6.6 0 12-5.3 12-11.9S22.6 3 16 3Zm5.8 16.9c-.3.8-1.5 1.5-2.1 1.6-.5.1-1.2.2-3.8-.8-3.2-1.3-5.3-4.6-5.4-4.8-.2-.2-1.3-1.8-1.3-3.4s.8-2.4 1.1-2.7c.3-.3.6-.4.9-.4h.6c.2 0 .5-.1.7.6l1 2.4c.1.2.1.4 0 .6l-.4.7-.4.5c-.1.2-.3.4-.1.7.1.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.3 1.5Z"/></svg></span><span class="texto-whatsapp">WhatsApp</span></button>
           <button class="btn btn-secundario" id="btnCopiar" type="button">📋 Copiar</button>
           <button class="btn btn-secundario" id="btnBaixar" type="button">⬇️ Baixar .txt</button>
         </div>

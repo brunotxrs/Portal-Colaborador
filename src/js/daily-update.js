@@ -765,7 +765,7 @@ async function textoDoPdf(arquivo) {
 
 function mostrarResultadoProgramacao(linhas) {
   $("resultadoProgramacao").innerHTML =
-    linhas.map((l) => `<p>${escapeHTML(l)}</p>`).join("");
+    linhas.map((l) => l.startsWith("<div") ? l : `<p>${escapeHTML(l)}</p>`).join("");
 }
 
 async function aplicarProgramacao(registros) {
@@ -851,19 +851,17 @@ async function aplicarProgramacao(registros) {
     adicionadas++;
   }
 
-  const resumo = [
-    `✅ Programação lida: ${registros.length} OS encontradas.`,
-    preenchidas.length ? `Preenchidas/atualizadas (${preenchidas.length}): ${preenchidas.join("; ")}.` : "",
-    adicionadas ? `OS novas adicionadas: ${adicionadas}.` : "",
-    novas.length && !adicionadas ? `OS novas de navios do molde não adicionadas: ${novas.length}.` : "",
-    naoEncontradas.length
-      ? `Não encontradas na Programação (mantidas como estão): ${naoEncontradas.join("; ")}.`
-      : "",
-    ignoradas.length
-      ? `Ignoradas por navio fora do molde (${ignoradas.length}): ${ignoradas.join("; ")}.`
-      : "",
-    ...divergencias,
-  ].filter(Boolean);
+  const secao = (titulo, itens) => itens.length
+    ? `<strong>${titulo} (${itens.length})</strong><ul>${itens.map((i) => `<li>${escapeHTML(i)}</li>`).join("")}</ul>` : "";
+  const resumoHtml = `<div class="resultado-lista">` +
+    `<p>✅ <strong>Programação lida:</strong> ${registros.length} OS encontradas.</p>` +
+    secao("Preenchidas/atualizadas", preenchidas) +
+    (adicionadas ? `<p>➕ <strong>OS novas adicionadas:</strong> ${adicionadas}</p>` : "") +
+    secao("Não encontradas na Programação (mantidas)", naoEncontradas) +
+    secao("Ignoradas por navio fora do molde", ignoradas) +
+    secao("Divergências para conferir", divergencias) +
+    `</div>`;
+  const resumo = [resumoHtml];
   mostrarResultadoProgramacao(resumo);
   mostrarMensagem("mensagem", "✅ Molde preenchido pela Programação.", "sucesso");
   await carregarMolde();

@@ -101,3 +101,10 @@ textarea { font-family: monospace; }
   #historicoPrint thead { display: table-header-group; }
   #historicoPrint tr { page-break-inside: avoid; }
 }
+
+.btn-whatsapp { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; }
+.icone-whatsapp { font-size:1.15rem; line-height:1; }
+@media (max-width:40rem) { .texto-whatsapp { display:none; } .btn-whatsapp { min-width:3.25rem; } }
+.resultado-lista { text-align:left; }
+.resultado-lista ul { margin:.35rem 0 .75rem 1.15rem; padding:0; }
+.resultado-lista li { margin:.25rem 0; }
