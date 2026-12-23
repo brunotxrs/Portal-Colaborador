@@ -61,8 +61,8 @@ async function carregarBases() {
       if (lider) {
         const acoes = tr.lastElementChild;
         if (codigoAtivacao) {
-          const btn=document.createElement("button"); btn.type="button"; btn.textContent="📲 Compartilhar acesso";
-          btn.title="Compartilhar link de primeiro acesso do líder"; btn.style.cssText="display:block;margin:0 auto 4px";
+          const btn=document.createElement("button"); btn.type="button"; btn.className="btn-compartilhar-whatsapp"; btn.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9.4 3 4 8.3 4 14.9c0 2.3.7 4.5 1.9 6.4L4 29l7.9-2c1.2.7 2.6 1 4.1 1 6.6 0 12-5.3 12-11.9S22.6 3 16 3Zm5.8 16.9c-.3.8-1.5 1.5-2.1 1.6-.5.1-1.2.2-3.8-.8-3.2-1.3-5.3-4.6-5.4-4.8-.2-.2-1.3-1.8-1.3-3.4s.8-2.4 1.1-2.7c.3-.3.6-.4.9-.4h.6c.2 0 .5-.1.7.6l1 2.4c.1.2.1.4 0 .6l-.4.7-.4.5c-.1.2-.3.4-.1.7.1.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.3 1.5Z"/></svg><span>Compartilhar</span>';
+          btn.title="Compartilhar link de primeiro acesso do líder no WhatsApp"; btn.setAttribute("aria-label", btn.title); btn.style.cssText="display:flex;margin:0 auto 4px";
           btn.addEventListener("click", async () => {
             try {
               const r = await compartilharPrimeiroAcesso({ nome: lider.nome, base: base.codigo,
@@ -156,10 +156,21 @@ document.getElementById("btnCriarLider").addEventListener("click", async () => {
   const codigoLider = document.getElementById("liderCodigo").value.trim();
   const nomeLider = document.getElementById("liderNome").value.trim();
   const emailLider = document.getElementById("liderEmail").value.trim();
-  if (!baseId) return mensagem("resultadoMaster", "❌ Crie ou selecione uma base primeiro.");
-  if (!codigoLider) return mensagem("resultadoMaster", "❌ Informe o código do líder.");
-  if (nomeLider.length < 2) return mensagem("resultadoMaster", "❌ Informe o nome completo do líder.");
-  if (emailLider && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLider)) {
+  const sexoLider = document.getElementById("liderSexo").value;
+  const faltantes = [
+    [!baseId, "Base", "liderBase"],
+    [!codigoLider, "Código do líder", "liderCodigo"],
+    [nomeLider.length < 2, "Nome do líder", "liderNome"],
+    [!emailLider, "E-mail do líder", "liderEmail"],
+    [!sexoLider, "Sexo", "liderSexo"],
+  ].filter(([falta]) => falta);
+  if (faltantes.length) {
+    document.getElementById(faltantes[0][2]).focus();
+    return mensagem("resultadoMaster",
+      `❌ Preencha todas as informações. Falta: ${faltantes.map(([, rotulo]) => rotulo).join(", ")}.`);
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLider)) {
+    document.getElementById("liderEmail").focus();
     return mensagem("resultadoMaster", "❌ Informe um e-mail válido para o líder.");
   }
   try {
@@ -168,8 +179,8 @@ document.getElementById("btnCriarLider").addEventListener("click", async () => {
       body: JSON.stringify({
         codigo: document.getElementById("liderCodigo").value.trim(),
         nome: document.getElementById("liderNome").value.trim(),
-        email: document.getElementById("liderEmail").value.trim() || undefined,
-        sexo: document.getElementById("liderSexo").value || undefined,
+        email: emailLider,
+        sexo: sexoLider,
       }),
     });
     guardarCodigoAtivacao(dados.lider.id, dados.codigoAtivacao);

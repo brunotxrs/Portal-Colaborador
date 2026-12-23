@@ -249,3 +249,7 @@ body { padding: 20px; }
   padding-left: 0.5rem; padding-right: 0.5rem;
 }
 .mensagem-item .btn { width: auto; margin-top: 0.5rem; margin-right: 0.5rem; }
+
+.colab-acoes .btn-compartilhar-whatsapp { display:flex; align-items:center; justify-content:center; gap:5px; color:#128c4a; font-size:12px; font-weight:700; line-height:1.1; white-space:normal; overflow-wrap:anywhere; }
+.btn-compartilhar-whatsapp svg { width:17px; height:17px; flex:0 0 17px; }
+@media (max-width: 560px) { .colab-acoes .btn-compartilhar-whatsapp { font-size:11px; gap:3px; } .btn-compartilhar-whatsapp svg { width:15px; height:15px; flex-basis:15px; } }

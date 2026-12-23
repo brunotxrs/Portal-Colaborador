@@ -94,8 +94,17 @@ async function cadastrarColaborador() {
   const codigo = document.getElementById("colabCodigo").value.trim();
   const nome = document.getElementById("colabNome").value.trim();
   const funcao = document.getElementById("colabPerfil").value.trim();
-  if (!codigo || !nome || !funcao) {
-    return mostrarMensagem("msgColab", "Código, Nome e Perfil são obrigatórios.", "erro");
+  const sexo = document.getElementById("colabSexo").value;
+  const faltantes = [
+    [!codigo, "Código Funcional", "colabCodigo"],
+    [nome.length < 2, "Nome Completo", "colabNome"],
+    [!funcao, "Perfil / Função", "colabPerfil"],
+    [!sexo, "Sexo", "colabSexo"],
+  ].filter(([falta]) => falta);
+  if (faltantes.length) {
+    document.getElementById(faltantes[0][2]).focus();
+    return mostrarMensagem("msgColab",
+      `Preencha todas as informações. Falta: ${faltantes.map(([, rotulo]) => rotulo).join(", ")}. Somente a foto é opcional.`, "erro");
   }
   const btn = document.getElementById("btnAddColab");
   btn.disabled = true;
@@ -104,14 +113,14 @@ async function cadastrarColaborador() {
     const dados = await chamarApi("/usuarios", {
       method: "POST",
       body: JSON.stringify({
-        codigo, nome, funcao, sexo: document.getElementById("colabSexo").value || undefined,
+        codigo, nome, funcao, sexo,
         perfil: funcao.toUpperCase() === "LIDER" ? "LIDER" : "COLABORADOR",
         fotoUrl: fotoColaboradorDataUrl || undefined,
       }),
     });
     guardarCodigoColab(dados.usuario.id, dados.codigoAtivacao);
     mostrarMensagem("msgColab",
-      `✅ Colaborador cadastrado. Use 📲 Compartilhar acesso na tabela para enviar o link já preenchido (código: ${dados.codigoAtivacao}).`, "sucesso");
+      `✅ Colaborador cadastrado. Use Compartilhar no WhatsApp na tabela para enviar o link já preenchido (código: ${dados.codigoAtivacao}).`, "sucesso");
     await carregarColaboradores();
     document.getElementById("colabCodigo").value = "";
     document.getElementById("colabNome").value = "";
@@ -341,13 +350,16 @@ async function carregarColaboradores() {
         return botao;
       };
       if (codigoAtivacao) {
-        acoes.append(criarBotao("📲 Compartilhar acesso", "Compartilhar link de primeiro acesso", async () => {
+        const btnCompartilhar = criarBotao("", "Compartilhar link de primeiro acesso no WhatsApp", async () => {
           try {
             const r = await compartilharPrimeiroAcesso({ nome: usuario.nome,
               base: lider.base || lider.baseCodigo, matricula: usuario.codigo, codigoAtivacao });
             if (r === "copiado") mostrarMensagem("msgColab", "✅ Mensagem com link de primeiro acesso copiada. Cole no WhatsApp do colaborador.", "sucesso");
           } catch { mostrarMensagem("msgColab", "❌ Não foi possível compartilhar. Passe o código de ativação manualmente.", "erro"); }
-        }));
+        });
+        btnCompartilhar.classList.add("btn-compartilhar-whatsapp");
+        btnCompartilhar.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9.4 3 4 8.3 4 14.9c0 2.3.7 4.5 1.9 6.4L4 29l7.9-2c1.2.7 2.6 1 4.1 1 6.6 0 12-5.3 12-11.9S22.6 3 16 3Zm5.8 16.9c-.3.8-1.5 1.5-2.1 1.6-.5.1-1.2.2-3.8-.8-3.2-1.3-5.3-4.6-5.4-4.8-.2-.2-1.3-1.8-1.3-3.4s.8-2.4 1.1-2.7c.3-.3.6-.4.9-.4h.6c.2 0 .5-.1.7.6l1 2.4c.1.2.1.4 0 .6l-.4.7-.4.5c-.1.2-.3.4-.1.7.1.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.3 1.5Z"/></svg><span>Compartilhar</span>';
+        acoes.append(btnCompartilhar);
       }
       acoes.append(
         criarBotao("🦺 EPI", "Movimentações de EPI do colaborador", () => abrirEpiColaborador(usuario)),

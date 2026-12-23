@@ -490,3 +490,6 @@ input[type="date"], input[type="month"], input[type="email"], textarea {
     display: none !important;
   }
 }
+
+.btn-compartilhar-whatsapp { align-items:center; justify-content:center; gap:5px; color:#128c4a; font-size:12px; font-weight:700; line-height:1.1; white-space:normal; overflow-wrap:anywhere; max-width:100%; }
+.btn-compartilhar-whatsapp svg { width:17px; height:17px; flex:0 0 17px; }
