@@ -185,7 +185,7 @@ async function entrar() {
   const senha = document.getElementById("senha").value.trim();
 
   if (!base) return mostrarMensagem("mensagemLogin", "Selecione a Base / Unidade.", "erro");
-  if (!codigo) return mostrarMensagem("mensagemLogin", "Informe o código funcional.", "erro");
+  if (!codigo) return mostrarMensagem("mensagemLogin", "Informe a matrícula.", "erro");
 
   const btn = document.getElementById("btnEntrar");
   btn.disabled = true;

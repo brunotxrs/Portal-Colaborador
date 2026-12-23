@@ -47,8 +47,8 @@ O front-end é estático (HTML/CSS/JavaScript) e consome a **Portal Colaborador 
 ## 🧩 Módulos
 
 ### 🔐 Autenticação e primeiro acesso
-- Login por **base + código funcional + senha**, com sessão revogável emitida pela API.
-- **Primeiro acesso:** quem ainda não tem senha informa base e código, e o sistema pede o **código de ativação** (uso único, gerado pelo líder/Master) para criar a senha.
+- Login por **base + matrícula + senha**, com sessão revogável emitida pela API.
+- **Primeiro acesso:** quem ainda não tem senha informa base e matrícula, e o sistema pede o **código de ativação** (uso único, gerado pelo líder/Master) para criar a senha.
 - Mostrar/ocultar senha com ícone de olho; mensagens de erro claras e específicas na tela.
 - Menu principal com foto (ou inicial), nome, matrícula, badge de perfil e os cards dos módulos. O avatar é clicável para salvar/trocar a foto de perfil.
 - Nova tentativa automática quando a API está "acordando" na hospedagem gratuita.

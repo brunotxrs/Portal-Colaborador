@@ -96,7 +96,7 @@ async function cadastrarColaborador() {
   const funcao = document.getElementById("colabPerfil").value.trim();
   const sexo = document.getElementById("colabSexo").value;
   const faltantes = [
-    [!codigo, "Código Funcional", "colabCodigo"],
+    [!codigo, "Matrícula", "colabCodigo"],
     [nome.length < 2, "Nome Completo", "colabNome"],
     [!funcao, "Perfil / Função", "colabPerfil"],
     [!sexo, "Sexo", "colabSexo"],

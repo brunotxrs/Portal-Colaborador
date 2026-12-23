@@ -172,7 +172,7 @@ document.getElementById("btnCriarLider").addEventListener("click", async () => {
   const sexoLider = document.getElementById("liderSexo").value;
   const faltantes = [
     [!baseId, "Base", "liderBase"],
-    [!codigoLider, "Código do líder", "liderCodigo"],
+    [!codigoLider, "Matrícula do líder", "liderCodigo"],
     [nomeLider.length < 2, "Nome do líder", "liderNome"],
     [!emailLider, "E-mail do líder", "liderEmail"],
     [!sexoLider, "Sexo", "liderSexo"],
