@@ -354,6 +354,6 @@
 }
 .mensagem-item .btn { width: auto; margin-top: 0.5rem; margin-right: 0.5rem; }
 
-.btn-icone-config{display:block;margin:.75rem auto 0;border:0;background:transparent;font-size:1.6rem;cursor:pointer;padding:.35rem}
+.btn-icone-config{margin-left:auto;border:0;background:transparent;font-size:1.6rem;cursor:pointer;padding:.35rem;line-height:1}
 .modal-configuracoes{max-width:22rem}
 .modal-configuracoes .btn{width:100%}

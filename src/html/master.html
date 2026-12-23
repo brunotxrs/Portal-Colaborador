@@ -95,7 +95,7 @@
           <input type="text" id="liderNome" placeholder="Nome completo">
         </div>
         <div class="form-group">
-          <label for="liderEmail">E-mail do líder</label>
+          <div class="form-group"><label for="liderSexo">Sexo</label><select id="liderSexo"><option value="">Selecione</option><option value="MASCULINO">Masculino</option><option value="FEMININO">Feminino</option></select></div><label for="liderEmail">E-mail do líder</label>
           <input type="email" id="liderEmail" placeholder="lider@empresa.com">
         </div>
         <button class="btn" id="btnCriarLider">Criar líder e gerar código de ativação</button>
@@ -129,7 +129,7 @@
       <div class="form-group"><label for="editarLiderCodigo">Código</label><input type="text" id="editarLiderCodigo"></div>
       <div class="form-group"><label for="editarLiderNome">Nome</label><input type="text" id="editarLiderNome"></div>
       <div class="form-group"><label for="editarLiderEmail">E-mail</label><input type="email" id="editarLiderEmail"></div>
-      <label><input type="checkbox" id="editarLiderRegenerar"> Gerar novo código de ativação</label>
+      <div class="form-group"><label for="editarLiderSexo">Sexo</label><select id="editarLiderSexo"><option value="">Selecione</option><option value="MASCULINO">Masculino</option><option value="FEMININO">Feminino</option></select></div><label><input type="checkbox" id="editarLiderRegenerar"> Gerar novo código de ativação</label>
       <div id="mensagemEditarLider" class="mensagem"></div>
       <div class="modal-acoes">
         <button class="btn btn-secundario btnFecharModal" type="button">Cancelar</button>

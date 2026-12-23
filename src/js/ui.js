@@ -179,7 +179,7 @@ export function mostrarAvisoOperador(mensagem, opcoes = {}) {
       ${ehColaborador && !opcoes.semBotao
         ? '<br><button type="button" data-msg-lider style="background:#1677ff;color:#fff;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:13px">✉️ Enviar mensagem ao líder</button>'
         : ""}</div>
-    <div class="bonequinho">👷</div>`;
+    <div class="bonequinho"><img src="${prefixoAssets()}operador${sessao?.sexo === "FEMININO" ? "a" : ""}-mao-levantada.webp" alt="Operador(a) avisando" width="64" height="64" style="border-radius:50%;object-fit:cover;display:block"></div>`;
   document.body.appendChild(aviso);
   aviso.querySelector("button").addEventListener("click", () => aviso.remove());
   aviso.querySelector("[data-msg-lider]")?.addEventListener("click", () => {
@@ -402,6 +402,9 @@ export async function comEnvioNavio(fn, texto = "Enviando relatório...") {
 function prefixoTelas() {
   return window.location.pathname.includes("/src/html/") ? "./" : "./src/html/";
 }
+function prefixoAssets() {
+  return window.location.pathname.includes("/src/html/") ? "../assets/img/" : "./src/assets/img/";
+}
 
 function formatarEtaCurta(eta) {
   const texto = String(eta || "");
@@ -531,7 +534,7 @@ export async function mostrarNotificacaoMensagens(destino = "") {
       </button>
       <button type="button" class="aviso-mensagens-ir hidden">Ir ver mensagem</button>
     </div>
-    <span class="aviso-mensagens-emoji" aria-hidden="true">👷</span>`;
+    <img class="aviso-mensagens-emoji" src="${prefixoAssets()}operador${primeiraNaoLida?.remetente_sexo === "FEMININO" ? "a" : ""}-mao-levantada.webp" alt="Operador(a) com a mão levantada" width="72" height="72" style="border-radius:50%;object-fit:cover">`;
   const btnTexto = aviso.querySelector(".aviso-mensagens-texto");
   const btnIr = aviso.querySelector(".aviso-mensagens-ir");
   btnTexto.addEventListener("click", () => {

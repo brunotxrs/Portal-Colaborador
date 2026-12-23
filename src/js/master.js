@@ -152,12 +152,14 @@ document.getElementById("btnCriarLider").addEventListener("click", async () => {
         codigo: document.getElementById("liderCodigo").value.trim(),
         nome: document.getElementById("liderNome").value.trim(),
         email: document.getElementById("liderEmail").value.trim() || undefined,
+        sexo: document.getElementById("liderSexo").value || undefined,
       }),
     });
     guardarCodigoAtivacao(dados.lider.id, dados.codigoAtivacao);
     document.getElementById("liderCodigo").value = "";
     document.getElementById("liderNome").value = "";
     document.getElementById("liderEmail").value = "";
+    document.getElementById("liderSexo").value = "";
     fecharModais();
     await carregarBases();
   } catch (err) {
@@ -287,14 +289,14 @@ function ativarOlhoSenha(campo) {
   campo.style.paddingRight = "2.75rem";
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.textContent = "🙈";
+  btn.innerHTML = '<img src="../assets/img/operador-senha-oculta.webp" alt="" width="28" height="28" style="border-radius:50%;object-fit:cover;display:block">';
   btn.title = "Mostrar senha";
   btn.setAttribute("aria-label", "Mostrar senha");
   btn.style.cssText = "position:absolute;right:0.35rem;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;font-size:1.1rem;padding:0.25rem";
   btn.addEventListener("click", () => {
     const mostrando = campo.type === "text";
     campo.type = mostrando ? "password" : "text";
-    btn.textContent = mostrando ? "🙈" : "🐵";
+    btn.innerHTML = `<img src="../assets/img/operador-senha-${mostrando ? "oculta" : "visivel"}.webp" alt="" width="28" height="28" style="border-radius:50%;object-fit:cover;display:block">`;
     btn.title = mostrando ? "Mostrar senha" : "Ocultar senha";
     btn.setAttribute("aria-label", btn.title);
     campo.focus();
@@ -335,6 +337,7 @@ function atualizarLider(lider) {
   document.getElementById("editarLiderCodigo").value = lider.codigo || "";
   document.getElementById("editarLiderNome").value = lider.nome || "";
   document.getElementById("editarLiderEmail").value = lider.email || "";
+  document.getElementById("editarLiderSexo").value = lider.sexo || "";
   document.getElementById("editarLiderRegenerar").checked = false;
   abrirModal("modalEditarLider");
 }
@@ -354,7 +357,7 @@ document.getElementById("btnSalvarLider").addEventListener("click", async () => 
   try {
     await chamar(`/mestre/lideres/${liderEditando.id}`, {
       method: "PUT",
-      body: JSON.stringify({ codigo, nome, email: email || undefined }),
+      body: JSON.stringify({ codigo, nome, email: email || undefined, sexo: document.getElementById("editarLiderSexo").value || undefined }),
     });
     if (document.getElementById("editarLiderRegenerar").checked) {
       const dados = await chamar(`/mestre/lideres/${liderEditando.id}/regenerar-ativacao`,

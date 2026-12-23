@@ -103,7 +103,7 @@ async function cadastrarColaborador() {
     const dados = await chamarApi("/usuarios", {
       method: "POST",
       body: JSON.stringify({
-        codigo, nome, funcao,
+        codigo, nome, funcao, sexo: document.getElementById("colabSexo").value || undefined,
         perfil: funcao.toUpperCase() === "LIDER" ? "LIDER" : "COLABORADOR",
         fotoUrl: fotoColaboradorDataUrl || undefined,
       }),
@@ -115,6 +115,7 @@ async function cadastrarColaborador() {
     document.getElementById("colabCodigo").value = "";
     document.getElementById("colabNome").value = "";
     document.getElementById("colabPerfil").value = "";
+    document.getElementById("colabSexo").value = "";
     document.getElementById("colabFoto").value = "";
     document.getElementById("colabFotoPreview").style.display = "none";
     fotoColaboradorDataUrl = "";
@@ -360,6 +361,7 @@ function editarColaborador(usuario) {
   document.getElementById("editarColabCodigo").value = usuario.codigo || "";
   document.getElementById("editarColabNome").value = usuario.nome || "";
   document.getElementById("editarColabFuncao").value = usuario.funcao || usuario.perfil || "";
+  document.getElementById("editarColabSexo").value = usuario.sexo || "";
   document.getElementById("editarColabRegenerar").checked = false;
   document.getElementById("modalEditarColaborador").classList.remove("hidden");
 }
@@ -382,7 +384,7 @@ document.getElementById("btnSalvarColab").addEventListener("click", async () => 
   try {
     await chamarApi(`/usuarios/${colaboradorEditando.id}`, {
       method: "PUT",
-      body: JSON.stringify({ codigo, nome, funcao,
+      body: JSON.stringify({ codigo, nome, funcao, sexo: document.getElementById("editarColabSexo").value || undefined, sexo: document.getElementById("colabSexo").value || undefined,
         perfil: funcao.toUpperCase() === "LIDER" ? "LIDER" : "COLABORADOR" }),
     });
     if (document.getElementById("editarColabRegenerar").checked) {

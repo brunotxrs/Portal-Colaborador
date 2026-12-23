@@ -299,14 +299,14 @@ function ativarOlhoSenha(campo) {
   campo.style.paddingRight = "2.75rem";
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.textContent = "🙈";
+  btn.innerHTML = '<img src="./src/assets/img/operador-senha-oculta.webp" alt="" width="28" height="28" style="border-radius:50%;object-fit:cover;display:block">';
   btn.title = "Mostrar senha";
   btn.setAttribute("aria-label", "Mostrar senha");
   btn.style.cssText = "position:absolute;right:0.35rem;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;font-size:1.1rem;padding:0.25rem";
   btn.addEventListener("click", () => {
     const mostrando = campo.type === "text";
     campo.type = mostrando ? "password" : "text";
-    btn.textContent = mostrando ? "🙈" : "🐵";
+    btn.innerHTML = `<img src="./src/assets/img/operador-senha-${mostrando ? "oculta" : "visivel"}.webp" alt="" width="28" height="28" style="border-radius:50%;object-fit:cover;display:block">`;
     btn.title = mostrando ? "Mostrar senha" : "Ocultar senha";
     btn.setAttribute("aria-label", btn.title);
     campo.focus();
