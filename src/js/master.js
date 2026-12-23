@@ -56,19 +56,32 @@ async function carregarBases() {
       tr.innerHTML =
         `<td style="border:1px solid #ddd;padding:8px;word-break:break-word"><strong>${esc(base.codigo)}</strong><br>${esc(base.nome)}</td>` +
         `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${lider ? `👷 <strong>${esc(lider.nome)}</strong><br>(${esc(lider.codigo)})` : "Sem líder"}</td>` +
-        `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${codigoAtivacao ? `<strong>${esc(codigoAtivacao)}</strong>` : lider?.ativacaoPendente ? "Pendente" : lider ? "Ativado" : "-"}</td>` +
+        `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${lider?.ativacaoPendente || codigoAtivacao ? "Pendente" : lider ? "Ativado" : "-"}</td>` +
         `<td style="border:1px solid #ddd;padding:8px"></td>`;
       if (lider) {
         const acoes = tr.lastElementChild;
-        if (codigoAtivacao) {
+        if (lider.ativacaoPendente || codigoAtivacao) {
           const btn=document.createElement("button"); btn.type="button"; btn.className="btn-compartilhar-whatsapp"; btn.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9.4 3 4 8.3 4 14.9c0 2.3.7 4.5 1.9 6.4L4 29l7.9-2c1.2.7 2.6 1 4.1 1 6.6 0 12-5.3 12-11.9S22.6 3 16 3Zm5.8 16.9c-.3.8-1.5 1.5-2.1 1.6-.5.1-1.2.2-3.8-.8-3.2-1.3-5.3-4.6-5.4-4.8-.2-.2-1.3-1.8-1.3-3.4s.8-2.4 1.1-2.7c.3-.3.6-.4.9-.4h.6c.2 0 .5-.1.7.6l1 2.4c.1.2.1.4 0 .6l-.4.7-.4.5c-.1.2-.3.4-.1.7.1.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.3 1.5Z"/></svg><span>Compartilhar</span>';
           btn.title="Compartilhar link de primeiro acesso do líder no WhatsApp"; btn.setAttribute("aria-label", btn.title); btn.style.cssText="display:flex;margin:0 auto 4px";
           btn.addEventListener("click", async () => {
+            let codigo = codigosAtivacaoLideres[lider.id];
             try {
+              if (!codigo) {
+                const ok = await confirmar("Compartilhar acesso do líder",
+                  `O código de ativação de ${lider.nome} não está disponível nesta sessão. Gerar um novo código para compartilhar pelo WhatsApp? O código anterior será invalidado.`,
+                  "Gerar e compartilhar");
+                if (!ok) return;
+                const dados = await chamar(`/mestre/lideres/${lider.id}/regenerar-ativacao`,
+                  { method: "POST", body: "{}" });
+                codigo = dados.codigoAtivacao;
+                guardarCodigoAtivacao(lider.id, codigo);
+              }
               const r = await compartilharPrimeiroAcesso({ nome: lider.nome, base: base.codigo,
-                matricula: lider.codigo, codigoAtivacao });
+                matricula: lider.codigo, codigoAtivacao: codigo });
               if (r === "copiado") mensagem("resultadoMaster", "✅ Mensagem com link de primeiro acesso copiada. Cole no WhatsApp do líder.");
-            } catch { mensagem("resultadoMaster", "❌ Não foi possível compartilhar. Passe o código manualmente."); }
+            } catch (err) {
+              mensagem("resultadoMaster", "❌ Não foi possível compartilhar: " + mensagemErro(err));
+            }
           });
           acoes.appendChild(btn);
         }
@@ -411,7 +424,7 @@ async function removerSenhaLider(lider) {
     guardarCodigoAtivacao(lider.id, dados.codigoAtivacao);
     await carregarBases();
     await confirmar("Senha removida",
-      `Passe este código de ativação para ${lider.nome} criar a nova senha: ${dados.codigoAtivacao} (válido por 48h)`,
+      `Use o botão Compartilhar na tabela para enviar a ${lider.nome} o link de primeiro acesso já preenchido (válido por 48h).`,
       "Entendi", false);
   } catch (err) {
     await confirmar("Erro", "❌ " + mensagemErro(err), "Entendi", false);
