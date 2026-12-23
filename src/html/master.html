@@ -8,6 +8,7 @@
   <link rel="shortcut icon" href="../assets/favicon/favicon-master.ico" type="image/x-icon">
   <title>Portal do Colaborador - Administrador Master</title>
   <link rel="stylesheet" href="../css/index.css">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 </head>
 <body>
   <div class="login-wrapper">
@@ -103,6 +104,13 @@
         <div id="resultadoMaster" class="mensagem"></div><button class="btn btn-secundario btnFecharModal" type="button">Fechar</button></div></div>
         <h2>Bases existentes</h2>
         <div id="listaBases" style="overflow-x:auto"></div>
+        <h2 style="margin-top:1rem">🗂️ Fechamento anual por base</h2>
+        <p class="subtitle" style="text-align:left">Baixe a planilha BASE-ANO, confira e só depois arquive. Arquivar marca RPC do ano como arquivado e limpa comprovantes antigos; não apaga o banco.</p>
+        <div class="form-group"><label for="fechamentoBase">Base</label><select id="fechamentoBase"></select></div>
+        <div class="form-group"><label for="fechamentoAno">Ano</label><input type="number" id="fechamentoAno" min="2020" max="2100"></div>
+        <button class="btn" id="btnBaixarFechamento" type="button">⬇️ Baixar planilha BASE-ANO</button>
+        <button class="btn btn-secundario" id="btnArquivarFechamento" type="button">Arquivar ano e limpar comprovantes</button>
+        <div id="msgFechamento" class="mensagem"></div>
         <h2 style="margin-top:1rem">✉️ Mensagens dos colaboradores
           <span id="contadorMensagensMaster" class="contador-mensagens hidden"></span></h2>
         <p class="subtitle" style="text-align:left">Mensagens de todas as bases. A mensagem só é marcada como lida ao abrir.</p>

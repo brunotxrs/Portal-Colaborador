@@ -39,7 +39,7 @@ async function carregarBases() {
   const { bases } = await chamar("/mestre/bases");
   const select = document.getElementById("liderBase");
   select.innerHTML = "";
-  const lista = document.getElementById("listaBases");
+  const lista = document.getElementById("listaBases"); const selFech=document.getElementById("fechamentoBase"); if(selFech) selFech.innerHTML="";
   lista.innerHTML = `<table style="border-collapse:collapse;width:100%;table-layout:fixed"><thead><tr>` +
     ["BASE","LÍDER","COLABORADORES","CÓD. ATIVAÇÃO","AÇÕES"].map(c=>`<th style="background:#1677ff;color:#fff;border:1px solid #ddd;padding:8px;text-align:left;word-break:break-word">${c}</th>`).join("") +
     `</tr></thead><tbody></tbody></table>`;
@@ -48,7 +48,7 @@ async function carregarBases() {
     const option = document.createElement("option");
     option.value = base.id;
     option.textContent = `${base.codigo} — ${base.nome}`;
-    select.appendChild(option);
+    select.appendChild(option); if(selFech){const o2=option.cloneNode(true); selFech.appendChild(o2);}
     const lideres = base.lideres?.length ? base.lideres : [null];
     for (const lider of lideres) {
       const tr = document.createElement("tr");
@@ -540,3 +540,23 @@ async function abrirMensagemMaster(item) {
     }
   }
 }
+
+document.getElementById("fechamentoAno").value = new Date().getFullYear() - 1;
+async function dadosFechamento(){ const b=document.getElementById("fechamentoBase").value, a=document.getElementById("fechamentoAno").value; return chamar(`/mestre/fechamento-anual/${b}/${a}`); }
+document.getElementById("btnBaixarFechamento").addEventListener("click", async () => {
+  try {
+    if (typeof XLSX === "undefined") throw new Error("Biblioteca de planilha não carregou. Confira a internet e tente de novo.");
+    const d = await dadosFechamento(); const wb = XLSX.utils.book_new();
+    for (const [nome, linhas] of Object.entries(d.abas)) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(linhas.length ? linhas : [{ aviso: "Sem registros" }]), nome.slice(0,31));
+    XLSX.writeFile(wb, `${d.base.codigo}-${d.ano}.xlsx`);
+    mostrarMensagem("msgFechamento", `✅ Planilha ${d.base.codigo}-${d.ano}.xlsx baixada. Confira antes de arquivar.`, "sucesso");
+  } catch(e){ mostrarMensagem("msgFechamento", "❌ " + mensagemErro(e), "erro"); }
+});
+document.getElementById("btnArquivarFechamento").addEventListener("click", async () => {
+  const ano=document.getElementById("fechamentoAno").value;
+  const ok=await confirmar("Arquivar fechamento anual", `Arquivar ${ano} desta base e limpar os comprovantes RPC antigos? Baixe e confira a planilha antes. O banco não será apagado.`, "Arquivar");
+  if(!ok) return;
+  try { const b=document.getElementById("fechamentoBase").value; const r=await chamar(`/mestre/fechamento-anual/${b}/${ano}/arquivar`,{method:"POST",body:"{}"});
+    mostrarMensagem("msgFechamento", `✅ Ano ${ano} arquivado. Comprovantes limpos: ${r.comprovantesLimpos}.`, "sucesso");
+  } catch(e){ mostrarMensagem("msgFechamento", "❌ " + mensagemErro(e), "erro"); }
+});
