@@ -328,8 +328,12 @@
 
 .base-ajuda { display:block; margin-top:.35rem; font-size:.78rem; color:#b45309; }
 .base-ajuda.hidden { display:none; }
-.card{background: var(--azul);border:1px solid #e6e9ef;border-radius:.75rem;padding:1rem;margin-bottom:1rem}
-.card summary{font-size:1.00rem;font-weight:700;cursor:pointer;list-style:none;color: #fff;}
+.card{background:#fff;border:1px solid #e6e9ef;border-radius:.75rem;padding:1rem;margin-bottom:1rem}
+.card summary{font-size:1.05rem;font-weight:700;cursor:pointer;list-style:none;color:#16324f}
 .card summary::-webkit-details-marker{display:none}
 .card summary::after{content:" ▼";float:right;color:#666}
 .card[open] summary::after{content:" ▲"}
+@media (max-width:40rem){
+  #listaBases table{font-size:.72rem}
+  #listaBases th,#listaBases td{padding:5px 4px !important;word-break:normal !important;overflow-wrap:anywhere}
+}
