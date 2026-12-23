@@ -340,4 +340,4 @@
 
 .card summary{display:flex;align-items:center;gap:.5rem;font-size:.95rem;line-height:1.25}
 .card summary::after{float:none;margin-left:auto;flex:none}
-.card-fechamento summary{color:#1677ff}
+.card-fechamento{padding:0;overflow:hidden}.card-fechamento summary{background:#1677ff;color:#fff;padding:.85rem 1rem}.card-fechamento summary::after{color:#fff}.card-fechamento>*:not(summary){margin-left:1rem;margin-right:1rem}
