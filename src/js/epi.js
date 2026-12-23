@@ -1,4 +1,4 @@
-import { exigirLogin, limparSessao, apiFetch } from "./auth.js";
+import { exigirLogin, encerrarSessao, apiFetch } from "./auth.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador, comEnvioNavio } from "./ui.js";
 
 /* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
@@ -248,8 +248,8 @@ function fecharHistorico() {
   document.getElementById("modalHistorico").classList.add("hidden");
 }
 
-function sair() {
-  limparSessao();
+async function sair() {
+  await encerrarSessao("colaborador");
   window.location.href = "../../index.html";
 }
 

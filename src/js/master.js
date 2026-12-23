@@ -1,5 +1,5 @@
 import { apiFetch, obterTokenMaster, limparTokenMaster,
-  loginMaster, logoutTodos, consumirMensagemSessao } from "./auth.js";
+  loginMaster, logoutTodos, consumirMensagemSessao, temSessaoMaster, restaurarSessaoLembrada, encerrarSessao } from "./auth.js";
 import { mostrarMensagem, escapeHTML } from "./ui.js"; // registra o <portal-footer>
 
 let token = obterTokenMaster();
@@ -106,12 +106,14 @@ async function entrar() {
 /* Token guardado (lembrar acesso): entra direto se ainda vale.
    Se expirou, o apiFetch devolve ao login com retorno p/ ca. */
 const mensagemSessao = consumirMensagemSessao();
-if (mensagemSessao && !token) mensagem("mensagemMaster", "❌ " + mensagemSessao);
-if (token) {
-  mostrarPainelMaster(null).catch((err) => {
-    if (!err.sessaoExpirada) mensagem("mensagemMaster", "❌ " + mensagemErro(err));
-  });
-}
+(async () => {
+  if (!temSessaoMaster()) await restaurarSessaoLembrada("master");
+  if (temSessaoMaster()) {
+    mostrarPainelMaster(null).catch((err) => {
+      if (!err.sessaoExpirada) mensagem("mensagemMaster", "❌ " + mensagemErro(err));
+    });
+  } else if (mensagemSessao) mensagem("mensagemMaster", "❌ " + mensagemSessao);
+})();
 
 document.getElementById("btnEntrarMaster").addEventListener("click", entrar);
 document.getElementById("btnCriarBase").addEventListener("click", async () => {
@@ -168,9 +170,9 @@ document.getElementById("btnCriarLider").addEventListener("click", async () => {
     mensagem("resultadoMaster", "❌ " + mensagemErro(err));
   }
 });
-document.getElementById("btnSairMaster").addEventListener("click", () => {
+document.getElementById("btnSairMaster").addEventListener("click", async () => {
   token = "";
-  limparTokenMaster();
+  await encerrarSessao("master");
   window.location.href = "../../index.html";
 });
 document.getElementById("btnSairTodosMaster").addEventListener("click", async () => {

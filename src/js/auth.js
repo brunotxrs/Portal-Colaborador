@@ -1,82 +1,80 @@
 import { CONFIG } from "./config.js";
 
-/* ============================================
-   SESSÃO (item 10 — lembrar acesso)
-   - lembrar = true  -> localStorage (persiste no aparelho)
-   - lembrar = false -> sessionStorage (some ao fechar)
-   - lembrar undefined -> mantém onde já estava (ex.: atualizar foto)
-   Senha nunca é guardada; só o token da sessão.
-   ============================================ */
+/* Sessao normal: token somente em sessionStorage.
+   Sessao lembrada: token somente em cookie HttpOnly da API;
+   aqui fica perfil/marcador em sessionStorage, nunca localStorage. */
 const STORAGE_KEY = "portal_colaborador";
 const MASTER_KEY = "portal_master_token";
+const MASTER_COOKIE_KEY = "portal_master_cookie";
 const RETORNO_KEY = "portal_retorno";
 const MENSAGEM_SESSAO_KEY = "portal_mensagem_sessao";
 export const MENSAGEM_SESSAO_EXPIRADA = "Sua sessão expirou, faça login novamente.";
-
-function lerJson(storage, chave) {
-  try { return JSON.parse(storage.getItem(chave)); } catch { return null; }
-}
-
+// Limpa tokens lembrados da versao anterior guardados no aparelho.
+localStorage.removeItem(STORAGE_KEY);
+localStorage.removeItem(MASTER_KEY);
+function lerJson(storage, chave) { try { return JSON.parse(storage.getItem(chave)); } catch { return null; } }
 export function salvarSessao(colaborador, lembrar) {
-  const destino = lembrar === undefined
-    ? (sessionStorage.getItem(STORAGE_KEY) ? sessionStorage
-      : localStorage.getItem(STORAGE_KEY) ? localStorage : sessionStorage)
-    : (lembrar ? localStorage : sessionStorage);
-  const outro = destino === localStorage ? sessionStorage : localStorage;
-  outro.removeItem(STORAGE_KEY);
-  destino.setItem(STORAGE_KEY, JSON.stringify(colaborador));
-  // Novo acesso: o aviso de ETA volta a aparecer (item 9).
+  const atual = obterSessao();
+  const sessao = { ...colaborador };
+  if (lembrar || sessao.lembradaCookie || (!sessao.token && atual?.lembradaCookie)) {
+    sessao.token = ""; sessao.lembradaCookie = true;
+  }
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(sessao));
   sessionStorage.removeItem("portal_eta_fechado");
 }
-export function obterSessao() {
-  return lerJson(sessionStorage, STORAGE_KEY) || lerJson(localStorage, STORAGE_KEY);
-}
+export function obterSessao() { return lerJson(sessionStorage, STORAGE_KEY); }
+export function temSessaoColaborador() { const s=obterSessao(); return Boolean(s?.token || s?.lembradaCookie); }
 export async function atualizarSessao() {
   const atual = obterSessao();
-  if (!atual?.token) return atual;
+  if (!temSessaoColaborador()) return atual;
   try {
     const dados = await apiFetch("/auth/me", { semRetry: true });
     if (!dados?.usuario) return atual;
-    const atualizado = { ...atual, ...dados.usuario,
-      base: dados.usuario.baseCodigo || atual.base,
-      foto: dados.usuario.fotoUrl || atual.foto || null, token: atual.token };
-    salvarSessao(atualizado);
-    return atualizado;
+    const atualizado = { ...atual, ...dados.usuario, base: dados.usuario.baseCodigo || atual.base,
+      foto: dados.usuario.fotoUrl || atual.foto || null, token: atual.token || "", lembradaCookie: Boolean(atual.lembradaCookie) };
+    salvarSessao(atualizado); return atualizado;
   } catch { return atual; }
 }
 export function limparSessao() {
-  localStorage.removeItem(STORAGE_KEY);
-  sessionStorage.removeItem(STORAGE_KEY);
+  sessionStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY);
   sessionStorage.removeItem("portal_eta_fechado");
   document.dispatchEvent(new CustomEvent("portal:sessao-limpa"));
 }
-
 export function salvarTokenMaster(token, lembrar) {
-  const destino = lembrar ? localStorage : sessionStorage;
-  const outro = lembrar ? sessionStorage : localStorage;
-  outro.removeItem(MASTER_KEY);
-  destino.setItem(MASTER_KEY, token);
-}
-export function obterTokenMaster() {
-  return sessionStorage.getItem(MASTER_KEY) || localStorage.getItem(MASTER_KEY) || "";
-}
-export function ehPaginaMaster() {
-  return window.location.pathname.endsWith("/master.html");
-}
-function tokenDoContexto() {
-  // Sessões separadas: master.html usa só o token do desenvolvedor;
-  // index/módulos usam só o token do líder/colaborador.
-  return ehPaginaMaster() ? obterTokenMaster() : (obterSessao()?.token || "");
-}
-export function limparTokenMaster() {
+  if (lembrar || !token) { sessionStorage.removeItem(MASTER_KEY); sessionStorage.setItem(MASTER_COOKIE_KEY, "1"); }
+  else { sessionStorage.setItem(MASTER_KEY, token); sessionStorage.removeItem(MASTER_COOKIE_KEY); }
   localStorage.removeItem(MASTER_KEY);
-  sessionStorage.removeItem(MASTER_KEY);
+}
+export function obterTokenMaster() { return sessionStorage.getItem(MASTER_KEY) || ""; }
+export function temSessaoMaster() { return Boolean(obterTokenMaster() || sessionStorage.getItem(MASTER_COOKIE_KEY)); }
+export function ehPaginaMaster() { return window.location.pathname.endsWith("/master.html"); }
+function tokenDoContexto() { return ehPaginaMaster() ? obterTokenMaster() : (obterSessao()?.token || ""); }
+export function limparTokenMaster() {
+  sessionStorage.removeItem(MASTER_KEY); sessionStorage.removeItem(MASTER_COOKIE_KEY); localStorage.removeItem(MASTER_KEY);
   document.dispatchEvent(new CustomEvent("portal:sessao-limpa"));
 }
-
+export async function restaurarSessaoLembrada(contexto = ehPaginaMaster() ? "master" : "colaborador") {
+  try {
+    const dados = await apiFetch("/auth/sessao-lembrada", { token: "", contexto, semSpinner: true, semRetry: true });
+    if (!dados?.usuario) return null;
+    if (contexto === "master") {
+      if (dados.usuario.perfil !== "MESTRE") return null;
+      salvarTokenMaster("", true); return dados.usuario;
+    }
+    const sessao = { ...dados.usuario, base: dados.usuario.baseCodigo, foto: dados.usuario.fotoUrl, token: "", lembradaCookie: true };
+    salvarSessao(sessao, true); return sessao;
+  } catch { return null; }
+}
+export async function encerrarSessao(contexto = ehPaginaMaster() ? "master" : "colaborador") {
+  const ehMaster = contexto === "master";
+  const token = ehMaster ? obterTokenMaster() : (obterSessao()?.token || "");
+  try { await apiFetch("/auth/logout", { method: "POST", body: "{}", token, contexto, semRetry: true }); }
+  catch { /* limpa local mesmo sem rede */ }
+  finally { if (ehMaster) limparTokenMaster(); else limparSessao(); }
+}
 export function exigirLogin(caminhoLogin = "../../index.html") {
   const colab = obterSessao();
-  if (!colab) { window.location.href = caminhoLogin; return null; }
+  if (!temSessaoColaborador()) { window.location.href = caminhoLogin; return null; }
   return colab;
 }
 
@@ -130,7 +128,7 @@ export function consumirRetorno() {
   return "";
 }
 
-const ROTAS_SEM_REDIRECIONAR_401 = ["/auth/login", "/auth/primeiro-acesso", "/publico/"];
+const ROTAS_SEM_REDIRECIONAR_401 = ["/auth/login", "/auth/primeiro-acesso", "/auth/sessao-lembrada", "/auth/logout", "/publico/"];
 
 /* ============================================
    CHAMADA ÚNICA À API
@@ -141,7 +139,7 @@ const ROTAS_SEM_REDIRECIONAR_401 = ["/auth/login", "/auth/primeiro-acesso", "/pu
    - avisa o ui.js p/ o spinner de tela (item 5), exceto semSpinner
    ============================================ */
 export async function apiFetch(caminho, opcoes = {}, tentativa = 0) {
-  const { token, semRetry, semSpinner, ...fetchOpcoes } = opcoes;
+  const { token, semRetry, semSpinner, contexto, ...fetchOpcoes } = opcoes;
   const tokenUso = token !== undefined
     ? token
     : tokenDoContexto();
@@ -152,10 +150,13 @@ export async function apiFetch(caminho, opcoes = {}, tentativa = 0) {
     let res;
     try {
       res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
+        credentials: "include",
         ...fetchOpcoes,
         headers: {
           ...(fetchOpcoes.body ? { "Content-Type": "application/json" } : {}),
           ...(tokenUso ? { Authorization: `Bearer ${tokenUso}` } : {}),
+          "X-Portal-CSRF": "1",
+          "X-Portal-Contexto": contexto || (ehPaginaMaster() ? "master" : "colaborador"),
           ...(fetchOpcoes.headers || {}),
         },
       });
@@ -207,7 +208,8 @@ export async function login(codigo, senha, base, lembrar = false) {
   try {
     const dados = await chamar("/auth/login", { baseCodigo: base, codigo, senha, lembrar: !!lembrar });
     return { sucesso: true, colaborador: {
-      ...dados.usuario, base: dados.usuario.baseCodigo, foto: dados.usuario.fotoUrl, token: dados.token } };
+      ...dados.usuario, base: dados.usuario.baseCodigo, foto: dados.usuario.fotoUrl,
+      token: dados.token || "", lembradaCookie: Boolean(dados.cookie) } };
   } catch (err) {
     return { sucesso: false, erro: err.message === "CREDENCIAIS_INVALIDAS"
       ? "Código ou senha incorretos." : err.message };
@@ -231,7 +233,7 @@ export async function loginMaster(codigo, senha, lembrar = false) {
   if (dados.usuario?.perfil !== "MESTRE") {
     throw new Error("Acesso somente do mestre.");
   }
-  salvarTokenMaster(dados.token, !!lembrar);
+  salvarTokenMaster(dados.token || "", !!lembrar);
   return dados;
 }
 
@@ -241,7 +243,7 @@ export async function logoutTodos(contexto = ehPaginaMaster() ? "master" : "cola
   const token = ehMaster ? obterTokenMaster() : (obterSessao()?.token || "");
   try {
     await apiFetch("/auth/logout-todos",
-      { method: "POST", body: "{}", semRetry: true, token });
+      { method: "POST", body: "{}", semRetry: true, token, contexto });
   } finally {
     // Encerra só o contexto atual, sem apagar o outro storage.
     if (ehMaster) limparTokenMaster(); else limparSessao();

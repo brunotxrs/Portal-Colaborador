@@ -1,5 +1,5 @@
 import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
-  logoutTodos, apiFetch, consumirRetorno,
+  logoutTodos, apiFetch, consumirRetorno, restaurarSessaoLembrada, encerrarSessao, temSessaoColaborador,
   consumirMensagemSessao } from "./auth.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoOperador, limparAvisosAutenticados } from "./ui.js";
 
@@ -276,8 +276,8 @@ function fecharPrimeiroAcesso() {
 // ============================================
 // SAIR
 // ============================================
-function sair() {
-  limparSessao();
+async function sair() {
+  await encerrarSessao("colaborador");
   limparAvisosAutenticados();
   avisoFotoMostrado = false;
   document.getElementById("telaMenu").classList.add("hidden");
@@ -298,7 +298,7 @@ function sair() {
 // ============================================
 // AUTO-LOGIN + EVENTOS
 // ============================================
-window.addEventListener("DOMContentLoaded", () => {
+window.addEventListener("DOMContentLoaded", async () => {
   const mensagemSessao = consumirMensagemSessao();
   if (mensagemSessao) {
     mostrarMensagem("mensagemLogin", mensagemSessao, "erro");
@@ -307,7 +307,8 @@ window.addEventListener("DOMContentLoaded", () => {
     mostrarAviso("E-mail da base habilitado com sucesso. A chave deve ficar verde.", "✅ E-mail habilitado");
     window.history.replaceState({}, "", window.location.pathname);
   }
-  const salvo = obterSessao();
+  let salvo = obterSessao();
+  if (!temSessaoColaborador()) salvo = await restaurarSessaoLembrada("colaborador");
   if (salvo && salvo.codigo) {
     renderizarPerfil(salvo);
     configurarBotaoAutorizarEmail(salvo);

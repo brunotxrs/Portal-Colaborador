@@ -1,4 +1,4 @@
-import { apiFetch, atualizarSessao, obterSessao, obterTokenMaster, ehPaginaMaster } from "./auth.js";
+import { apiFetch, atualizarSessao, obterSessao, temSessaoMaster, temSessaoColaborador, ehPaginaMaster } from "./auth.js";
 
 export function escapeHTML(valor) {
   return String(valor ?? "").replace(/[&<>"']/g, (caractere) => ({
@@ -151,7 +151,7 @@ function loginVisivel() {
 }
 function temSessaoDoContexto() {
   return ehPaginaMaster()
-    ? Boolean(obterTokenMaster()) : Boolean(obterSessao()?.token);
+    ? temSessaoMaster() : temSessaoColaborador();
 }
 function podeMostrarAvisoAutenticado(geracao) {
   return geracao === geracaoAvisos && temSessaoDoContexto() && !loginVisivel();
@@ -177,7 +177,7 @@ window.addEventListener("pageshow", () => {
 });
 
 export async function mostrarAvisoOperador(mensagem, opcoes = {}) {
-  if (ehPaginaMaster() || !obterSessao()?.token) return;
+  if (ehPaginaMaster() || !temSessaoColaborador()) return;
   if (document.getElementById("avisoOperador")) return;
   const geracao = geracaoAvisos;
   const marcador = document.createElement("span");
@@ -544,7 +544,7 @@ export async function mostrarAvisosEta() {
    ============================================ */
 export async function mostrarNotificacaoMensagens(destino = "") {
   const sessao = sessaoAtual();
-  const ehMaster = ehPaginaMaster() && Boolean(obterTokenMaster());
+  const ehMaster = ehPaginaMaster() && temSessaoMaster();
   const ehLider = !ehPaginaMaster()
     && String(sessao?.perfil || "").toUpperCase() === "LIDER";
   if ((!ehLider && !ehMaster) || notificacaoBuscando) return;
@@ -608,7 +608,7 @@ export async function mostrarNotificacaoMensagens(destino = "") {
    callback do OAuth ficam de fora. */
 function iniciarAvisosLogado() {
   const pagina = window.location.pathname;
-  if (/estoque-publico|oauth-callback/.test(pagina)) return;
+  if (/estoque-publico/.test(pagina)) return;
   if (!temSessaoDoContexto()) return;
   // Na tela de login (sem sessao) nao mostra aviso: o menu chama
   // mostrarAvisosEta/mostrarNotificacaoMensagens apos entrar.

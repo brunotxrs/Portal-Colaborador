@@ -150,7 +150,6 @@ Portal-Colaborador/
 │   │   ├── ponto-espelho.html
 │   │   ├── ponto-freelance.html
 │   │   ├── daily-update.html      # Daily Update (somente líder)
-│   │   └── oauth-callback.html
 │   ├── css/
 │   │   ├── global.css             # base comum + footer reutilizável
 │   │   ├── index.css
