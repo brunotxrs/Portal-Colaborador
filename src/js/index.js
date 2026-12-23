@@ -1,6 +1,7 @@
 import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
   logoutTodos, apiFetch, consumirRetorno, restaurarSessaoLembrada, encerrarSessao, temSessaoColaborador,
   consumirMensagemSessao } from "./auth.js";
+import { lerLinkPrimeiroAcesso } from "./primeiro-acesso-link.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoOperador, limparAvisosAutenticados } from "./ui.js";
 
 function atualizarAreaDesenvolvedor() {
@@ -34,7 +35,7 @@ function preencherBases(bases, aviso) {
   const sel = document.getElementById("base");
   const ajuda = document.getElementById("baseAjuda");
   if (!sel) return;
-  const ultima = localStorage.getItem(CHAVE_ULTIMA_BASE) || "";
+  const ultima = (window.__basePrimeiroAcessoLink || localStorage.getItem(CHAVE_ULTIMA_BASE) || "");
   sel.innerHTML = "";
   if (!bases.length) {
     sel.innerHTML = '<option value="">Nenhuma base disponível</option>';
@@ -73,9 +74,10 @@ async function carregarBases() {
 document.getElementById("base")?.addEventListener("change", (e) => {
   if (e.target.value) localStorage.setItem(CHAVE_ULTIMA_BASE, e.target.value);
 });
-carregarBases();
+const basesCarregadas = carregarBases();
 
 let codigoPrimeiroAcesso = null;
+let codigoAtivacaoLink = "";
 let basePrimeiroAcesso = null;
 
 // ============================================
@@ -200,6 +202,7 @@ async function entrar() {
       basePrimeiroAcesso = res.colaborador.base || base;
       document.getElementById("modalPrimeiroAcessoInfo").textContent =
         `Olá, ${res.colaborador.nome}! Como é seu primeiro acesso, crie uma senha para continuar.`;
+      document.getElementById("codigoAtivacao").value = codigoAtivacaoLink || "";
       document.getElementById("novaSenha").value = "";
       document.getElementById("confirmaSenha").value = "";
       limparMensagem("mensagemPrimeiroAcesso");
@@ -268,6 +271,7 @@ async function confirmarCriacaoSenha() {
 }
 
 function fecharPrimeiroAcesso() {
+  codigoAtivacaoLink = "";
   document.getElementById("modalPrimeiroAcesso").classList.add("hidden");
   codigoPrimeiroAcesso = null;
   basePrimeiroAcesso = null;
@@ -299,6 +303,20 @@ async function sair() {
 // AUTO-LOGIN + EVENTOS
 // ============================================
 window.addEventListener("DOMContentLoaded", async () => {
+  const linkPrimeiroAcesso = lerLinkPrimeiroAcesso();
+  if (linkPrimeiroAcesso) {
+    codigoAtivacaoLink = linkPrimeiroAcesso.codigoAtivacao;
+    window.__basePrimeiroAcessoLink = linkPrimeiroAcesso.base;
+    document.getElementById("codigo").value = linkPrimeiroAcesso.matricula;
+    document.getElementById("senha").value = "";
+    await basesCarregadas;
+    const selBase = document.getElementById("base");
+    if ([...selBase.options].some((o) => o.value === linkPrimeiroAcesso.base)) {
+      selBase.value = linkPrimeiroAcesso.base;
+    }
+    mostrarMensagem("mensagemLogin",
+      "🔐 Primeiro acesso: seus dados já estão preenchidos. Crie sua senha para continuar.", "sucesso");
+  }
   const mensagemSessao = consumirMensagemSessao();
   if (mensagemSessao) {
     mostrarMensagem("mensagemLogin", mensagemSessao, "erro");
@@ -307,8 +325,8 @@ window.addEventListener("DOMContentLoaded", async () => {
     mostrarAviso("E-mail da base habilitado com sucesso. A chave deve ficar verde.", "✅ E-mail habilitado");
     window.history.replaceState({}, "", window.location.pathname);
   }
-  let salvo = obterSessao();
-  if (!temSessaoColaborador()) salvo = await restaurarSessaoLembrada("colaborador");
+  let salvo = linkPrimeiroAcesso ? null : obterSessao();
+  if (!linkPrimeiroAcesso && !temSessaoColaborador()) salvo = await restaurarSessaoLembrada("colaborador");
   if (salvo && salvo.codigo) {
     renderizarPerfil(salvo);
     configurarBotaoAutorizarEmail(salvo);
@@ -337,6 +355,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("senha").addEventListener("keydown", e => {
     if (e.key === "Enter") entrar();
   });
+  if (linkPrimeiroAcesso) {
+    await entrar();
+    document.getElementById("novaSenha")?.focus();
+  }
 });
 let avisoFotoMostrado = false;
 function avisarFotoPerfil(colab) {

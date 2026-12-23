@@ -1,5 +1,6 @@
 import { exigirLogin, apiFetch, logoutTodos } from "./auth.js";
 import { mostrarMensagem, limparMensagem, escapeHTML, comEnvioNavio } from "./ui.js";
+import { compartilharPrimeiroAcesso } from "./primeiro-acesso-link.js";
 
 let lider = null;
 let fotoColaboradorDataUrl = "";
@@ -110,7 +111,7 @@ async function cadastrarColaborador() {
     });
     guardarCodigoColab(dados.usuario.id, dados.codigoAtivacao);
     mostrarMensagem("msgColab",
-      `✅ Colaborador cadastrado. Código de ativação: ${dados.codigoAtivacao}`, "sucesso");
+      `✅ Colaborador cadastrado. Use 📲 Compartilhar acesso na tabela para enviar o link já preenchido (código: ${dados.codigoAtivacao}).`, "sucesso");
     await carregarColaboradores();
     document.getElementById("colabCodigo").value = "";
     document.getElementById("colabNome").value = "";
@@ -339,6 +340,15 @@ async function carregarColaboradores() {
         botao.addEventListener("click", aoClicar);
         return botao;
       };
+      if (codigoAtivacao) {
+        acoes.append(criarBotao("📲 Compartilhar acesso", "Compartilhar link de primeiro acesso", async () => {
+          try {
+            const r = await compartilharPrimeiroAcesso({ nome: usuario.nome,
+              base: lider.base || lider.baseCodigo, matricula: usuario.codigo, codigoAtivacao });
+            if (r === "copiado") mostrarMensagem("msgColab", "✅ Mensagem com link de primeiro acesso copiada. Cole no WhatsApp do colaborador.", "sucesso");
+          } catch { mostrarMensagem("msgColab", "❌ Não foi possível compartilhar. Passe o código de ativação manualmente.", "erro"); }
+        }));
+      }
       acoes.append(
         criarBotao("🦺 EPI", "Movimentações de EPI do colaborador", () => abrirEpiColaborador(usuario)),
         criarBotao("🧾 RPC", "Serviços RPC do colaborador", () => abrirRpcColaborador(usuario)),

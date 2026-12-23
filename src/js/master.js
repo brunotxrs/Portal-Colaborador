@@ -1,6 +1,7 @@
 import { apiFetch, obterTokenMaster, limparTokenMaster,
   loginMaster, logoutTodos, consumirMensagemSessao, temSessaoMaster, restaurarSessaoLembrada, encerrarSessao } from "./auth.js";
 import { mostrarMensagem, escapeHTML } from "./ui.js"; // registra o <portal-footer>
+import { compartilharPrimeiroAcesso } from "./primeiro-acesso-link.js";
 
 let token = obterTokenMaster();
 const codigosAtivacaoLideres = JSON.parse(sessionStorage.getItem("portal_codigos_ativacao") || "{}");
@@ -59,6 +60,18 @@ async function carregarBases() {
         `<td style="border:1px solid #ddd;padding:8px"></td>`;
       if (lider) {
         const acoes = tr.lastElementChild;
+        if (codigoAtivacao) {
+          const btn=document.createElement("button"); btn.type="button"; btn.textContent="📲 Compartilhar acesso";
+          btn.title="Compartilhar link de primeiro acesso do líder"; btn.style.cssText="display:block;margin:0 auto 4px";
+          btn.addEventListener("click", async () => {
+            try {
+              const r = await compartilharPrimeiroAcesso({ nome: lider.nome, base: base.codigo,
+                matricula: lider.codigo, codigoAtivacao });
+              if (r === "copiado") mensagem("resultadoMaster", "✅ Mensagem com link de primeiro acesso copiada. Cole no WhatsApp do líder.");
+            } catch { mensagem("resultadoMaster", "❌ Não foi possível compartilhar. Passe o código manualmente."); }
+          });
+          acoes.appendChild(btn);
+        }
         for (const [icone,titulo,fn] of [["🔄","Atualizar líder / gerar novo código de ativação",atualizarLider],["🔑","Remover senha do líder (ele cria nova)",removerSenhaLider],["🗑️","Excluir líder",excluirLider]]) {
           const btn=document.createElement("button"); btn.type="button"; btn.textContent=icone; btn.title=titulo;
           btn.style.cssText="display:block;margin:0 auto 4px"; btn.addEventListener("click",()=>fn(lider)); acoes.appendChild(btn);
