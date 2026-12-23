@@ -31,6 +31,19 @@ export function salvarSessao(colaborador, lembrar) {
 export function obterSessao() {
   return lerJson(sessionStorage, STORAGE_KEY) || lerJson(localStorage, STORAGE_KEY);
 }
+export async function atualizarSessao() {
+  const atual = obterSessao();
+  if (!atual?.token) return atual;
+  try {
+    const dados = await apiFetch("/auth/me", { semRetry: true });
+    if (!dados?.usuario) return atual;
+    const atualizado = { ...atual, ...dados.usuario,
+      base: dados.usuario.baseCodigo || atual.base,
+      foto: dados.usuario.fotoUrl || atual.foto || null, token: atual.token };
+    salvarSessao(atualizado);
+    return atualizado;
+  } catch { return atual; }
+}
 export function limparSessao() {
   localStorage.removeItem(STORAGE_KEY);
   sessionStorage.removeItem(STORAGE_KEY);

@@ -1,7 +1,7 @@
 import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
   loginMaster, logoutTodos, apiFetch, consumirRetorno,
   consumirMensagemSessao } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoOperador } from "./ui.js";
 
 function atualizarAreaDesenvolvedor() {
   const loginVisivel = !document.getElementById("telaLogin")?.classList.contains("hidden");
@@ -169,7 +169,7 @@ async function entrar() {
       configurarBotaoAutorizarEmail(res.colaborador);
       configurarBotaoAdmin(res.colaborador);
       configurarSairTodos(res.colaborador);
-      mostrarTelaMenu();
+      mostrarTelaMenu(); avisarFotoPerfil(res.colaborador);
     } else {
       mostrarMensagem("mensagemLogin", "❌ " + res.erro, "erro");
     }
@@ -209,7 +209,7 @@ async function confirmarCriacaoSenha() {
       configurarBotaoAutorizarEmail(res.colaborador);
       configurarBotaoAdmin(res.colaborador);
       configurarSairTodos(res.colaborador);
-      mostrarTelaMenu();
+      mostrarTelaMenu(); avisarFotoPerfil(res.colaborador);
     } else {
       mostrarMensagem("mensagemPrimeiroAcesso", "❌ " + res.erro, "erro");
     }
@@ -265,7 +265,7 @@ window.addEventListener("DOMContentLoaded", () => {
     configurarBotaoAutorizarEmail(salvo);
     configurarBotaoAdmin(salvo);
     configurarSairTodos(salvo);
-    mostrarTelaMenu();
+    mostrarTelaMenu(); avisarFotoPerfil(salvo);
   }
   atualizarAreaDesenvolvedor();
 
@@ -289,6 +289,14 @@ window.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Enter") entrar();
   });
 });
+let avisoFotoMostrado = false;
+function avisarFotoPerfil(colab) {
+  if (!colab || avisoFotoMostrado || colab.foto || colab.fotoUrl) return;
+  avisoFotoMostrado = true;
+  mostrarAvisoOperador(
+    "Você pode adicionar uma imagem ao seu perfil clicando no círculo com a letra do seu nome.",
+    { acao: { rotulo: "📷 Adicionar foto", executar: abrirModalFotoPerfil } });
+}
 function ativarOlhoSenha(campo) {
   if (!campo || campo.dataset.olhoSenha) return;
   campo.dataset.olhoSenha = "true";

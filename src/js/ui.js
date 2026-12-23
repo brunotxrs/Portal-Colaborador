@@ -1,4 +1,4 @@
-import { apiFetch, obterSessao, obterTokenMaster } from "./auth.js";
+import { apiFetch, atualizarSessao, obterSessao, obterTokenMaster } from "./auth.js";
 
 export function escapeHTML(valor) {
   return String(valor ?? "").replace(/[&<>"']/g, (caractere) => ({
@@ -137,7 +137,14 @@ export function renderizarPerfil(colab) {
     inicialEl.textContent = String(colab.nome || "?").charAt(0).toUpperCase();
   }
 }
-export function mostrarAvisoOperador(mensagem, opcoes = {}) {
+export async function mostrarAvisoOperador(mensagem, opcoes = {}) {
+  if (document.getElementById("avisoOperador")) return;
+  const marcador = document.createElement("span");
+  marcador.id = "avisoOperadorCarregando"; marcador.hidden = true;
+  document.body.appendChild(marcador);
+  let sessaoAtual = obterSessao();
+  if (sessaoAtual && !sessaoAtual.sexo) sessaoAtual = await atualizarSessao();
+  marcador.remove();
   if (document.getElementById("avisoOperador")) return;
   const style = document.createElement("style");
   style.textContent = `
@@ -172,16 +179,21 @@ export function mostrarAvisoOperador(mensagem, opcoes = {}) {
   document.head.appendChild(style);
   const aviso = document.createElement("div");
   aviso.id = "avisoOperador";
-  const sessao = obterSessao();
+  const sessao = sessaoAtual || obterSessao();
   const ehColaborador = sessao && String(sessao.perfil || "").toUpperCase() === "COLABORADOR";
   aviso.innerHTML = `<div class="balao">${mensagem}
       <button type="button" title="Fechar aviso">✖</button>
-      ${ehColaborador && !opcoes.semBotao
+      ${opcoes.acao
+        ? `<br><button type="button" data-acao-aviso style="background:#1677ff;color:#fff;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:13px">${escapeHTML(opcoes.acao.rotulo)}</button>`
+        : ehColaborador && !opcoes.semBotao
         ? '<br><button type="button" data-msg-lider style="background:#1677ff;color:#fff;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:13px">✉️ Enviar mensagem ao líder</button>'
         : ""}</div>
-    <div class="bonequinho"><img src="${prefixoAssets()}operador${sessao?.sexo === "FEMININO" ? "a" : ""}-mao-levantada.webp" alt="Operador(a) avisando" width="64" height="64" style="border-radius:50%;object-fit:cover;display:block"></div>`;
+    <div class="bonequinho"><img src="${prefixoAssets()}operador${String(sessao?.sexo || "").toUpperCase() === "FEMININO" ? "a" : ""}-mao-levantada.webp" alt="Operador(a) avisando" width="64" height="64" style="border-radius:50%;object-fit:cover;display:block"></div>`;
   document.body.appendChild(aviso);
   aviso.querySelector("button").addEventListener("click", () => aviso.remove());
+  aviso.querySelector("[data-acao-aviso]")?.addEventListener("click", () => {
+    aviso.remove(); opcoes.acao?.executar?.();
+  });
   aviso.querySelector("[data-msg-lider]")?.addEventListener("click", () => {
     aviso.remove();
     abrirModalMensagemLider(opcoes.modulo || document.title || "");
@@ -534,7 +546,7 @@ export async function mostrarNotificacaoMensagens(destino = "") {
       </button>
       <button type="button" class="aviso-mensagens-ir hidden">Ir ver mensagem</button>
     </div>
-    <img class="aviso-mensagens-emoji" src="${prefixoAssets()}operador${primeiraNaoLida?.remetente_sexo === "FEMININO" ? "a" : ""}-mao-levantada.webp" alt="Operador(a) com a mão levantada" width="72" height="72" style="border-radius:50%;object-fit:cover">`;
+    <img class="aviso-mensagens-emoji" src="${prefixoAssets()}operador${String(primeiraNaoLida?.remetente_sexo || "").toUpperCase() === "FEMININO" ? "a" : ""}-mao-levantada.webp" alt="Operador(a) com a mão levantada" width="72" height="72" style="border-radius:50%;object-fit:cover">`;
   const btnTexto = aviso.querySelector(".aviso-mensagens-texto");
   const btnIr = aviso.querySelector(".aviso-mensagens-ir");
   btnTexto.addEventListener("click", () => {

@@ -315,8 +315,11 @@ async function carregarColaboradores() {
       const linha = document.createElement("tr");
 
       const celColaborador = document.createElement("td");
+      const rotuloSexo = usuario.sexo === "FEMININO" ? "Feminino"
+        : usuario.sexo === "MASCULINO" ? "Masculino" : "Sexo não informado";
       celColaborador.innerHTML = `<strong>${escapeHTML(usuario.nome)}</strong>` +
-        `<small>(${escapeHTML(usuario.codigo)})${usuario.funcao ? ` ${escapeHTML(usuario.funcao)}` : ""}</small>`;
+        `<small>(${escapeHTML(usuario.codigo)})${usuario.funcao ? ` ${escapeHTML(usuario.funcao)}` : ""}</small>` +
+        `<small>${rotuloSexo}</small>`;
 
       const celAtivacao = document.createElement("td");
       celAtivacao.className = "colab-ativacao";
@@ -384,7 +387,7 @@ document.getElementById("btnSalvarColab").addEventListener("click", async () => 
   try {
     await chamarApi(`/usuarios/${colaboradorEditando.id}`, {
       method: "PUT",
-      body: JSON.stringify({ codigo, nome, funcao, sexo: document.getElementById("editarColabSexo").value || undefined, sexo: document.getElementById("colabSexo").value || undefined,
+      body: JSON.stringify({ codigo, nome, funcao, sexo: document.getElementById("editarColabSexo").value || undefined,
         perfil: funcao.toUpperCase() === "LIDER" ? "LIDER" : "COLABORADOR" }),
     });
     if (document.getElementById("editarColabRegenerar").checked) {
