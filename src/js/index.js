@@ -3,6 +3,24 @@ import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
   consumirMensagemSessao } from "./auth.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta } from "./ui.js";
 
+function atualizarAreaDesenvolvedor() {
+  const loginVisivel = !document.getElementById("telaLogin")?.classList.contains("hidden");
+  document.getElementById("areaDesenvolvedor")?.classList.toggle("hidden", !loginVisivel);
+  if (!loginVisivel) {
+    document.getElementById("painelMasterLogin")?.classList.add("hidden");
+    document.getElementById("btnAreaDesenvolvedor")?.setAttribute("aria-expanded", "false");
+  }
+}
+function mostrarTelaMenu() {
+  document.getElementById("telaLogin").classList.add("hidden");
+  document.getElementById("telaMenu").classList.remove("hidden");
+  atualizarAreaDesenvolvedor();
+}
+function configurarSairTodos(colab) {
+  const isLider = String((colab && colab.perfil) || "").toUpperCase() === "LIDER";
+  // Líder: opção fica na Administração. Colaborador: engrenagem ⚙️ no menu.
+  document.getElementById("btnConfiguracoes")?.classList.toggle("hidden", isLider);
+}
 function mostrarAviso(texto, titulo = "Aviso") {
   document.getElementById("avisoTitulo").textContent = titulo;
   document.getElementById("avisoTexto").textContent = texto;
@@ -150,8 +168,8 @@ async function entrar() {
       renderizarPerfil(res.colaborador);
       configurarBotaoAutorizarEmail(res.colaborador);
       configurarBotaoAdmin(res.colaborador);
-      document.getElementById("telaLogin").classList.add("hidden");
-      document.getElementById("telaMenu").classList.remove("hidden");
+      configurarSairTodos(res.colaborador);
+      mostrarTelaMenu();
     } else {
       mostrarMensagem("mensagemLogin", "❌ " + res.erro, "erro");
     }
@@ -190,8 +208,8 @@ async function confirmarCriacaoSenha() {
       renderizarPerfil(res.colaborador);
       configurarBotaoAutorizarEmail(res.colaborador);
       configurarBotaoAdmin(res.colaborador);
-      document.getElementById("telaLogin").classList.add("hidden");
-      document.getElementById("telaMenu").classList.remove("hidden");
+      configurarSairTodos(res.colaborador);
+      mostrarTelaMenu();
     } else {
       mostrarMensagem("mensagemPrimeiroAcesso", "❌ " + res.erro, "erro");
     }
@@ -216,6 +234,9 @@ function sair() {
   limparSessao();
   document.getElementById("telaMenu").classList.add("hidden");
   document.getElementById("telaLogin").classList.remove("hidden");
+  document.getElementById("modalConfiguracoes")?.classList.add("hidden");
+  document.getElementById("btnConfiguracoes")?.classList.add("hidden");
+  atualizarAreaDesenvolvedor();
   document.getElementById("codigo").value = "";
   document.getElementById("senha").value = "";
   limparMensagem("mensagemLogin");
@@ -243,14 +264,24 @@ window.addEventListener("DOMContentLoaded", () => {
     renderizarPerfil(salvo);
     configurarBotaoAutorizarEmail(salvo);
     configurarBotaoAdmin(salvo);
-    document.getElementById("telaLogin").classList.add("hidden");
-    document.getElementById("telaMenu").classList.remove("hidden");
+    configurarSairTodos(salvo);
+    mostrarTelaMenu();
   }
+  atualizarAreaDesenvolvedor();
 
   document.getElementById("btnEntrar").addEventListener("click", entrar);
   configurarAreaDesenvolvedor();
   document.getElementById("btnSair").addEventListener("click", sair);
   document.getElementById("btnSairTodos").addEventListener("click", sairDeTodos);
+  document.getElementById("btnConfiguracoes").addEventListener("click", () => {
+    document.getElementById("modalConfiguracoes").classList.remove("hidden");
+  });
+  document.getElementById("btnFecharConfiguracoes").addEventListener("click", () => {
+    document.getElementById("modalConfiguracoes").classList.add("hidden");
+  });
+  document.getElementById("modalConfiguracoes").addEventListener("click", (event) => {
+    if (event.target.id === "modalConfiguracoes") event.target.classList.add("hidden");
+  });
   document.getElementById("btnConfirmarSenha").addEventListener("click", confirmarCriacaoSenha);
   document.getElementById("btnCancelarPrimeiroAcesso").addEventListener("click", fecharPrimeiroAcesso);
 
@@ -371,6 +402,7 @@ function confirmarIndex(titulo, texto, rotulo = "Confirmar") {
 }
 
 async function sairDeTodos() {
+  document.getElementById("modalConfiguracoes")?.classList.add("hidden");
   const ok = await confirmarIndex("Sair de todos os dispositivos",
     "Isso encerra sua sessão neste aparelho e em todos os outros. Continuar?",
     "Sair de todos");

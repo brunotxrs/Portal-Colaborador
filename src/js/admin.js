@@ -1,4 +1,4 @@
-import { exigirLogin, apiFetch } from "./auth.js";
+import { exigirLogin, apiFetch, logoutTodos } from "./auth.js";
 import { mostrarMensagem, limparMensagem, escapeHTML, comEnvioNavio } from "./ui.js";
 
 let lider = null;
@@ -41,6 +41,21 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
 
   // Eventos dos formulários
+  document.getElementById("btnSairTodosAdmin").addEventListener("click", async () => {
+    const ok = await confirmarAdmin("Sair de todos os dispositivos",
+      "Isso encerra sua sessão neste aparelho e em todos os outros. Continuar?",
+      "Sair de todos");
+    if (!ok) return;
+    try {
+      await logoutTodos();
+      window.location.href = "../../index.html";
+    } catch (err) {
+      if (!err.sessaoExpirada) {
+        mostrarMensagem("msgSessaoAdmin",
+          "❌ Não foi possível sair de todos: " + err.message, "erro");
+      }
+    }
+  });
   document.getElementById("btnAddColab").addEventListener("click", cadastrarColaborador);
   document.getElementById("btnAddEpi").addEventListener("click", cadastrarEpi);
   document.getElementById("btnEntradaEstoque").addEventListener("click", registrarEntrada);

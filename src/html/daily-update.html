@@ -33,7 +33,7 @@
 
       <div id="mensagem" class="mensagem"></div>
 
-      <details class="card">
+      <details class="card" id="cardCadastroMolde">
         <summary>➕ Cadastrar navio / OS no molde</summary>
         <p class="ajuda">Cadastre só <strong>navio + OS-EQT</strong> e preencha o restante pela Programação no card abaixo. Os demais campos são opcionais. Só entram no update os navios salvos aqui; OS nova de navio já salvo entra como bloco novo.</p>
         <div class="grade">
@@ -56,6 +56,7 @@
           <div class="form-group"><label for="fEtc">ETC</label><input id="fEtc" placeholder="Ex.: 01/01/2027"></div>
         </div>
         <button class="btn" id="btnSalvarOs" type="button">Salvar no molde</button>
+        <button class="btn btn-secundario hidden" id="btnCancelarEdicaoOs" type="button">Cancelar edição</button>
       </details>
 
 

@@ -251,6 +251,9 @@ async function carregarMolde() {
         </div>` : '<div class="ajuda">Selecione ✅ atendido ou ❌ não atendido para poder excluir.</div>'}
       </div>
       <div class="os-acoes">
+        <button type="button" class="btn-icone" data-editar-os="${escapeHTML(b.id)}"
+          data-rotulo="${escapeHTML(rotulo)}"
+          title="Atualizar/corrigir este molde" aria-label="Atualizar ${escapeHTML(rotulo)}">🔄</button>
         <button type="button" class="btn-icone btn-resultado${resultado === "atendido" ? " selecionado" : ""}"
           data-concluir-os="${escapeHTML(b.id)}" data-resultado="atendido"
           data-rotulo="${escapeHTML(rotulo)}" aria-pressed="${resultado === "atendido"}"
@@ -266,6 +269,9 @@ async function carregarMolde() {
       </div>
     </div>`;
   }).join("");
+  lista.querySelectorAll("[data-editar-os]").forEach((btn) => {
+    btn.addEventListener("click", () => editarOs(btn.dataset.editarOs));
+  });
   lista.querySelectorAll("[data-concluir-os]").forEach((btn) => {
     btn.addEventListener("click", () => concluirOs(btn));
   });
@@ -326,6 +332,44 @@ async function concluirOs(btn) {
   }
 }
 
+let osEditandoId = null;
+function limparFormularioMolde() {
+  ["fNavio", "fOs", "fOsCliente", "fCliente", "fServico", "fCarga",
+   "fLocal", "fPorto", "fAgencia", "fEta", "fEtb", "fEtc"]
+    .forEach((id) => { $(id).value = ""; });
+  $("fStatus").value = "AWAITING";
+  osEditandoId = null;
+  $("btnSalvarOs").textContent = "Salvar no molde";
+  $("btnCancelarEdicaoOs").classList.add("hidden");
+}
+function editarOs(id) {
+  const bloco = naviosMolde.flatMap((n) =>
+    (n.os || []).map((o) => ({ navio: n.nome, ...o })))
+    .find((b) => String(b.id) === String(id));
+  if (!bloco) return mostrarMensagem("mensagem", "Molde não encontrado para atualizar.", "erro");
+  osEditandoId = bloco.id;
+  $("fNavio").value = bloco.navio || "";
+  $("fOs").value = bloco.os || "";
+  $("fOsCliente").value = bloco.os_cliente || bloco.osCliente || "";
+  $("fCliente").value = bloco.cliente || "";
+  $("fServico").value = bloco.servico || "";
+  $("fCarga").value = bloco.carga || "";
+  $("fLocal").value = bloco.local || "";
+  $("fPorto").value = bloco.porto || "";
+  $("fAgencia").value = bloco.agencia || "";
+  $("fStatus").value = bloco.status || "AWAITING";
+  $("fEta").value = bloco.eta || "";
+  $("fEtb").value = bloco.etb || "";
+  $("fEtc").value = bloco.etc || "";
+  $("btnSalvarOs").textContent = "🔄 Atualizar molde";
+  $("btnCancelarEdicaoOs").classList.remove("hidden");
+  const card = $("cardCadastroMolde");
+  card.open = true;
+  card.scrollIntoView({ behavior: "smooth", block: "start" });
+  $("fNavio").focus();
+  mostrarMensagem("mensagem",
+    `Editando MV ${bloco.navio} (${bloco.os}). Corrija e toque em Atualizar molde.`, "sucesso");
+}
 async function salvarOs() {
   const navio = valor("fNavio").toUpperCase();
   const os = valor("fOs").toUpperCase();
@@ -335,6 +379,27 @@ async function salvarOs() {
       "Informe navio e OS-EQT. O restante pode ser preenchido pela Programação.", "erro");
   }
   try {
+    if (osEditandoId) {
+      await chamarApi(`/daily-update/os/${osEditandoId}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          navio, os,
+          osCliente: valor("fOsCliente"),
+          cliente: valor("fCliente").toUpperCase(),
+          servico: servico,
+          carga: valor("fCarga").toUpperCase(),
+          local: valor("fLocal").toUpperCase(),
+          porto: valor("fPorto").toUpperCase(),
+          agencia: valor("fAgencia").toUpperCase(),
+          status: $("fStatus").value,
+          eta: valor("fEta"), etb: valor("fEtb"), etc: valor("fEtc"),
+        }),
+      });
+      mostrarMensagem("mensagem", `✅ MV ${navio} (${os}) atualizado no molde.`, "sucesso");
+      limparFormularioMolde();
+      await carregarMolde();
+      return;
+    }
     const { navio: salvo } = await chamarApi("/daily-update/navios", {
       method: "POST",
       body: JSON.stringify({
@@ -362,9 +427,7 @@ async function salvarOs() {
       }),
     });
     mostrarMensagem("mensagem", `✅ MV ${navio} (${os}) salvo no molde.`, "sucesso");
-    ["fNavio", "fOs", "fOsCliente", "fCliente", "fServico", "fCarga",
-     "fLocal", "fPorto", "fAgencia", "fEta", "fEtb", "fEtc"]
-      .forEach((id) => { $(id).value = ""; });
+    limparFormularioMolde();
     await carregarMolde();
   } catch (err) {
     mostrarMensagem("mensagem", "❌ " + err.message, "erro");
@@ -520,6 +583,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     $("avatarInicial").textContent = (colaboradorAtual.nome || "?").trim().charAt(0).toUpperCase();
   }
   $("btnSalvarOs").addEventListener("click", salvarOs);
+  $("btnCancelarEdicaoOs").addEventListener("click", limparFormularioMolde);
   $("btnImportarLineup").addEventListener("click", importarLineup);
   $("btnImportarProgramacao").addEventListener("click", importarProgramacaoArquivo);
   $("btnProgramacaoTexto").addEventListener("click", importarProgramacaoTexto);

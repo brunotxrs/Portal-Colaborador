@@ -449,9 +449,10 @@ async function prepararComprovante(file) {
   }
 }
 
-function abrirConfirmacao(titulo, texto, callback) {
+function abrirConfirmacao(titulo, texto, callback, rotuloOk = "OK") {
   document.getElementById("modalConfirmacaoTitulo").textContent = titulo;
   document.getElementById("modalConfirmacaoTexto").textContent = texto;
+  document.getElementById("btnOkConfirmacao").textContent = rotuloOk;
   document.getElementById("modalConfirmacao").classList.remove("hidden");
   acaoConfirmada = callback;
 }
@@ -473,7 +474,7 @@ function fecharServico() {
 
   abrirConfirmacao(
     "Fechar Serviço",
-    `Deseja fechar o serviço ${servicoAtual.idServico} (${servicoAtual.embarcacao})?`,
+    `Atenção: isto FECHA o serviço ${servicoAtual.idServico} (${servicoAtual.embarcacao}) de verdade — não é só fechar esta janela. Depois de fechado, não será possível lançar, editar ou excluir adiantamentos e despesas dele; ficará disponível apenas o relatório. Confirma o fechamento do serviço?`,
     async () => {
       try {
         await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/fechar`, {
@@ -487,7 +488,8 @@ function fecharServico() {
       } catch (err) {
         mostrarMensagem("mensagem", "❌ Erro de conexão: " + err.message, "erro");
       }
-    }
+    },
+    "Sim, fechar serviço"
   );
 }
 

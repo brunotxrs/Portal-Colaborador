@@ -19,6 +19,19 @@
         <p class="subtitle">Toque em um card para abrir o formulário</p>
       </div>
 
+      <section class="admin-card" data-card="sessao">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">⚙️</span>
+          <span class="admin-card-title"><strong>Configurações da sessão</strong>
+          <small>Opções do líder</small></span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
+          <button class="btn btn-secundario" id="btnSairTodosAdmin" type="button">Sair de todos os dispositivos</button>
+          <div id="msgSessaoAdmin" class="mensagem"></div>
+        </div>
+      </section>
+
       <!-- CARD 1 — NOVO COLABORADOR -->
       <section class="admin-card" data-card="colab">
         <button type="button" class="admin-card-header" aria-expanded="false">
@@ -45,17 +58,9 @@
             <input
               type="text"
               id="colabPerfil"
-              list="listaPerfis"
-              placeholder="Ex: Inspetor I, TST, Supervisor, COLABORADOR"
+              placeholder="Insira a função do colaborador"
               autocomplete="off"
             >
-            <datalist id="listaPerfis">
-              <option value="COLABORADOR"></option>
-              <option value="LIDER"></option>
-              <option value="Inspetor I"></option>
-              <option value="TST"></option>
-              <option value="Gerente"></option>
-            </datalist>
           </div>
 
           <div class="form-group">
@@ -227,7 +232,7 @@
     <h2>🔄 Atualizar colaborador</h2>
     <div class="form-group"><label for="editarColabCodigo">Código</label><input type="text" id="editarColabCodigo"></div>
     <div class="form-group"><label for="editarColabNome">Nome</label><input type="text" id="editarColabNome"></div>
-    <div class="form-group"><label for="editarColabFuncao">Perfil / Função</label><input type="text" id="editarColabFuncao"></div>
+    <div class="form-group"><label for="editarColabFuncao">Perfil / Função</label><input type="text" id="editarColabFuncao" placeholder="Insira a função do colaborador"></div>
     <label><input type="checkbox" id="editarColabRegenerar"> Gerar novo código de ativação</label>
     <div id="msgEditarColab" class="mensagem"></div>
     <div class="modal-acoes">

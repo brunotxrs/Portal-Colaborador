@@ -65,16 +65,15 @@ function renderEpis(lista) {
 
     const div = document.createElement("div");
     // A classe visual .sem-estoque só entra quando REALMENTE bloqueado (Retirada).
-    // Na Devolução com estoque 0 o item fica clicável e com aparência normal,
-    // mas ainda mostra o badge "SEM ESTOQUE" para informar.
+    // Na Devolução os badges de estoque ficam invisíveis (não fazem sentido).
     div.className = "epi-item" + (bloqueado ? " sem-estoque" : "");
     div.innerHTML = `
       <input type="checkbox" id="chk_${idx}" ${bloqueado ? "disabled" : ""}>
       <div class="epi-info">
         <span class="codigo">${escapeHTML(epi.codigo)}</span> - ${escapeHTML(epi.nome)}
-        ${semEstoque
+        ${ehDevolucao ? "" : (semEstoque
           ? `<span class="badge-sem-estoque">SEM ESTOQUE</span>`
-          : `<span class="badge-estoque">Estoque: ${estoque}</span>`}
+          : `<span class="badge-estoque">Estoque: ${estoque}</span>`)}
       </div>
       <input type="number" id="qtd_${idx}" min="1" max="${semEstoque ? 1 : estoque}" value="1" disabled>
     `;
