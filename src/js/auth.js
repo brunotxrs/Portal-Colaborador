@@ -48,6 +48,7 @@ export function limparSessao() {
   localStorage.removeItem(STORAGE_KEY);
   sessionStorage.removeItem(STORAGE_KEY);
   sessionStorage.removeItem("portal_eta_fechado");
+  document.dispatchEvent(new CustomEvent("portal:sessao-limpa"));
 }
 
 export function salvarTokenMaster(token, lembrar) {
@@ -62,6 +63,7 @@ export function obterTokenMaster() {
 export function limparTokenMaster() {
   localStorage.removeItem(MASTER_KEY);
   sessionStorage.removeItem(MASTER_KEY);
+  document.dispatchEvent(new CustomEvent("portal:sessao-limpa"));
 }
 
 export function exigirLogin(caminhoLogin = "../../index.html") {

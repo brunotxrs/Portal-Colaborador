@@ -1,7 +1,7 @@
 import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
   loginMaster, logoutTodos, apiFetch, consumirRetorno,
   consumirMensagemSessao } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoOperador } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoOperador, limparAvisosAutenticados } from "./ui.js";
 
 function atualizarAreaDesenvolvedor() {
   const loginVisivel = !document.getElementById("telaLogin")?.classList.contains("hidden");
@@ -232,6 +232,8 @@ function fecharPrimeiroAcesso() {
 // ============================================
 function sair() {
   limparSessao();
+  limparAvisosAutenticados();
+  avisoFotoMostrado = false;
   document.getElementById("telaMenu").classList.add("hidden");
   document.getElementById("telaLogin").classList.remove("hidden");
   document.getElementById("modalConfiguracoes")?.classList.add("hidden");

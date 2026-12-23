@@ -137,14 +137,54 @@ export function renderizarPerfil(colab) {
     inicialEl.textContent = String(colab.nome || "?").charAt(0).toUpperCase();
   }
 }
+/* Avisos autenticados (ETA, operador/foto, mensagens) nunca
+   aparecem na tela de login: sair limpa elementos/timers e
+   invalida buscas em andamento; voltam apos novo login. */
+let geracaoAvisos = 0;
+let avisosEtaBuscando = false;
+let notificacaoBuscando = false;
+function loginVisivel() {
+  return ["telaLogin", "telaLoginMaster"].some((id) => {
+    const el = document.getElementById(id);
+    return el && !el.classList.contains("hidden");
+  });
+}
+function podeMostrarAvisoAutenticado(geracao) {
+  return geracao === geracaoAvisos
+    && Boolean(obterSessao()?.token || obterTokenMaster())
+    && !loginVisivel();
+}
+export function limparAvisosAutenticados() {
+  geracaoAvisos += 1;
+  ["avisoOperador", "avisoOperadorCarregando", "avisoEta",
+   "avisoMensagensLider", "modalMensagemLider"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el?._avisoTimer) clearTimeout(el._avisoTimer);
+    el?.remove();
+  });
+  avisosEtaBuscando = false;
+  notificacaoBuscando = false;
+}
+document.addEventListener("portal:sessao-limpa", () => {
+  if (!obterSessao()?.token && !obterTokenMaster()) limparAvisosAutenticados();
+});
+window.addEventListener("pageshow", () => {
+  if (loginVisivel() || (!obterSessao()?.token && !obterTokenMaster())) {
+    limparAvisosAutenticados();
+  }
+});
+
 export async function mostrarAvisoOperador(mensagem, opcoes = {}) {
+  if (!obterSessao()?.token && !obterTokenMaster()) return;
   if (document.getElementById("avisoOperador")) return;
+  const geracao = geracaoAvisos;
   const marcador = document.createElement("span");
   marcador.id = "avisoOperadorCarregando"; marcador.hidden = true;
   document.body.appendChild(marcador);
   let sessaoAtual = obterSessao();
   if (sessaoAtual && !sessaoAtual.sexo) sessaoAtual = await atualizarSessao();
   marcador.remove();
+  if (!podeMostrarAvisoAutenticado(geracao)) return;
   if (document.getElementById("avisoOperador")) return;
   const style = document.createElement("style");
   style.textContent = `
@@ -198,7 +238,7 @@ export async function mostrarAvisoOperador(mensagem, opcoes = {}) {
     aviso.remove();
     abrirModalMensagemLider(opcoes.modulo || document.title || "");
   });
-  setTimeout(() => aviso.remove(), 20000);
+  aviso._avisoTimer = setTimeout(() => aviso.remove(), 20000);
 }
 
 /* ============================================
@@ -435,10 +475,10 @@ function diasAteEta(aviso) {
   return Math.round((data - hoje) / 86400000);
 }
 
-let avisosEtaBuscando = false;
 export async function mostrarAvisosEta() {
   const sessao = sessaoAtual();
   if (!sessao?.token || avisosEtaBuscando) return;
+  const geracao = geracaoAvisos;
   if (sessionStorage.getItem("portal_eta_fechado")) return;
   if (document.getElementById("avisoEta")) return;
   avisosEtaBuscando = true;
@@ -452,6 +492,7 @@ export async function mostrarAvisosEta() {
     avisosEtaBuscando = false;
   }
   if (!avisos.length || sessionStorage.getItem("portal_eta_fechado")) return;
+  if (!podeMostrarAvisoAutenticado(geracao)) return;
 
   const ehLider = String(sessao.perfil || "").toUpperCase() === "LIDER";
   const caixa = document.createElement("div");
@@ -499,12 +540,12 @@ export async function mostrarAvisosEta() {
    "Ir ver mensagem", que abre a mensagem específica
    (deep link ?mensagem=ID). Vista só ao abrir lá.
    ============================================ */
-let notificacaoBuscando = false;
 export async function mostrarNotificacaoMensagens(destino = "") {
   const sessao = sessaoAtual();
   const ehLider = String(sessao?.perfil || "").toUpperCase() === "LIDER";
   const ehMaster = !sessao?.token && Boolean(obterTokenMaster());
   if ((!ehLider && !ehMaster) || notificacaoBuscando) return;
+  const geracao = geracaoAvisos;
   notificacaoBuscando = true;
   let total = 0;
   let primeiraNaoLida = null;
@@ -525,7 +566,7 @@ export async function mostrarNotificacaoMensagens(destino = "") {
     notificacaoBuscando = false;
   }
   document.getElementById("avisoMensagensLider")?.remove();
-  if (!total) return;
+  if (!total || !podeMostrarAvisoAutenticado(geracao)) return;
 
   const destinoBase = destino
     || prefixoTelas() + (ehMaster ? "master.html" : "admin.html");
