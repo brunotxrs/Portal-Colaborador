@@ -1,15 +1,11 @@
 import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
-  loginMaster, logoutTodos, apiFetch, consumirRetorno,
+  logoutTodos, apiFetch, consumirRetorno,
   consumirMensagemSessao } from "./auth.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoOperador, limparAvisosAutenticados } from "./ui.js";
 
 function atualizarAreaDesenvolvedor() {
   const loginVisivel = !document.getElementById("telaLogin")?.classList.contains("hidden");
   document.getElementById("areaDesenvolvedor")?.classList.toggle("hidden", !loginVisivel);
-  if (!loginVisivel) {
-    document.getElementById("painelMasterLogin")?.classList.add("hidden");
-    document.getElementById("btnAreaDesenvolvedor")?.setAttribute("aria-expanded", "false");
-  }
 }
 function mostrarTelaMenu() {
   document.getElementById("telaLogin").classList.add("hidden");
@@ -431,67 +427,9 @@ async function sairDeTodos() {
 }
 
 function configurarAreaDesenvolvedor() {
-  const btn = document.getElementById("btnAreaDesenvolvedor");
-  const painel = document.getElementById("painelMasterLogin");
-  const area = document.getElementById("areaDesenvolvedor");
-  if (!btn || !painel || !area) return;
-
-  const fechar = () => {
-    painel.classList.add("hidden");
-    btn.setAttribute("aria-expanded", "false");
-    btn.setAttribute("aria-label", "Abrir Área do Desenvolvedor");
-  };
-  const abrir = () => {
-    painel.classList.remove("hidden");
-    btn.setAttribute("aria-expanded", "true");
-    btn.setAttribute("aria-label", "Fechar Área do Desenvolvedor");
-    document.getElementById("erroMasterLogin").textContent = "";
-    const senha = document.getElementById("senhaMasterLogin");
-    senha.value = "";
-    senha.focus();
-  };
-  btn.addEventListener("click", () => {
-    if (painel.classList.contains("hidden")) abrir(); else fechar();
-  });
-  document.getElementById("btnFecharMasterLogin").addEventListener("click", fechar);
-  document.addEventListener("click", (event) => {
-    if (!painel.classList.contains("hidden") && !area.contains(event.target)) fechar();
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !painel.classList.contains("hidden")) {
-      fechar();
-      btn.focus();
-    }
-  });
-
-  const entrarMaster = async () => {
-    const codigo = document.getElementById("codigoMasterLogin").value.trim();
-    const senha = document.getElementById("senhaMasterLogin").value;
-    const lembrar = document.getElementById("lembrarMasterLogin").checked;
-    const erro = document.getElementById("erroMasterLogin");
-    if (!codigo || !senha) {
-      erro.textContent = "Informe o código do mestre e a senha.";
-      return;
-    }
-    const btnEntrar = document.getElementById("btnEntrarMasterLogin");
-    if (btnEntrar.disabled) return;
-    btnEntrar.disabled = true;
-    btnEntrar.textContent = "Entrando...";
-    erro.textContent = "";
-    try {
-      await loginMaster(codigo, senha, lembrar);
-      const retorno = consumirRetorno();
-      window.location.href = retorno && retorno.includes("/master.html")
-        ? retorno : "./src/html/master.html";
-    } catch (err) {
-      erro.textContent = "❌ " + (err.message === "CREDENCIAIS_INVALIDAS"
-        ? "Código ou senha incorretos." : err.message);
-      btnEntrar.disabled = false;
-      btnEntrar.textContent = "Entrar como Master";
-    }
-  };
-  document.getElementById("btnEntrarMasterLogin").addEventListener("click", entrarMaster);
-  document.getElementById("senhaMasterLogin").addEventListener("keydown", (event) => {
-    if (event.key === "Enter") entrarMaster();
+  // No index fica somente o botão circular: o formulário do
+  // desenvolvedor abre em master.html, com storage próprio.
+  document.getElementById("btnAreaDesenvolvedor")?.addEventListener("click", () => {
+    window.location.href = "./src/html/master.html";
   });
 }

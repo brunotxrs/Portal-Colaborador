@@ -1,4 +1,4 @@
-import { apiFetch, atualizarSessao, obterSessao, obterTokenMaster } from "./auth.js";
+import { apiFetch, atualizarSessao, obterSessao, obterTokenMaster, ehPaginaMaster } from "./auth.js";
 
 export function escapeHTML(valor) {
   return String(valor ?? "").replace(/[&<>"']/g, (caractere) => ({
@@ -149,10 +149,12 @@ function loginVisivel() {
     return el && !el.classList.contains("hidden");
   });
 }
+function temSessaoDoContexto() {
+  return ehPaginaMaster()
+    ? Boolean(obterTokenMaster()) : Boolean(obterSessao()?.token);
+}
 function podeMostrarAvisoAutenticado(geracao) {
-  return geracao === geracaoAvisos
-    && Boolean(obterSessao()?.token || obterTokenMaster())
-    && !loginVisivel();
+  return geracao === geracaoAvisos && temSessaoDoContexto() && !loginVisivel();
 }
 export function limparAvisosAutenticados() {
   geracaoAvisos += 1;
@@ -166,16 +168,16 @@ export function limparAvisosAutenticados() {
   notificacaoBuscando = false;
 }
 document.addEventListener("portal:sessao-limpa", () => {
-  if (!obterSessao()?.token && !obterTokenMaster()) limparAvisosAutenticados();
+  if (!temSessaoDoContexto()) limparAvisosAutenticados();
 });
 window.addEventListener("pageshow", () => {
-  if (loginVisivel() || (!obterSessao()?.token && !obterTokenMaster())) {
+  if (loginVisivel() || !temSessaoDoContexto()) {
     limparAvisosAutenticados();
   }
 });
 
 export async function mostrarAvisoOperador(mensagem, opcoes = {}) {
-  if (!obterSessao()?.token && !obterTokenMaster()) return;
+  if (ehPaginaMaster() || !obterSessao()?.token) return;
   if (document.getElementById("avisoOperador")) return;
   const geracao = geracaoAvisos;
   const marcador = document.createElement("span");
@@ -542,8 +544,9 @@ export async function mostrarAvisosEta() {
    ============================================ */
 export async function mostrarNotificacaoMensagens(destino = "") {
   const sessao = sessaoAtual();
-  const ehLider = String(sessao?.perfil || "").toUpperCase() === "LIDER";
-  const ehMaster = !sessao?.token && Boolean(obterTokenMaster());
+  const ehMaster = ehPaginaMaster() && Boolean(obterTokenMaster());
+  const ehLider = !ehPaginaMaster()
+    && String(sessao?.perfil || "").toUpperCase() === "LIDER";
   if ((!ehLider && !ehMaster) || notificacaoBuscando) return;
   const geracao = geracaoAvisos;
   notificacaoBuscando = true;
@@ -606,12 +609,12 @@ export async function mostrarNotificacaoMensagens(destino = "") {
 function iniciarAvisosLogado() {
   const pagina = window.location.pathname;
   if (/estoque-publico|oauth-callback/.test(pagina)) return;
-  if (!sessaoAtual()?.token && !obterTokenMaster()) return;
+  if (!temSessaoDoContexto()) return;
   // Na tela de login (sem sessao) nao mostra aviso: o menu chama
   // mostrarAvisosEta/mostrarNotificacaoMensagens apos entrar.
   const naLogin = pagina.endsWith("/") || pagina.endsWith("/index.html");
   if (naLogin && !sessaoAtual()?.token) return;
-  mostrarAvisosEta();
+  if (!ehPaginaMaster()) mostrarAvisosEta();
   mostrarNotificacaoMensagens();
 }
 if (document.readyState === "loading") {

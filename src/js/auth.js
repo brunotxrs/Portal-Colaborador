@@ -60,6 +60,14 @@ export function salvarTokenMaster(token, lembrar) {
 export function obterTokenMaster() {
   return sessionStorage.getItem(MASTER_KEY) || localStorage.getItem(MASTER_KEY) || "";
 }
+export function ehPaginaMaster() {
+  return window.location.pathname.endsWith("/master.html");
+}
+function tokenDoContexto() {
+  // Sessões separadas: master.html usa só o token do desenvolvedor;
+  // index/módulos usam só o token do líder/colaborador.
+  return ehPaginaMaster() ? obterTokenMaster() : (obterSessao()?.token || "");
+}
 export function limparTokenMaster() {
   localStorage.removeItem(MASTER_KEY);
   sessionStorage.removeItem(MASTER_KEY);
@@ -93,9 +101,14 @@ function caminhoLoginAtual() {
 export function tratarSessaoInvalida() {
   if (redirecionandoLogin) return;
   redirecionandoLogin = true;
-  limparSessao();
-  limparTokenMaster();
   sessionStorage.setItem(MENSAGEM_SESSAO_KEY, MENSAGEM_SESSAO_EXPIRADA);
+  if (ehPaginaMaster()) {
+    // Só a sessão do desenvolvedor cai; a do líder/colaborador fica.
+    limparTokenMaster();
+    window.location.href = "./master.html";
+    return;
+  }
+  limparSessao();
   if (!naTelaLogin()) {
     sessionStorage.setItem(RETORNO_KEY,
       window.location.pathname + window.location.search + window.location.hash);
@@ -131,7 +144,7 @@ export async function apiFetch(caminho, opcoes = {}, tentativa = 0) {
   const { token, semRetry, semSpinner, ...fetchOpcoes } = opcoes;
   const tokenUso = token !== undefined
     ? token
-    : (obterSessao()?.token || obterTokenMaster());
+    : tokenDoContexto();
   if (!semSpinner && tentativa === 0) {
     document.dispatchEvent(new CustomEvent("portal:api-inicio"));
   }
@@ -212,7 +225,7 @@ export async function criarSenha(codigo, senha, base, codigoAtivacao, lembrar = 
   }
 }
 
-/* Login do Master (botão circular do login e tela master.html). */
+/* Login do Master: formulário somente em master.html. */
 export async function loginMaster(codigo, senha, lembrar = false) {
   const dados = await chamar("/auth/login", { codigo, senha, lembrar: !!lembrar });
   if (dados.usuario?.perfil !== "MESTRE") {
@@ -223,11 +236,14 @@ export async function loginMaster(codigo, senha, lembrar = false) {
 }
 
 /* Item 10: encerra a sessão em todos os aparelhos. */
-export async function logoutTodos() {
+export async function logoutTodos(contexto = ehPaginaMaster() ? "master" : "colaborador") {
+  const ehMaster = contexto === "master";
+  const token = ehMaster ? obterTokenMaster() : (obterSessao()?.token || "");
   try {
-    await apiFetch("/auth/logout-todos", { method: "POST", body: "{}", semRetry: true });
+    await apiFetch("/auth/logout-todos",
+      { method: "POST", body: "{}", semRetry: true, token });
   } finally {
-    limparSessao();
-    limparTokenMaster();
+    // Encerra só o contexto atual, sem apagar o outro storage.
+    if (ehMaster) limparTokenMaster(); else limparSessao();
   }
 }

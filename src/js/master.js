@@ -1,5 +1,5 @@
 import { apiFetch, obterTokenMaster, limparTokenMaster,
-  loginMaster, logoutTodos } from "./auth.js";
+  loginMaster, logoutTodos, consumirMensagemSessao } from "./auth.js";
 import { mostrarMensagem, escapeHTML } from "./ui.js"; // registra o <portal-footer>
 
 let token = obterTokenMaster();
@@ -99,12 +99,14 @@ async function entrar() {
     mensagem("mensagemMaster", "❌ " + mensagemErro(err));
   } finally {
     btn.disabled = false;
-    btn.textContent = "Entrar como Master";
+    btn.textContent = "Entrar como Desenvolvedor";
   }
 }
 
 /* Token guardado (lembrar acesso): entra direto se ainda vale.
    Se expirou, o apiFetch devolve ao login com retorno p/ ca. */
+const mensagemSessao = consumirMensagemSessao();
+if (mensagemSessao && !token) mensagem("mensagemMaster", "❌ " + mensagemSessao);
 if (token) {
   mostrarPainelMaster(null).catch((err) => {
     if (!err.sessaoExpirada) mensagem("mensagemMaster", "❌ " + mensagemErro(err));
@@ -177,7 +179,7 @@ document.getElementById("btnSairTodosMaster").addEventListener("click", async ()
     "Sair de todos");
   if (!ok) return;
   try {
-    await logoutTodos();
+    await logoutTodos("master");
     token = "";
     window.location.href = "../../index.html";
   } catch (err) {
