@@ -26,6 +26,55 @@ document.getElementById("btnFecharAviso")?.addEventListener("click", () => {
   document.getElementById("modalAviso").classList.add("hidden");
 });
 
+
+// Base/Unidade: lista de selecao conforme bases criadas pelo Master.
+const CHAVE_ULTIMA_BASE = "portalUltimaBase";
+const CHAVE_BASES_CACHE = "portalBasesCache";
+function preencherBases(bases, aviso) {
+  const sel = document.getElementById("base");
+  const ajuda = document.getElementById("baseAjuda");
+  if (!sel) return;
+  const ultima = localStorage.getItem(CHAVE_ULTIMA_BASE) || "";
+  sel.innerHTML = "";
+  if (!bases.length) {
+    sel.innerHTML = '<option value="">Nenhuma base disponível</option>';
+    sel.disabled = true;
+  } else {
+    sel.disabled = false;
+    for (const b of bases) {
+      const opt = document.createElement("option");
+      opt.value = b.codigo;
+      opt.textContent = b.nome && b.nome !== b.codigo ? `${b.codigo} — ${b.nome}` : b.codigo;
+      sel.appendChild(opt);
+    }
+    sel.value = bases.some((b) => b.codigo === ultima) ? ultima : bases[0].codigo;
+  }
+  if (ajuda) {
+    ajuda.textContent = aviso || "";
+    ajuda.classList.toggle("hidden", !aviso);
+  }
+}
+async function carregarBases() {
+  try {
+    const res = await apiFetch("/auth/bases", { semSpinner: true });
+    const bases = Array.isArray(res.bases) ? res.bases.filter((b) => b && b.codigo) : [];
+    if (bases.length) localStorage.setItem(CHAVE_BASES_CACHE, JSON.stringify(bases));
+    preencherBases(bases, bases.length ? "" : "Nenhuma base ativa cadastrada. Fale com o desenvolvedor.");
+  } catch (err) {
+    let cache = [];
+    try { cache = JSON.parse(localStorage.getItem(CHAVE_BASES_CACHE) || "[]"); } catch { cache = []; }
+    const ultima = localStorage.getItem(CHAVE_ULTIMA_BASE);
+    if (!cache.length && ultima) cache = [{ codigo: ultima, nome: ultima }];
+    preencherBases(cache, cache.length
+      ? "Não foi possível atualizar a lista de bases agora; usando a última lista conhecida."
+      : "Não foi possível carregar as bases. Confira sua conexão e recarregue a página.");
+  }
+}
+document.getElementById("base")?.addEventListener("change", (e) => {
+  if (e.target.value) localStorage.setItem(CHAVE_ULTIMA_BASE, e.target.value);
+});
+carregarBases();
+
 let codigoPrimeiroAcesso = null;
 let basePrimeiroAcesso = null;
 
@@ -133,7 +182,7 @@ async function entrar() {
   const codigo = document.getElementById("codigo").value.trim();
   const senha = document.getElementById("senha").value.trim();
 
-  if (!base) return mostrarMensagem("mensagemLogin", "Informe a Base (ex.: EQT-ITA).", "erro");
+  if (!base) return mostrarMensagem("mensagemLogin", "Selecione a Base / Unidade.", "erro");
   if (!codigo) return mostrarMensagem("mensagemLogin", "Informe o código funcional.", "erro");
 
   const btn = document.getElementById("btnEntrar");
@@ -141,6 +190,7 @@ async function entrar() {
   btn.textContent = "Entrando...";
   limparMensagem("mensagemLogin");
 
+  localStorage.setItem(CHAVE_ULTIMA_BASE, base);
   const lembrar = document.getElementById("lembrarAcesso").checked;
   try {
     const res = await login(codigo, senha, base, lembrar);

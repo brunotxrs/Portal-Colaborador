@@ -325,3 +325,6 @@
 .btn-icone-config{margin-left:auto;border:0;background:transparent;font-size:1.6rem;cursor:pointer;padding:.35rem;line-height:1}
 .modal-configuracoes{max-width:22rem}
 .modal-configuracoes .btn{width:100%}
+
+.base-ajuda { display:block; margin-top:.35rem; font-size:.78rem; color:#b45309; }
+.base-ajuda.hidden { display:none; }

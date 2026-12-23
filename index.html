@@ -44,7 +44,10 @@
 
         <div class="form-group">
           <label for="base">Base / Unidade</label>
-          <input type="text" id="base" placeholder="Ex: EQT-ITA" value="EQT-ITA" autocomplete="organization">
+          <select id="base" autocomplete="organization" aria-describedby="baseAjuda">
+            <option value="">Carregando bases...</option>
+          </select>
+          <small id="baseAjuda" class="base-ajuda hidden"></small>
         </div>
 
         <label class="lembrar-acesso" for="lembrarAcesso">
