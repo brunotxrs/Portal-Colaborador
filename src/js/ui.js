@@ -479,7 +479,7 @@ function diasAteEta(aviso) {
 
 export async function mostrarAvisosEta() {
   const sessao = sessaoAtual();
-  if (!sessao?.token || avisosEtaBuscando) return;
+  if (!temSessaoColaborador() || avisosEtaBuscando) return; // token normal ou cookie lembrado
   const geracao = geracaoAvisos;
   if (sessionStorage.getItem("portal_eta_fechado")) return;
   if (document.getElementById("avisoEta")) return;
@@ -613,7 +613,7 @@ function iniciarAvisosLogado() {
   // Na tela de login (sem sessao) nao mostra aviso: o menu chama
   // mostrarAvisosEta/mostrarNotificacaoMensagens apos entrar.
   const naLogin = pagina.endsWith("/") || pagina.endsWith("/index.html");
-  if (naLogin && !sessaoAtual()?.token) return;
+  if (naLogin && !temSessaoColaborador()) return;
   if (!ehPaginaMaster()) mostrarAvisosEta();
   mostrarNotificacaoMensagens();
 }
