@@ -115,7 +115,7 @@ Report diário de navios de Marine Survey, visível apenas para o líder (a API 
 Componente `<portal-footer titulo="...">` definido uma única vez em `src/js/ui.js`, com CSS único em `global.css`, usado em todas as páginas com o título de cada módulo. Ao passar o mouse, focar pelo teclado ou clicar/tocar, aparecem os badges sociais: **LinkedIn Developer**, **LinkedIn Marine Survey** e **GitHub**. Nas páginas de impressão o footer é ocultado.
 
 ### 🖼️ Favicons por módulo
-Cada módulo tem seu favicon conforme a função (PNG 32x32, PNG 16x16 e `.ico` em `src/assets/favicon/`): login, EPI, RPC, Ponto, Daily Update (🚢) e Master (👑).
+Cada módulo tem seu favicon conforme a função (PNG 32x32, PNG 16x16 e `.ico` em `src/assets/favicon/`): login, EPI, RPC, Ponto, Daily Update (🚢) e Master (👨‍💻).
 
 ---
 
