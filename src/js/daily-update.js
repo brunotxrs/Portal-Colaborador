@@ -1,51 +1,54 @@
-import { CONFIG } from "./config.js";
-import { exigirLogin } from "./auth.js";
+import { exigirLogin, apiFetch } from "./auth.js";
 import { mostrarMensagem, escapeHTML } from "./ui.js";
 
 let colaboradorAtual = null;
 let naviosMolde = [];
 
-async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
-  let res;
-  try {
-    res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
-      ...opcoes,
-      headers: {
-        ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
-        Authorization: `Bearer ${colaboradorAtual.token}`,
-        ...(opcoes.headers || {}),
-      },
-    });
-  } catch (err) {
-    if (tentativa < 1) {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      return chamarApi(caminho, opcoes, tentativa + 1);
-    }
-    throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
-  }
-  const dados = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
-  return dados;
+/* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
+async function chamarApi(caminho, opcoes = {}) {
+  return apiFetch(caminho, opcoes);
 }
 
-function confirmar(titulo, texto, rotulo = "Confirmar") {
+function confirmar(titulo, texto, rotulo = "Confirmar", opcoes = {}) {
   return new Promise((resolve) => {
     const modal = document.getElementById("modalConfirmacao");
     document.getElementById("modalTitulo").textContent = titulo;
     document.getElementById("modalTexto").textContent = texto;
+    const grupoMotivo = document.getElementById("grupoMotivoConclusao");
+    const campoMotivo = document.getElementById("motivoConclusao");
+    const erro = document.getElementById("modalErro");
+    grupoMotivo.classList.toggle("hidden", !opcoes.motivoObrigatorio);
+    campoMotivo.value = "";
+    erro.textContent = "";
     const btnOk = document.getElementById("btnModalConfirmar");
     const btnCancelar = document.getElementById("btnModalCancelar");
     btnOk.textContent = rotulo;
     modal.classList.remove("hidden");
+    if (opcoes.motivoObrigatorio) campoMotivo.focus();
     const fechar = (valor) => {
       modal.classList.add("hidden");
       btnOk.onclick = null;
       btnCancelar.onclick = null;
+      modal.onclick = null;
       resolve(valor);
     };
-    btnOk.onclick = () => fechar(true);
-    btnCancelar.onclick = () => fechar(false);
-    modal.onclick = (event) => { if (event.target === modal) fechar(false); };
+    btnOk.onclick = () => {
+      if (opcoes.motivoObrigatorio) {
+        const motivo = campoMotivo.value.trim();
+        if (motivo.length < 3) {
+          erro.textContent = "Informe o motivo de não atendido para continuar.";
+          campoMotivo.focus();
+          return;
+        }
+        fechar(motivo);
+        return;
+      }
+      fechar(true);
+    };
+    btnCancelar.onclick = () => fechar(opcoes.motivoObrigatorio ? null : false);
+    modal.onclick = (event) => {
+      if (event.target === modal) fechar(opcoes.motivoObrigatorio ? null : false);
+    };
   });
 }
 
@@ -213,6 +216,15 @@ function atualizacoesDaPlanilha(linhas, alertas) {
 const $ = (id) => document.getElementById(id);
 const valor = (id) => $(id).value.trim();
 
+function resultadoMolde(b) {
+  const bruto = String(b.resultado || b.conclusao || b.statusConclusao || "").toLowerCase();
+  if (bruto === "atendido") return "atendido";
+  if (bruto === "nao_atendido" || bruto === "não_atendido" || bruto === "nao atendido") {
+    return "nao_atendido";
+  }
+  return "";
+}
+
 async function carregarMolde() {
   const { navios } = await chamarApi("/daily-update/navios");
   naviosMolde = navios || [];
@@ -223,30 +235,95 @@ async function carregarMolde() {
     lista.innerHTML = '<p class="ajuda">Nenhum navio/OS no molde ainda. Cadastre acima.</p>';
     return;
   }
-  lista.innerHTML = blocos.map((b) => `
+  // Item 8: ✅/❌ ao lado do excluir; excluir só libera depois de selecionar.
+  lista.innerHTML = blocos.map((b) => {
+    const resultado = resultadoMolde(b);
+    const motivo = b.motivo || b.motivoNaoAtendido || b.motivo_nao_atendido || "";
+    const rotulo = `${b.navio} (${b.os})`;
+    return `
     <div class="os-item">
       <div class="info"><strong>MV ${escapeHTML(b.navio)}</strong> — ${escapeHTML(b.os)}
         <div class="ajuda">${escapeHTML(b.servico || "")} · ${escapeHTML(b.cliente || "—")} ·
         ${escapeHTML(b.status || "")} · ETA ${escapeHTML(b.eta || "—")} ·
         ETB ${escapeHTML(b.etb || "—")} · ETC ${escapeHTML(b.etc || "—")}</div>
+        ${resultado ? `<div class="resultado-molde ${resultado}">
+          ${resultado === "atendido" ? "✅ Atendido" : "❌ Não atendido"}${motivo ? ` — ${escapeHTML(motivo)}` : ""}
+        </div>` : '<div class="ajuda">Selecione ✅ atendido ou ❌ não atendido para poder excluir.</div>'}
       </div>
-      <button type="button" class="btn-icone" data-excluir-os="${escapeHTML(b.id)}"
-        data-rotulo="${escapeHTML(b.navio)} (${escapeHTML(b.os)})" title="Excluir OS do molde">🗑️</button>
-    </div>`).join("");
+      <div class="os-acoes">
+        <button type="button" class="btn-icone btn-resultado${resultado === "atendido" ? " selecionado" : ""}"
+          data-concluir-os="${escapeHTML(b.id)}" data-resultado="atendido"
+          data-rotulo="${escapeHTML(rotulo)}" aria-pressed="${resultado === "atendido"}"
+          title="Marcar como atendido" aria-label="Marcar ${escapeHTML(rotulo)} como atendido">✅</button>
+        <button type="button" class="btn-icone btn-resultado${resultado === "nao_atendido" ? " selecionado" : ""}"
+          data-concluir-os="${escapeHTML(b.id)}" data-resultado="nao_atendido"
+          data-rotulo="${escapeHTML(rotulo)}" aria-pressed="${resultado === "nao_atendido"}"
+          title="Marcar como não atendido" aria-label="Marcar ${escapeHTML(rotulo)} como não atendido">❌</button>
+        <button type="button" class="btn-icone" data-excluir-os="${escapeHTML(b.id)}"
+          data-rotulo="${escapeHTML(rotulo)}" ${resultado ? "" : "disabled"}
+          title="${resultado ? "Excluir OS do molde (vai para o histórico)" : "Selecione ✅ ou ❌ antes de excluir"}"
+          aria-label="Excluir ${escapeHTML(rotulo)} do molde">🗑️</button>
+      </div>
+    </div>`;
+  }).join("");
+  lista.querySelectorAll("[data-concluir-os]").forEach((btn) => {
+    btn.addEventListener("click", () => concluirOs(btn));
+  });
   lista.querySelectorAll("[data-excluir-os]").forEach((btn) => {
     btn.addEventListener("click", async () => {
+      if (btn.disabled) return;
       const ok = await confirmar("Excluir OS do molde",
-        `Excluir ${btn.dataset.rotulo} do molde? Ela sai do próximo update.`, "Excluir");
+        `Excluir ${btn.dataset.rotulo} do molde? Ela sai do próximo update e fica no histórico de atendimentos.`,
+        "Excluir");
       if (!ok) return;
+      btn.disabled = true;
       try {
         await chamarApi(`/daily-update/os/${btn.dataset.excluirOs}`, { method: "DELETE" });
-        mostrarMensagem("mensagem", "✅ OS excluída do molde.", "sucesso");
+        mostrarMensagem("mensagem", "✅ OS excluída do molde e registrada no histórico.", "sucesso");
         await carregarMolde();
       } catch (err) {
-        mostrarMensagem("mensagem", "❌ " + err.message, "erro");
+        mostrarMensagem("mensagem",
+          err.status === 409
+            ? "❌ Selecione ✅ atendido ou ❌ não atendido antes de excluir. " + err.message
+            : "❌ " + err.message,
+          "erro");
+        btn.disabled = false;
       }
     });
   });
+}
+
+async function concluirOs(btn) {
+  const resultado = btn.dataset.resultado;
+  const rotulo = btn.dataset.rotulo;
+  let motivo = "";
+  if (resultado === "atendido") {
+    const ok = await confirmar("Marcar como atendido",
+      `Confirmar que ${rotulo} foi atendido? Depois disso o excluir libera e a OS vai para o histórico.`,
+      "✅ Atendido");
+    if (!ok) return;
+  } else {
+    motivo = await confirmar("Marcar como não atendido",
+      `Confirmar que ${rotulo} NÃO foi atendido? Informe o motivo. Depois disso o excluir libera e a OS vai para o histórico.`,
+      "❌ Não atendido", { motivoObrigatorio: true });
+    if (motivo === null) return;
+  }
+  btn.disabled = true;
+  try {
+    await chamarApi(`/daily-update/moldes/${btn.dataset.concluirOs}/concluir`, {
+      method: "POST",
+      body: JSON.stringify({ resultado, motivo: motivo || undefined }),
+    });
+    mostrarMensagem("mensagem",
+      resultado === "atendido"
+        ? `✅ ${rotulo} marcado como atendido. Agora pode excluir do molde.`
+        : `❌ ${rotulo} marcado como não atendido. Agora pode excluir do molde.`,
+      "sucesso");
+    await carregarMolde();
+  } catch (err) {
+    mostrarMensagem("mensagem", "❌ " + err.message, "erro");
+    btn.disabled = false;
+  }
 }
 
 async function salvarOs() {
@@ -448,6 +525,14 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("btnProgramacaoTexto").addEventListener("click", importarProgramacaoTexto);
   $("btnImportarTexto").addEventListener("click", importarTexto);
   $("btnGerar").addEventListener("click", gerar);
+  $("btnBuscarHistoricoDaily").addEventListener("click", buscarHistoricoDaily);
+  $("btnPdfHistoricoDaily").addEventListener("click", imprimirHistoricoDaily);
+  const hojeHist = new Date();
+  $("histMes").value = `${hojeHist.getFullYear()}-${String(hojeHist.getMonth() + 1).padStart(2, "0")}`;
+  // Filtro de base: so Master; lider ve a propria base.
+  if (String(colaboradorAtual.perfil || "").toUpperCase() === "MESTRE") {
+    $("grupoHistBase").classList.remove("hidden");
+  }
   $("btnCopiar").addEventListener("click", async () => {
     if (!$("saida").value) return mostrarMensagem("mensagem", "Gere o update primeiro.", "erro");
     await navigator.clipboard.writeText($("saida").value);
@@ -754,4 +839,122 @@ async function importarProgramacaoTexto() {
   } catch (err) {
     mostrarMensagem("mensagem", "❌ " + err.message, "erro");
   }
+}
+
+/* ============================================
+   HISTÓRICO DE ATENDIMENTOS (item 8)
+   GET /daily-update/historico?mes=&ano=&base=
+   -> {itens,total,atendidos,naoAtendidos,percentual}
+   ============================================ */
+let historicoDailyAtual = null;
+let historicoDailyFiltro = "";
+
+function filtroHistoricoDaily() {
+  const mes = $("histMes").value;
+  const ano = $("histAno").value.trim();
+  const params = new URLSearchParams();
+  if (/^\d{4}-\d{2}$/.test(mes)) params.set("mes", mes);
+  if (/^\d{4}$/.test(ano)) params.set("ano", ano);
+  if (String(colaboradorAtual?.perfil || "").toUpperCase() === "MESTRE") {
+    const base = $("histBase").value.trim();
+    if (base) params.set("base", base);
+  }
+  return params;
+}
+
+function rotuloFiltroHistorico() {
+  const mes = $("histMes").value;
+  const ano = $("histAno").value.trim();
+  if (/^\d{4}-\d{2}$/.test(mes)) {
+    const [a, m] = mes.split("-");
+    return `${m}/${a}`;
+  }
+  if (/^\d{4}$/.test(ano)) return `ano ${ano}`;
+  return "todos os períodos";
+}
+
+async function buscarHistoricoDaily() {
+  const resumo = $("historicoDailyResumo");
+  const lista = $("historicoDailyLista");
+  resumo.textContent = "Buscando...";
+  try {
+    const params = filtroHistoricoDaily();
+    const dados = await chamarApi(`/daily-update/historico${params.toString() ? "?" + params : ""}`);
+    const itens = dados.itens || [];
+    const total = Number(dados.total ?? itens.length) || 0;
+    const atendidos = Number(dados.atendidos
+      ?? itens.filter((i) => resultadoMolde(i) === "atendido").length) || 0;
+    const naoAtendidos = Number(dados.naoAtendidos
+      ?? itens.filter((i) => resultadoMolde(i) === "nao_atendido").length) || 0;
+    const percentual = dados.percentual != null
+      ? Number(dados.percentual)
+      : (total ? Math.round((atendidos / total) * 100) : 0);
+    historicoDailyAtual = { itens, total, atendidos, naoAtendidos, percentual };
+    historicoDailyFiltro = params.toString();
+    resumo.innerHTML = `<strong>${escapeHTML(rotuloFiltroHistorico())}:</strong> ` +
+      `${total} OS · ✅ ${atendidos} atendida(s) · ❌ ${naoAtendidos} não atendida(s) · ` +
+      `<strong>${percentual}% atendido</strong>`;
+    if (!itens.length) {
+      lista.innerHTML = '<p class="ajuda">Nenhuma OS concluída neste filtro.</p>';
+      return historicoDailyAtual;
+    }
+    lista.innerHTML = itens.map((i) => {
+      const resultado = resultadoMolde(i);
+      const motivo = i.motivo || i.motivoNaoAtendido || i.motivo_nao_atendido || "";
+      const quando = i.concluido_em || i.concluidoEm || i.excluido_em || i.criado_em || "";
+      const dataTexto = quando
+        ? new Date(quando).toLocaleDateString("pt-BR") : "";
+      return `<div class="os-item">
+        <div class="info"><strong>MV ${escapeHTML(i.navio || "—")}</strong> — ${escapeHTML(i.os || "—")}
+          <div class="ajuda">${escapeHTML(i.servico || "")} · ${escapeHTML(i.cliente || "—")}` +
+          `${i.base_codigo || i.baseCodigo ? " · " + escapeHTML(i.base_codigo || i.baseCodigo) : ""}` +
+          `${dataTexto ? " · " + escapeHTML(dataTexto) : ""}</div>
+          <div class="resultado-molde ${resultado}">
+            ${resultado === "atendido" ? "✅ Atendido" : "❌ Não atendido"}${motivo ? ` — ${escapeHTML(motivo)}` : ""}
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+    return historicoDailyAtual;
+  } catch (err) {
+    resumo.textContent = "";
+    lista.innerHTML = "";
+    mostrarMensagem("mensagem", "❌ Erro ao buscar histórico: " + err.message, "erro");
+    return null;
+  }
+}
+
+async function imprimirHistoricoDaily() {
+  const dados = (historicoDailyAtual
+      && historicoDailyFiltro === filtroHistoricoDaily().toString())
+    ? historicoDailyAtual
+    : await buscarHistoricoDaily();
+  if (!dados) return;
+  const linhas = dados.itens.map((i) => {
+    const resultado = resultadoMolde(i);
+    const motivo = i.motivo || i.motivoNaoAtendido || i.motivo_nao_atendido || "";
+    const quando = i.concluido_em || i.concluidoEm || i.excluido_em || i.criado_em || "";
+    return `<tr>
+      <td>${quando ? escapeHTML(new Date(quando).toLocaleDateString("pt-BR")) : "—"}</td>
+      <td>MV ${escapeHTML(i.navio || "—")}</td>
+      <td>${escapeHTML(i.os || "—")}</td>
+      <td>${escapeHTML(i.servico || "—")}</td>
+      <td>${escapeHTML(i.cliente || "—")}</td>
+      <td>${resultado === "atendido" ? "✅ Atendido" : "❌ Não atendido"}</td>
+      <td>${escapeHTML(motivo || "—")}</td>
+    </tr>`;
+  }).join("");
+  $("historicoPrint").innerHTML = `
+    <h1>🚢 Daily Update — Histórico de atendimentos</h1>
+    <p>Período: ${escapeHTML(rotuloFiltroHistorico())} ·
+       Base: ${escapeHTML(colaboradorAtual?.base || colaboradorAtual?.baseCodigo || "—")} ·
+       Emitido em ${new Date().toLocaleString("pt-BR")}</p>
+    <p><strong>Total: ${dados.total} OS · ✅ ${dados.atendidos} atendida(s) ·
+       ❌ ${dados.naoAtendidos} não atendida(s) · ${dados.percentual}% atendido</strong></p>
+    <table>
+      <thead><tr><th>Data</th><th>Navio</th><th>OS</th><th>Serviço</th>
+      <th>Cliente</th><th>Resultado</th><th>Motivo</th></tr></thead>
+      <tbody>${linhas || '<tr><td colspan="7">Nenhuma OS neste filtro.</td></tr>'}</tbody>
+    </table>`;
+  window.print();
 }

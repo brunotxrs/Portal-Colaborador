@@ -24,6 +24,11 @@
           <label for="senhaMaster">Senha</label>
           <input type="password" id="senhaMaster" autocomplete="current-password">
         </div>
+        <label class="lembrar-acesso" for="lembrarMaster">
+          <input type="checkbox" id="lembrarMaster">
+          <span>Lembrar meu acesso neste aparelho
+            <small>Não marque em aparelho compartilhado.</small></span>
+        </label>
         <button class="btn" id="btnEntrarMaster">Entrar como Master</button>
         <button class="btn btn-secundario" id="btnVoltarLogin" type="button">⬅️ Voltar para o login</button>
         <div id="mensagemMaster" class="mensagem"></div>
@@ -31,7 +36,7 @@
 
       <div id="painelMaster" class="hidden">
         <div style="display:grid;gap:0.75rem;margin-bottom:1rem">
-          <button class="btn" id="btnAbrirPerfil" type="button">👤 Atualizar minhas informações</button>
+          <button class="btn" id="btnAbrirPerfil" type="button">🔄 Atualizar minhas informações</button>
           <button class="btn" id="btnAbrirCriarBase" type="button">🏢 Criar base</button>
           <button class="btn" id="btnAbrirCriarLider" type="button">👷 Criar líder</button>
         </div>
@@ -98,6 +103,12 @@
         <div id="resultadoMaster" class="mensagem"></div><button class="btn btn-secundario btnFecharModal" type="button">Fechar</button></div></div>
         <h2>Bases existentes</h2>
         <div id="listaBases" style="overflow-x:auto"></div>
+        <h2 style="margin-top:1rem">✉️ Mensagens dos colaboradores
+          <span id="contadorMensagensMaster" class="contador-mensagens hidden"></span></h2>
+        <p class="subtitle" style="text-align:left">Mensagens de todas as bases. A mensagem só é marcada como lida ao abrir.</p>
+        <div id="listaMensagensMaster"><p>Carregando...</p></div>
+        <div id="msgMensagensMaster" class="mensagem"></div>
+        <button class="btn btn-secundario" id="btnSairTodosMaster" type="button">Sair de todos os dispositivos</button>
         <button class="btn btn-secundario" id="btnSairMaster">Sair</button>
       </div>
     </div>

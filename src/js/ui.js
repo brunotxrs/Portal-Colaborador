@@ -1,4 +1,4 @@
-import { CONFIG } from "./config.js";
+import { apiFetch, obterSessao, obterTokenMaster } from "./auth.js";
 
 export function escapeHTML(valor) {
   return String(valor ?? "").replace(/[&<>"']/g, (caractere) => ({
@@ -172,7 +172,7 @@ export function mostrarAvisoOperador(mensagem, opcoes = {}) {
   document.head.appendChild(style);
   const aviso = document.createElement("div");
   aviso.id = "avisoOperador";
-  const sessao = (() => { try { return JSON.parse(localStorage.getItem("portal_colaborador")); } catch { return null; } })();
+  const sessao = obterSessao();
   const ehColaborador = sessao && String(sessao.perfil || "").toUpperCase() === "COLABORADOR";
   aviso.innerHTML = `<div class="balao">${mensagem}
       <button type="button" title="Fechar aviso">✖</button>
@@ -238,18 +238,10 @@ if (!customElements.get("portal-footer")) {
    ============================================ */
 
 function sessaoAtual() {
-  try { return JSON.parse(localStorage.getItem("portal_colaborador")); } catch { return null; }
+  return obterSessao();
 }
 async function apiMensagens(caminho, opcoes = {}) {
-  const sessao = sessaoAtual();
-  const res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
-    ...opcoes,
-    headers: { "Content-Type": "application/json",
-      Authorization: `Bearer ${sessao?.token || ""}`, ...(opcoes.headers || {}) },
-  });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.mensagem || json.erro || `Erro ${res.status}`);
-  return json;
+  return apiFetch(caminho, { semSpinner: true, ...opcoes });
 }
 export function abrirModalMensagemLider(modulo = "") {
   document.getElementById("modalMensagemLider")?.remove();
@@ -281,36 +273,293 @@ export function abrirModalMensagemLider(modulo = "") {
       erro.className = "mensagem erro";
       return;
     }
+    const btnEnviar = modal.querySelector("[data-enviar]");
+    btnEnviar.disabled = true;
+    btnEnviar.textContent = "Enviando...";
     try {
-      await apiMensagens("/mensagens", { method: "POST",
-        body: JSON.stringify({ assunto, corpo, modulo }) });
+      await comEnvioNavio(() => apiMensagens("/mensagens", { method: "POST", semRetry: true,
+        body: JSON.stringify({ assunto, corpo, modulo }) }), "Enviando mensagem...");
       modal.remove();
       mostrarAvisoOperador("✅ Mensagem enviada ao líder! Ele vai avaliar seu pedido. 👷", { semBotao: true });
     } catch (err) {
-      erro.textContent = "❌ " + err.message;
+      erro.textContent = "❌ Não foi possível enviar: " + err.message + " Toque em Enviar para tentar novamente.";
       erro.className = "mensagem erro";
+      btnEnviar.disabled = false;
+      btnEnviar.textContent = "Enviar ao líder";
     }
   });
   modal.querySelector("#msgLiderAssunto").focus();
 }
 
-/* Notificacao do lider: operario de mao levantada com balao. */
-export async function mostrarNotificacaoMensagens(destino = "admin.html") {
+/* ============================================
+   SPINNER DE TELA (item 5)
+   Aparece só após ~300ms de chamada/navegação longa,
+   bloqueia cliques repetidos e some ao concluir/errar.
+   Alimentado pelos eventos do apiFetch (auth.js).
+   ============================================ */
+let carregamentosAtivos = 0;
+let timerSpinner = null;
+
+function overlayCarregando() {
+  let el = document.getElementById("portalCarregando");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "portalCarregando";
+    el.className = "portal-carregando hidden";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.innerHTML = `<div class="portal-carregando-caixa">
+      <div class="portal-spinner" aria-hidden="true"></div>
+      <div>Carregando...</div></div>`;
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+export function iniciarCarregamento() {
+  carregamentosAtivos += 1;
+  if (carregamentosAtivos === 1 && !timerSpinner) {
+    timerSpinner = setTimeout(() => {
+      timerSpinner = null;
+      if (carregamentosAtivos > 0) overlayCarregando().classList.remove("hidden");
+    }, 300);
+  }
+}
+
+export function encerrarCarregamento() {
+  carregamentosAtivos = Math.max(0, carregamentosAtivos - 1);
+  if (carregamentosAtivos === 0) {
+    clearTimeout(timerSpinner);
+    timerSpinner = null;
+    document.getElementById("portalCarregando")?.classList.add("hidden");
+  }
+}
+
+document.addEventListener("portal:api-inicio", iniciarCarregamento);
+document.addEventListener("portal:api-fim", encerrarCarregamento);
+
+/* Navegação entre telas: link interno também mostra o spinner
+   (se a próxima tela demorar mais que ~300ms). */
+document.addEventListener("click", (event) => {
+  const link = event.target.closest?.("a[href]");
+  if (!link || link.target === "_blank" || link.hasAttribute("download")) return;
+  let url;
+  try { url = new URL(link.href, window.location.href); } catch { return; }
+  if (!["http:", "https:"].includes(url.protocol)) return;
+  if (url.origin !== window.location.origin) return;
+  if (url.pathname === window.location.pathname && url.hash) return;
+  iniciarCarregamento();
+});
+window.addEventListener("pageshow", () => {
+  carregamentosAtivos = 0;
+  clearTimeout(timerSpinner);
+  timerSpinner = null;
+  document.getElementById("portalCarregando")?.classList.add("hidden");
+});
+
+/* ============================================
+   SPINNER NAVIO — ENVIO DE E-MAIL/RELATÓRIO (item 6)
+   🚢 zarpando enquanto envia; some ao confirmar/errar.
+   ============================================ */
+export function mostrarEnvioNavio(texto = "Enviando relatório...") {
+  let el = document.getElementById("portalEnvioNavio");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "portalEnvioNavio";
+    el.className = "portal-envio-navio hidden";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.innerHTML = `<div class="portal-envio-caixa">
+      <div class="portal-navio-pista" aria-hidden="true">
+        <span class="portal-navio">🚢</span>
+      </div>
+      <div class="portal-envio-texto"></div></div>`;
+    document.body.appendChild(el);
+  }
+  el.querySelector(".portal-envio-texto").textContent = texto;
+  el.classList.remove("hidden");
+}
+
+export function ocultarEnvioNavio() {
+  document.getElementById("portalEnvioNavio")?.classList.add("hidden");
+}
+
+export async function comEnvioNavio(fn, texto = "Enviando relatório...") {
+  mostrarEnvioNavio(texto);
+  try {
+    return await fn();
+  } finally {
+    ocultarEnvioNavio();
+  }
+}
+
+/* ============================================
+   AVISO DE ETA (item 9) — canto esquerdo
+   🚢 MV X - ETA DD/MM, cores D-2/D-1/hoje, agrupado.
+   Líder clica e abre o Daily Update; colaborador só vê.
+   Fechar vale só nesta sessão (sessionStorage).
+   ============================================ */
+function prefixoTelas() {
+  return window.location.pathname.includes("/src/html/") ? "./" : "./src/html/";
+}
+
+function formatarEtaCurta(eta) {
+  const texto = String(eta || "");
+  const iso = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[3]}/${iso[2]}`;
+  const br = texto.match(/(\d{2})\/(\d{2})/);
+  return br ? `${br[1]}/${br[2]}` : texto;
+}
+
+function diasAteEta(aviso) {
+  if (Number.isFinite(Number(aviso.dias))) return Number(aviso.dias);
+  const iso = String(aviso.eta || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!iso) return null;
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const data = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+  return Math.round((data - hoje) / 86400000);
+}
+
+let avisosEtaBuscando = false;
+export async function mostrarAvisosEta() {
   const sessao = sessaoAtual();
-  if (!sessao || String(sessao.perfil || "").toUpperCase() !== "LIDER") return;
-  let dados;
-  try { dados = await apiMensagens("/mensagens/nao-lidas"); } catch { return; }
-  if (!dados.total) return;
+  if (!sessao?.token || avisosEtaBuscando) return;
+  if (sessionStorage.getItem("portal_eta_fechado")) return;
+  if (document.getElementById("avisoEta")) return;
+  avisosEtaBuscando = true;
+  let avisos = [];
+  try {
+    const dados = await apiFetch("/daily-update/avisos-eta", { semSpinner: true });
+    avisos = Array.isArray(dados.avisos) ? dados.avisos : [];
+  } catch {
+    return; // aviso é complementar: sem ele, a tela segue normal
+  } finally {
+    avisosEtaBuscando = false;
+  }
+  if (!avisos.length || sessionStorage.getItem("portal_eta_fechado")) return;
+
+  const ehLider = String(sessao.perfil || "").toUpperCase() === "LIDER";
+  const caixa = document.createElement("div");
+  caixa.id = "avisoEta";
+  caixa.className = "aviso-eta";
+  const linhas = avisos.map((aviso) => {
+    const dias = diasAteEta(aviso);
+    const rotulo = dias === 0 ? "Hoje" : dias === 1 ? "D-1" : dias === 2 ? "D-2"
+      : dias != null ? `D-${dias}` : "";
+    const classe = dias === 0 ? "eta-hoje" : dias === 1 ? "eta-d1" : "eta-d2";
+    const nome = String(aviso.navio || "").replace(/^\s*(MV|MT)\s+/i, "");
+    return `<div class="aviso-eta-linha">
+      <span>🚢 MV ${escapeHTML(nome)} - ETA ${escapeHTML(formatarEtaCurta(aviso.eta))}</span>
+      ${rotulo ? `<span class="aviso-eta-badge ${classe}">${rotulo}</span>` : ""}
+    </div>`;
+  }).join("");
+  caixa.innerHTML = `
+    <button type="button" class="aviso-eta-fechar" aria-label="Fechar aviso de ETA">✖</button>
+    <div class="aviso-eta-titulo">⚓ ETA próximo</div>
+    ${linhas}
+    ${ehLider ? '<div class="aviso-eta-ajuda">Toque para abrir o Daily Update</div>' : ""}`;
+  caixa.querySelector(".aviso-eta-fechar").addEventListener("click", (event) => {
+    event.stopPropagation();
+    sessionStorage.setItem("portal_eta_fechado", "1");
+    caixa.remove();
+  });
+  if (ehLider) {
+    caixa.classList.add("aviso-eta-clicavel");
+    caixa.setAttribute("role", "button");
+    caixa.setAttribute("tabindex", "0");
+    caixa.title = "Abrir o Daily Update";
+    const abrir = () => { window.location.href = prefixoTelas() + "daily-update.html"; };
+    caixa.addEventListener("click", abrir);
+    caixa.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); abrir(); }
+    });
+  }
+  document.body.appendChild(caixa);
+}
+
+/* ============================================
+   NOTIFICAÇÃO DE MENSAGENS (item 7)
+   Líder (Administração) e Master (painel Master):
+   contador de não lidas; clicar no balão mostra
+   "Ir ver mensagem", que abre a mensagem específica
+   (deep link ?mensagem=ID). Vista só ao abrir lá.
+   ============================================ */
+let notificacaoBuscando = false;
+export async function mostrarNotificacaoMensagens(destino = "") {
+  const sessao = sessaoAtual();
+  const ehLider = String(sessao?.perfil || "").toUpperCase() === "LIDER";
+  const ehMaster = !sessao?.token && Boolean(obterTokenMaster());
+  if ((!ehLider && !ehMaster) || notificacaoBuscando) return;
+  notificacaoBuscando = true;
+  let total = 0;
+  let primeiraNaoLida = null;
+  try {
+    const dados = await apiMensagens("/mensagens/nao-lidas");
+    total = Number(dados.total) || 0;
+    if (total > 0) {
+      try {
+        const { mensagens } = await apiMensagens("/mensagens");
+        primeiraNaoLida = (mensagens || []).find((m) => !m.lida_em && m.status === "NOVA")
+          || (mensagens || []).find((m) => !m.lida_em)
+          || (mensagens || [])[0] || null;
+      } catch { /* sem a lista, o balão leva à área de mensagens */ }
+    }
+  } catch {
+    return;
+  } finally {
+    notificacaoBuscando = false;
+  }
   document.getElementById("avisoMensagensLider")?.remove();
-  const aviso = document.createElement("button");
+  if (!total) return;
+
+  const destinoBase = destino
+    || prefixoTelas() + (ehMaster ? "master.html" : "admin.html");
+  const destinoFinal = primeiraNaoLida?.id
+    ? `${destinoBase}?mensagem=${encodeURIComponent(primeiraNaoLida.id)}`
+    : destinoBase;
+  const nome = primeiraNaoLida?.remetente_nome || "colaborador";
+
+  const aviso = document.createElement("div");
   aviso.id = "avisoMensagensLider";
-  aviso.type = "button";
-  aviso.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;align-items:flex-end;gap:8px;background:transparent;border:none;cursor:pointer;font-family:Arial,sans-serif";
-  const nome = dados.ultimoRemetente || "colaborador";
-  aviso.innerHTML = `<span style="background:#fff;color:#222;border:2px solid #f5a623;border-radius:14px;padding:10px 12px;max-width:240px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:14px;text-align:left">
-      ✋ Mensagem de ${escapeHTML(nome)}${dados.total > 1 ? ` e mais ${dados.total - 1}` : ""}<br>
-      <small>Toque para ver o pedido</small></span>
-    <span style="font-size:52px;line-height:1">👷</span>`;
-  aviso.addEventListener("click", () => { window.location.href = destino; });
+  aviso.className = "aviso-mensagens";
+  aviso.innerHTML = `
+    <div class="aviso-mensagens-balao">
+      <button type="button" class="aviso-mensagens-texto" aria-expanded="false">
+        ✋ Mensagem de ${escapeHTML(nome)}${total > 1 ? ` e mais ${total - 1}` : ""}
+        <span class="aviso-mensagens-contador" aria-label="${total} não lida(s)">${total}</span>
+        <br><small>Toque para ver o pedido</small>
+      </button>
+      <button type="button" class="aviso-mensagens-ir hidden">Ir ver mensagem</button>
+    </div>
+    <span class="aviso-mensagens-emoji" aria-hidden="true">👷</span>`;
+  const btnTexto = aviso.querySelector(".aviso-mensagens-texto");
+  const btnIr = aviso.querySelector(".aviso-mensagens-ir");
+  btnTexto.addEventListener("click", () => {
+    const abrir = btnIr.classList.contains("hidden");
+    btnIr.classList.toggle("hidden", !abrir);
+    btnTexto.setAttribute("aria-expanded", String(abrir));
+    if (abrir) btnIr.focus();
+  });
+  btnIr.addEventListener("click", () => { window.location.href = destinoFinal; });
   document.body.appendChild(aviso);
+}
+
+/* Telas logadas: aviso de ETA + notificação de mensagens
+   entram sozinhos (menu e módulos). Estoque público e
+   callback do OAuth ficam de fora. */
+function iniciarAvisosLogado() {
+  const pagina = window.location.pathname;
+  if (/estoque-publico|oauth-callback/.test(pagina)) return;
+  if (!sessaoAtual()?.token && !obterTokenMaster()) return;
+  // Na tela de login (sem sessao) nao mostra aviso: o menu chama
+  // mostrarAvisosEta/mostrarNotificacaoMensagens apos entrar.
+  const naLogin = pagina.endsWith("/") || pagina.endsWith("/index.html");
+  if (naLogin && !sessaoAtual()?.token) return;
+  mostrarAvisosEta();
+  mostrarNotificacaoMensagens();
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", iniciarAvisosLogado);
+} else {
+  iniciarAvisosLogado();
 }

@@ -1,28 +1,9 @@
-import { CONFIG } from "./config.js";
-import { exigirLogin } from "./auth.js";
+import { exigirLogin, apiFetch } from "./auth.js";
 import { escapeHTML } from "./ui.js";
 
-async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
-  let res;
-  try {
-    res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
-      ...opcoes,
-      headers: {
-        ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
-        Authorization: `Bearer ${colaboradorAtual.token}`,
-        ...(opcoes.headers || {}),
-      },
-    });
-  } catch (err) {
-    if (tentativa < 1) {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      return chamarApi(caminho, opcoes, tentativa + 1);
-    }
-    throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
-  }
-  const dados = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
-  return dados;
+/* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
+async function chamarApi(caminho, opcoes = {}) {
+  return apiFetch(caminho, opcoes);
 }
 
 function isoParaBRPonto(iso) {
@@ -80,7 +61,7 @@ function mapearLancamento(l) {
 }
 
 function mapearFeriado(f) {
-  return { data: isoParaBRPonto(f.data), descricao: f.descricao || "" };
+  return { data: isoParaBRPonto(String(f.data || "").slice(0, 10)), descricao: f.nome || f.descricao || "" };
 }
 
 let colaboradorAtual = null;

@@ -281,3 +281,212 @@ portal-footer.pf-aberto .pf-sociais {
   .pf-nome-longo { display: none; }
   .pf-nome-curto { display: inline; }
 }
+
+/* ============================================
+   SPINNER DE TELA (item 5) + NAVIO DE ENVIO (item 6)
+   ============================================ */
+.portal-carregando, .portal-envio-navio {
+  position: fixed;
+  inset: 0;
+  z-index: 90000;
+  background: rgba(26, 43, 76, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.portal-envio-navio { z-index: 91000; }
+.portal-carregando-caixa, .portal-envio-caixa {
+  background: #fff;
+  color: var(--azul-escuro);
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  text-align: center;
+  font-weight: 600;
+  box-shadow: 0 0.5rem 1.875rem rgba(0,0,0,0.3);
+  max-width: min(92vw, 22rem);
+}
+.portal-spinner {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0 auto 0.75rem;
+  border-radius: 50%;
+  border: 0.3125rem solid #d8e5f5;
+  border-top-color: var(--azul);
+  animation: portalGirar 0.8s linear infinite;
+}
+@keyframes portalGirar { to { transform: rotate(360deg); } }
+
+.portal-navio-pista {
+  position: relative;
+  width: 11rem;
+  max-width: 70vw;
+  height: 3.75rem;
+  margin: 0 auto 0.5rem;
+  overflow: hidden;
+  border-bottom: 0.1875rem wavy #7db8e8;
+}
+.portal-navio {
+  position: absolute;
+  left: 0;
+  bottom: 0.375rem;
+  font-size: 2.75rem;
+  line-height: 1;
+  animation: portalZarpar 2.2s ease-in-out infinite;
+}
+@keyframes portalZarpar {
+  0% { transform: translateX(-3.5rem) translateY(0) rotate(-2deg); opacity: 0; }
+  18% { opacity: 1; }
+  50% { transform: translateX(3.25rem) translateY(-0.25rem) rotate(2deg); opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translateX(9.5rem) translateY(0) rotate(-2deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-spinner, .portal-navio { animation-duration: 2.4s; }
+}
+
+/* ============================================
+   AVISO DE ETA (item 9) — canto esquerdo
+   ============================================ */
+.aviso-eta {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 9998;
+  max-width: min(78vw, 19rem);
+  background: #fff;
+  color: #222;
+  border: 2px solid var(--azul);
+  border-radius: 0.875rem;
+  padding: 0.625rem 1.75rem 0.625rem 0.75rem;
+  box-shadow: 0 0.25rem 1rem rgba(0,0,0,0.25);
+  font-size: 0.875rem;
+}
+.aviso-eta-clicavel { cursor: pointer; }
+.aviso-eta-clicavel:focus-visible { outline: 0.1875rem solid var(--amarelo); outline-offset: 0.125rem; }
+.aviso-eta-titulo { font-weight: 700; color: var(--azul-escuro); margin-bottom: 0.25rem; }
+.aviso-eta-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: space-between;
+  padding: 0.1875rem 0;
+  border-bottom: 1px solid #edf0f4;
+}
+.aviso-eta-linha:last-of-type { border-bottom: none; }
+.aviso-eta-badge {
+  flex: none;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  padding: 0.125rem 0.4375rem;
+  border-radius: 999px;
+  color: #fff;
+}
+.aviso-eta-badge.eta-d2 { background: #f9ab00; color: #1a2b4c; }
+.aviso-eta-badge.eta-d1 { background: #e8710a; }
+.aviso-eta-badge.eta-hoje { background: #c5221f; }
+.aviso-eta-ajuda { font-size: 0.75rem; color: var(--cinza-texto); margin-top: 0.25rem; }
+.aviso-eta-fechar {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.375rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: #666;
+  padding: 0.25rem;
+}
+
+/* ============================================
+   NOTIFICAÇÃO DE MENSAGENS (item 7) — canto direito
+   ============================================ */
+.aviso-mensagens {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 9999;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-width: min(92vw, 22rem);
+}
+.aviso-mensagens-balao {
+  background: #fff;
+  border: 2px solid #f5a623;
+  border-radius: 0.875rem;
+  padding: 0.625rem 0.75rem;
+  box-shadow: 0 0.25rem 1rem rgba(0,0,0,0.25);
+}
+.aviso-mensagens-texto {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  color: #222;
+  text-align: left;
+  padding: 0;
+}
+.aviso-mensagens-contador {
+  display: inline-block;
+  min-width: 1.25rem;
+  text-align: center;
+  background: #c5221f;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 0.0625rem 0.375rem;
+  vertical-align: middle;
+}
+.aviso-mensagens-ir {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  background: var(--azul);
+  color: #fff;
+  border: none;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.aviso-mensagens-ir:hover { background: var(--azul-hover); }
+.aviso-mensagens-emoji { font-size: 3.25rem; line-height: 1; }
+
+/* Checkbox "lembrar acesso" + aviso (item 10) */
+.lembrar-acesso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  margin: 0.25rem 0 0.5rem;
+}
+.lembrar-acesso input { width: auto; margin-top: 0.1875rem; flex: none; }
+.lembrar-acesso small {
+  display: block;
+  font-weight: 400;
+  color: var(--cinza-texto);
+  font-size: 0.75rem;
+}
+
+/* Campos que faltavam no padrão global */
+input[type="date"], input[type="month"], input[type="email"], textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 0.0625rem solid #ccc;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  background: #fff;
+  font-family: inherit;
+}
+
+@media print {
+  .portal-carregando, .portal-envio-navio, .aviso-eta,
+  .aviso-mensagens, #avisoOperador, .mensagem, .mensagem-backdrop {
+    display: none !important;
+  }
+}

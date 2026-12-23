@@ -1,33 +1,15 @@
-import { CONFIG } from "./config.js";
-import { exigirLogin, limparSessao } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador } from "./ui.js";
+import { exigirLogin, limparSessao, apiFetch } from "./auth.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador, comEnvioNavio } from "./ui.js";
 
-async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
-  let res;
-  try {
-    res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
-      ...opcoes, cache: "no-store",
-      headers: {
-        ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
-        Authorization: `Bearer ${colaboradorAtual.token}`,
-        ...(opcoes.headers || {}),
-      },
-    });
-  } catch (err) {
-    if (tentativa < 1) {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      return chamarApi(caminho, opcoes, tentativa + 1);
-    }
-    throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
-  }
-  const dados = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
-  return dados;
+/* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
+async function chamarApi(caminho, opcoes = {}) {
+  return apiFetch(caminho, opcoes);
 }
 
 let colaboradorAtual = null;
 let epis = [];
 let itensParaConfirmar = [];
+let idSubmissaoPendente = ""; // reutilizado no retry: nao duplica (item 6)
 
 window.addEventListener("DOMContentLoaded", () => {
   colaboradorAtual = exigirLogin("../../index.html");
@@ -151,42 +133,56 @@ function enviar() {
     `;
   });
 
+  const btn = document.getElementById("btnConfirmarEnvio");
+  btn.disabled = false;
+  btn.textContent = "✅ Confirmar e Enviar";
   document.getElementById("modalConfirmacao").classList.remove("hidden");
 }
 
 function fecharModal() {
   document.getElementById("modalConfirmacao").classList.add("hidden");
   itensParaConfirmar = [];
+  idSubmissaoPendente = "";
 }
 
 async function confirmarEnvio() {
   const tipo = document.getElementById("tipo").value;
   const btn = document.getElementById("btnConfirmarEnvio");
+  if (btn.disabled) return;
   btn.disabled = true;
   btn.textContent = "Enviando...";
+  if (!idSubmissaoPendente) {
+    idSubmissaoPendente = crypto.randomUUID().slice(0, 8).toUpperCase();
+  }
 
   try {
-    const res = await chamarApi("/epi/movimentacoes", {
+    const res = await comEnvioNavio(() => chamarApi("/epi/movimentacoes", {
       method: "POST",
+      semRetry: true,
       body: JSON.stringify({
         tipo: tipo === "Devolução" ? "Devolucao" : tipo,
         itens: itensParaConfirmar.map((i) => ({ codigo: i.codigo, quantidade: i.quantidade })),
-        idSubmissao: crypto.randomUUID().slice(0, 8).toUpperCase(),
+        idSubmissao: idSubmissaoPendente,
       }),
-    });
+    }), "Enviando relatório...");
     fecharModal();
     mostrarMensagem("mensagem",
       `✅ Movimentação registrada! ID: ${res.idSubmissao}` +
-      (res.email && !res.email.enviado ? " E-mail não enviado: líder precisa habilitar o e-mail da base." : ""),
+      (res.email?.enviado ? " ✅ E-mail enviado com sucesso!"
+        : res.email && !res.email.enviado
+          ? " E-mail não enviado: líder precisa habilitar o e-mail da base." : ""),
       "sucesso");
     await carregarEpis();
   } catch (err) {
-    mostrarMensagem("mensagem", "❌ Erro de conexão: " + err.message, "erro");
-    fecharModal();
-  } finally {
+    // Modal fica aberto p/ tentar de novo com o mesmo idSubmissao.
+    mostrarMensagem("mensagem",
+      "❌ Erro ao enviar: " + err.message + " Toque em Tentar novamente.", "erro");
     btn.disabled = false;
-    btn.textContent = "✅ Confirmar e Enviar";
+    btn.textContent = "Tentar novamente";
+    return;
   }
+  btn.disabled = false;
+  btn.textContent = "✅ Confirmar e Enviar";
 }
 
 async function abrirHistorico() {

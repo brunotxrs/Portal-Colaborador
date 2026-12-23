@@ -1,28 +1,9 @@
-import { CONFIG } from "./config.js";
-import { exigirLogin } from "./auth.js";
+import { exigirLogin, apiFetch } from "./auth.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador } from "./ui.js";
 
-async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
-  let res;
-  try {
-    res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
-      ...opcoes,
-      headers: {
-        ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
-        Authorization: `Bearer ${colaboradorAtual.token}`,
-        ...(opcoes.headers || {}),
-      },
-    });
-  } catch (err) {
-    if (tentativa < 1) {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      return chamarApi(caminho, opcoes, tentativa + 1);
-    }
-    throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
-  }
-  const dados = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
-  return dados;
+/* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
+async function chamarApi(caminho, opcoes = {}) {
+  return apiFetch(caminho, opcoes);
 }
 
 function isoParaBRPonto(iso) {
@@ -81,7 +62,16 @@ function mapearLancamento(l) {
 }
 
 function mapearFeriado(f) {
-  return { data: isoParaBRPonto(f.data), descricao: f.descricao || "" };
+  const dataISO = String(f.data || "").slice(0, 10);
+  return {
+    id: f.id ?? null,
+    data: isoParaBRPonto(dataISO),
+    dataISO,
+    nome: f.nome || f.descricao || "",
+    descricao: f.nome || f.descricao || "",
+    // Feriado manual (do lider) pode editar/excluir; nacional nao.
+    manual: f.manual !== false && f.origem !== "nacional" && f.id != null,
+  };
 }
 
 let colaboradorAtual = null;
@@ -109,6 +99,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   bind("btnHistoricoPeriodo", "click", abrirHistorico);
   bind("btnFecharHistorico", "click", () => document.getElementById("modalHistorico").classList.add("hidden"));
   bind("btnBuscarHistorico", "click", buscarHistorico);
+  bind("btnFeriados", "click", abrirFeriados);
+  bind("btnFecharFeriados", "click", () => document.getElementById("modalFeriados").classList.add("hidden"));
+  bind("btnCancelarEdicaoFeriado", "click", cancelarEdicaoFeriado);
+  document.getElementById("formFeriado")?.addEventListener("submit", salvarFeriado);
   bind("btnCancelarJornada", "click", fecharModalJornada);
   bind("btnSalvarJornada", "click", salvarJornada);
   bind("btnCancelarLancamento", "click", fecharModalLancamento);
@@ -950,19 +944,186 @@ async function buscarHistorico() {
   if (!/^\d{4}-\d{2}$/.test(mes)) return mostrarMensagem("mensagemHistorico", "Selecione o mês/ano do histórico.", "erro");
   try {
     const res = await chamarApi(`/ponto/lancamentos?mes=${mes}`);
+    // Só o dia raiz: remanejado/freelance gerado não entra de novo.
     const itens = (res.lancamentos || []).map(mapearLancamento)
-      .filter((l) => !/^remanejado/i.test(l.servicoNavio || ""));
+      .filter((l) => !l.origemId && !/^remanejado/i.test(l.servicoNavio || ""))
+      .sort((a, b) => {
+        const chave = (l) => String(l.data).split("/").reverse().join("-");
+        return chave(a).localeCompare(chave(b));
+      });
     if (!itens.length) { box.innerHTML = "<p class=\"vazio\">Nenhum lançamento neste período.</p>"; return; }
     const min = (v) => { const [h, m] = String(v).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+    let somaJornada = 0, somaHe = 0, somaTotal = 0;
     const linhas = itens.map((l) => {
       const total = min(l.p1) + min(l.p2), he = min(l.extras), jornada = Math.max(0, total - he);
+      somaJornada += jornada; somaHe += he; somaTotal += total;
       const fds = ["Sábado", "Domingo"].includes(l.diaSemana) || /feriado/i.test(l.tipoDia || "");
       const ddmm = String(l.data).slice(0, 5);
-      return `<tr${fds ? ' style="background:#fff3cd"' : ""}><td>${escapeHTML(ddmm)}</td><td>${escapeHTML(l.servicoNavio || "Sem navio informado")}</td><td>${fmtMinutosPonto(jornada)}h</td><td>${fmtMinutosPonto(he)}h</td><td><strong>${fmtMinutosPonto(total)}h</strong></td></tr>`;
+      const horarios = [l.entrada1 && l.saida1 ? `${l.entrada1}→${l.saida1}` : "",
+        l.entrada2 && l.saida2 ? `${l.entrada2}→${l.saida2}` : ""].filter(Boolean).join(" · ");
+      return `<tr${fds ? ' class="historico-fds"' : ""}>
+        <td class="historico-data">${escapeHTML(ddmm)}<small>${escapeHTML(String(l.diaSemana || "").slice(0, 3))}</small></td>
+        <td class="historico-servico">${escapeHTML(l.servicoNavio || "Sem navio informado")}${horarios ? `<small>${escapeHTML(horarios)}</small>` : ""}</td>
+        <td>${fmtMinutosPonto(jornada)}h</td>
+        <td>${fmtMinutosPonto(he)}h</td>
+        <td class="historico-total"><strong>${fmtMinutosPonto(total)}h</strong></td></tr>`;
     }).join("");
-    box.innerHTML = `<table style="border-collapse:collapse;width:100%"><thead><tr>` +
-      ["DD/MM", "SERVIÇO", "JORNADA", "HORA EXTRAS", "TOTAL"].map((c) =>
-        `<th style="background:#1677ff;color:#fff;border:1px solid #ddd;padding:8px;text-align:left">${c}</th>`).join("") +
-      `</tr></thead><tbody>${linhas}</tbody></table>`;
+    box.innerHTML = `<table class="historico-tabela"><thead><tr>` +
+      ["DD/MM", "SERVIÇO", "JORNADA", "H. EXTRAS", "TOTAL"].map((c) =>
+        `<th>${c}</th>`).join("") +
+      `</tr></thead><tbody>${linhas}</tbody>
+       <tfoot><tr>
+         <td colspan="2">TOTAL DO PERÍODO (${itens.length} dia(s))</td>
+         <td>${fmtMinutosPonto(somaJornada)}h</td>
+         <td>${fmtMinutosPonto(somaHe)}h</td>
+         <td class="historico-total"><strong>${fmtMinutosPonto(somaTotal)}h</strong></td>
+       </tr></tfoot></table>`;
+    box.scrollTop = 0;
   } catch (err) { mostrarMensagem("mensagemHistorico", "❌ " + err.message, "erro"); }
+}
+
+/* ============================================
+   FERIADOS MANUAIS (item 3) — só o líder altera;
+   colaborador só lê. API: GET/POST/PUT/DELETE
+   /ponto/feriados (409 = data duplicada).
+   ============================================ */
+let feriadoEditandoId = null;
+
+function ehLiderPonto() {
+  return String(colaboradorAtual?.perfil || "").toUpperCase() === "LIDER";
+}
+
+function abrirFeriados() {
+  document.getElementById("modalFeriados").classList.remove("hidden");
+  document.getElementById("formFeriado").classList.toggle("hidden", !ehLiderPonto());
+  document.getElementById("feriadosSub").textContent = ehLiderPonto()
+    ? "Cadastre feriados locais/manuais da base. Dia de feriado trabalhado entra como hora extra."
+    : "Feriados da base (somente leitura). Dia de feriado trabalhado entra como hora extra.";
+  cancelarEdicaoFeriado();
+  renderizarFeriados();
+}
+
+function renderizarFeriados() {
+  const lista = document.getElementById("listaFeriados");
+  const ordenados = [...feriados].sort((a, b) => a.dataISO.localeCompare(b.dataISO));
+  if (!ordenados.length) {
+    lista.innerHTML = '<p class="vazio">Nenhum feriado cadastrado.</p>';
+    return;
+  }
+  lista.innerHTML = ordenados.map((f) => `
+    <div class="feriado-item">
+      <div class="feriado-info">
+        <strong>${escapeHTML(f.data)}</strong>
+        <span>${escapeHTML(f.nome || "Feriado")}</span>
+        ${f.manual ? '<small class="feriado-tag">manual</small>' : ""}
+      </div>
+      ${ehLiderPonto() && f.manual ? `
+      <div class="feriado-acoes">
+        <button type="button" class="btn-icone" data-editar-feriado="${escapeHTML(f.id)}" title="Editar feriado" aria-label="Editar feriado de ${escapeHTML(f.data)}">✏️</button>
+        <button type="button" class="btn-icone" data-excluir-feriado="${escapeHTML(f.id)}" title="Excluir feriado" aria-label="Excluir feriado de ${escapeHTML(f.data)}">🗑️</button>
+      </div>` : ""}
+    </div>`).join("");
+  lista.querySelectorAll("[data-editar-feriado]").forEach((btn) => {
+    btn.addEventListener("click", () => editarFeriado(btn.dataset.editarFeriado));
+  });
+  lista.querySelectorAll("[data-excluir-feriado]").forEach((btn) => {
+    btn.addEventListener("click", () => excluirFeriado(btn.dataset.excluirFeriado));
+  });
+}
+
+function editarFeriado(id) {
+  const feriado = feriados.find((f) => String(f.id) === String(id));
+  if (!feriado) return;
+  feriadoEditandoId = feriado.id;
+  document.getElementById("feriadoData").value = feriado.dataISO;
+  document.getElementById("feriadoNome").value = feriado.nome || "";
+  document.getElementById("btnSalvarFeriado").textContent = "Salvar feriado";
+  document.getElementById("btnCancelarEdicaoFeriado").classList.remove("hidden");
+  document.getElementById("feriadoNome").focus();
+}
+
+function cancelarEdicaoFeriado() {
+  feriadoEditandoId = null;
+  const data = document.getElementById("feriadoData");
+  const nome = document.getElementById("feriadoNome");
+  if (data) data.value = "";
+  if (nome) nome.value = "";
+  const btn = document.getElementById("btnSalvarFeriado");
+  if (btn) btn.textContent = "Adicionar feriado";
+  document.getElementById("btnCancelarEdicaoFeriado")?.classList.add("hidden");
+}
+
+function lancamentosNaData(dataISO) {
+  const br = isoParaBRPonto(dataISO);
+  return lancamentos.filter((l) => l.data === br).length;
+}
+
+async function salvarFeriado(event) {
+  event.preventDefault();
+  if (!ehLiderPonto()) return;
+  const data = document.getElementById("feriadoData").value;
+  const nome = document.getElementById("feriadoNome").value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+    return mostrarMensagem("mensagemFeriados", "Informe a data do feriado.", "erro");
+  }
+  if (nome.length < 2) {
+    return mostrarMensagem("mensagemFeriados", "Informe o nome do feriado.", "erro");
+  }
+  const afetados = lancamentosNaData(data);
+  if (afetados > 0) {
+    const ok = await confirmarModal("Recalcular lançamentos?",
+      `Já existe lançamento em ${isoParaBRPonto(data)}. Ao salvar o feriado, ` +
+      "as horas desse dia serão recalculadas como feriado (hora extra). Continuar?",
+      "Salvar e recalcular");
+    if (!ok) return;
+  }
+  const btn = document.getElementById("btnSalvarFeriado");
+  btn.disabled = true;
+  try {
+    const res = feriadoEditandoId
+      ? await chamarApi(`/ponto/feriados/${feriadoEditandoId}`, {
+          method: "PUT", body: JSON.stringify({ data, nome }) })
+      : await chamarApi("/ponto/feriados", {
+          method: "POST", body: JSON.stringify({ data, nome }) });
+    const totalAfetados = Number(res.lancamentosAfetados) || 0;
+    cancelarEdicaoFeriado();
+    await carregarTudo();
+    renderizarFeriados();
+    mostrarMensagem("mensagemFeriados",
+      `✅ Feriado ${isoParaBRPonto(data)} salvo.` +
+      (totalAfetados ? ` ${totalAfetados} lançamento(s) recalculado(s).` : ""),
+      "sucesso");
+  } catch (err) {
+    mostrarMensagem("mensagemFeriados",
+      err.status === 409
+        ? `❌ Já existe um feriado em ${isoParaBRPonto(data)}. ${err.message}`
+        : "❌ " + err.message,
+      "erro");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function excluirFeriado(id) {
+  const feriado = feriados.find((f) => String(f.id) === String(id));
+  if (!feriado) return;
+  const afetados = lancamentosNaData(feriado.dataISO);
+  const ok = await confirmarModal("Excluir feriado",
+    `Excluir o feriado ${feriado.data} (${feriado.nome || "sem nome"})?` +
+    (afetados ? " As horas lançadas nesse dia serão recalculadas como dia normal." : ""),
+    "Excluir");
+  if (!ok) return;
+  try {
+    const res = await chamarApi(`/ponto/feriados/${id}`, { method: "DELETE" });
+    const totalAfetados = Number(res?.lancamentosAfetados) || 0;
+    if (String(feriadoEditandoId) === String(id)) cancelarEdicaoFeriado();
+    await carregarTudo();
+    renderizarFeriados();
+    mostrarMensagem("mensagemFeriados",
+      "✅ Feriado excluído." +
+      (totalAfetados ? ` ${totalAfetados} lançamento(s) recalculado(s).` : ""),
+      "sucesso");
+  } catch (err) {
+    mostrarMensagem("mensagemFeriados", "❌ " + err.message, "erro");
+  }
 }

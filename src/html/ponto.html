@@ -40,6 +40,7 @@
           <label>Lançamentos de Ponto</label>
           <button class="btn-mini" id="btnNovoLancamento">+ Novo Lançamento</button>
           <button class="btn-mini" id="btnHistoricoPeriodo">🗂️ Histórico por período</button>
+          <button class="btn-mini" id="btnFeriados" type="button">📅 Feriados</button>
         </div>
 
         <div class="filtro-periodo">
@@ -124,11 +125,41 @@
         <h3>🗂️ Histórico por período</h3>
         <label for="historicoMes">Mês/ano</label>
         <input type="month" id="historicoMes">
-        <div id="historicoConteudo" style="margin-top:1rem;max-height:55vh;overflow:auto"></div>
+        <div id="historicoConteudo" class="historico-conteudo"></div>
         <div id="mensagemHistorico" class="mensagem"></div>
         <div class="modal-acoes">
           <button type="button" class="btn btn-secundario" id="btnFecharHistorico">Fechar</button>
           <button type="button" class="btn" id="btnBuscarHistorico">Buscar</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Modal Feriados (item 3): lider cadastra/edita/exclui; colaborador so le -->
+    <div id="modalFeriados" class="modal-overlay hidden">
+      <div class="modal-box">
+        <h3>📅 Feriados</h3>
+        <p class="modal-sub" id="feriadosSub">Feriados da base. Dia de feriado trabalhado entra como hora extra.</p>
+        <div id="listaFeriados" class="lista-feriados"><p class="vazio">Carregando...</p></div>
+        <form id="formFeriado" class="hidden">
+          <div class="linha-dupla">
+            <div class="form-group">
+              <label for="feriadoData">Data do feriado *</label>
+              <input type="date" id="feriadoData">
+            </div>
+            <div class="form-group">
+              <label for="feriadoNome">Nome *</label>
+              <input type="text" id="feriadoNome" placeholder="Ex.: Aniversário da cidade">
+            </div>
+          </div>
+          <div class="modal-acoes">
+            <button type="button" class="btn btn-secundario hidden" id="btnCancelarEdicaoFeriado">Cancelar edição</button>
+            <button type="submit" class="btn" id="btnSalvarFeriado">Adicionar feriado</button>
+          </div>
+        </form>
+        <div id="mensagemFeriados" class="mensagem"></div>
+        <div class="modal-acoes">
+          <button type="button" class="btn btn-secundario" id="btnFecharFeriados">Fechar</button>
         </div>
       </div>
     </div>

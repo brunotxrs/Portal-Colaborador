@@ -1,7 +1,8 @@
-import { CONFIG } from "./config.js";
-import "./ui.js"; // registra o <portal-footer>
+import { apiFetch, obterTokenMaster, limparTokenMaster,
+  loginMaster, logoutTodos } from "./auth.js";
+import { mostrarMensagem, escapeHTML } from "./ui.js"; // registra o <portal-footer>
 
-let token = sessionStorage.getItem("portal_master_token") || "";
+let token = obterTokenMaster();
 const codigosAtivacaoLideres = JSON.parse(sessionStorage.getItem("portal_codigos_ativacao") || "{}");
 function guardarCodigoAtivacao(liderId, codigo) {
   codigosAtivacaoLideres[liderId] = codigo;
@@ -9,34 +10,11 @@ function guardarCodigoAtivacao(liderId, codigo) {
 }
 
 async function chamar(caminho, opcoes = {}) {
-  const res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
-    ...opcoes,
-    headers: {
-      ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(opcoes.headers || {}),
-    },
-  });
-  const dados = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(dados.erro || `Erro ${res.status}`);
-  return dados;
+  return apiFetch(caminho, { token, ...opcoes });
 }
 
-const timersMensagem = {};
-function mensagem(id, texto, timeout = 5000) {
-  const el = document.getElementById(id);
-  el.textContent = texto;
-  el.style.display = "block";
-  el.style.marginTop = "0.75rem";
-  el.style.color = texto.startsWith("✅") ? "#137333" : "#b3261e";
-  el.style.fontWeight = "600";
-  clearTimeout(timersMensagem[id]);
-  if (timeout > 0) {
-    timersMensagem[id] = setTimeout(() => {
-      el.textContent = "";
-      el.style.display = "none";
-    }, timeout);
-  }
+function mensagem(id, texto) {
+  mostrarMensagem(id, texto, texto.startsWith("✅") ? "sucesso" : "erro");
 }
 
 function mensagemErro(err) {
@@ -91,25 +69,46 @@ async function carregarBases() {
   }
 }
 
+async function mostrarPainelMaster(usuario) {
+  document.getElementById("telaLoginMaster").classList.add("hidden");
+  document.getElementById("painelMaster").classList.remove("hidden");
+  if (usuario) preencherPerfil(usuario);
+  else {
+    try {
+      const dados = await chamar("/auth/me", { semSpinner: true });
+      if (dados.usuario) preencherPerfil(dados.usuario);
+    } catch { /* perfil preenche no proximo login */ }
+  }
+  await carregarBases();
+  await carregarMensagensMaster();
+}
+
 async function entrar() {
+  const btn = document.getElementById("btnEntrarMaster");
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = "Entrando...";
   try {
-    const dados = await chamar("/auth/login", {
-      method: "POST",
-      body: JSON.stringify({
-        codigo: document.getElementById("codigoMaster").value.trim(),
-        senha: document.getElementById("senhaMaster").value,
-      }),
-    });
-    if (dados.usuario.perfil !== "MESTRE") throw new Error("Acesso somente do mestre.");
+    const dados = await loginMaster(
+      document.getElementById("codigoMaster").value.trim(),
+      document.getElementById("senhaMaster").value,
+      document.getElementById("lembrarMaster").checked);
     token = dados.token;
-    sessionStorage.setItem("portal_master_token", token);
-    document.getElementById("telaLoginMaster").classList.add("hidden");
-    document.getElementById("painelMaster").classList.remove("hidden");
-    preencherPerfil(dados.usuario);
-    await carregarBases();
+    await mostrarPainelMaster(dados.usuario);
   } catch (err) {
     mensagem("mensagemMaster", "❌ " + mensagemErro(err));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Entrar como Master";
   }
+}
+
+/* Token guardado (lembrar acesso): entra direto se ainda vale.
+   Se expirou, o apiFetch devolve ao login com retorno p/ ca. */
+if (token) {
+  mostrarPainelMaster(null).catch((err) => {
+    if (!err.sessaoExpirada) mensagem("mensagemMaster", "❌ " + mensagemErro(err));
+  });
 }
 
 document.getElementById("btnEntrarMaster").addEventListener("click", entrar);
@@ -167,8 +166,23 @@ document.getElementById("btnCriarLider").addEventListener("click", async () => {
 });
 document.getElementById("btnSairMaster").addEventListener("click", () => {
   token = "";
-  sessionStorage.removeItem("portal_master_token");
+  limparTokenMaster();
   window.location.href = "../../index.html";
+});
+document.getElementById("btnSairTodosMaster").addEventListener("click", async () => {
+  const ok = await confirmar("Sair de todos os dispositivos",
+    "Isso encerra sua sessão de Master neste aparelho e em todos os outros. Continuar?",
+    "Sair de todos");
+  if (!ok) return;
+  try {
+    await logoutTodos();
+    token = "";
+    window.location.href = "../../index.html";
+  } catch (err) {
+    if (!err.sessaoExpirada) {
+      mensagem("msgMensagensMaster", "❌ Não foi possível sair de todos: " + mensagemErro(err));
+    }
+  }
 });
 
 
@@ -280,7 +294,7 @@ function ativarOlhoSenha(campo) {
   btn.addEventListener("click", () => {
     const mostrando = campo.type === "text";
     campo.type = mostrando ? "password" : "text";
-    btn.textContent = mostrando ? "🙈" : "👁️";
+    btn.textContent = mostrando ? "🙈" : "🐵";
     btn.title = mostrando ? "Mostrar senha" : "Ocultar senha";
     btn.setAttribute("aria-label", btn.title);
     campo.focus();
@@ -387,5 +401,97 @@ async function excluirLider(lider) {
     await carregarBases();
   } catch (err) {
     await confirmar("Erro", "❌ " + mensagemErro(err), "Entendi", false);
+  }
+}
+
+/* ============================================
+   MENSAGENS DOS COLABORADORES (item 7) — Master vê
+   todas as bases (base_codigo); vista só ao abrir.
+   ============================================ */
+async function carregarMensagensMaster() {
+  const lista = document.getElementById("listaMensagensMaster");
+  if (!lista) return;
+  try {
+    const { mensagens } = await chamar("/mensagens");
+    const naoLidas = (mensagens || []).filter((m) => !m.lida_em).length;
+    const contador = document.getElementById("contadorMensagensMaster");
+    if (contador) {
+      contador.textContent = naoLidas ? String(naoLidas) : "";
+      contador.classList.toggle("hidden", !naoLidas);
+      contador.setAttribute("aria-label", `${naoLidas} mensagem(ns) não lida(s)`);
+    }
+    if (!mensagens.length) {
+      lista.innerHTML = "<p>Nenhuma mensagem de colaborador.</p>";
+      return;
+    }
+    lista.innerHTML = mensagens.map((m) => `
+      <div class="mensagem-item${m.lida_em ? "" : " nao-lida"}" data-id="${escapeHTML(m.id)}" style="border-bottom:1px solid #edf0f4;padding:10px 0">
+        <strong>${m.lida_em ? "" : "✋ "}${escapeHTML(m.assunto)}</strong>
+        <div><small>De ${escapeHTML(m.remetente_nome)} (${escapeHTML(m.remetente_codigo)})
+          ${m.base_codigo ? "· Base " + escapeHTML(m.base_codigo) : ""}
+          ${m.modulo ? "· " + escapeHTML(m.modulo) : ""}
+          · ${new Date(m.criado_em).toLocaleString("pt-BR")} · ${escapeHTML(m.status)}
+          ${m.lida_em ? "· lida" : "· não lida"}</small></div>
+        <button class="btn btn-secundario" type="button" data-abrir-mensagem aria-expanded="false">Abrir mensagem</button>
+        <div class="mensagem-corpo hidden">
+          <p>${escapeHTML(m.corpo)}</p>
+          <button class="btn btn-secundario" type="button" data-status="ATENDIDA">✅ Marcar atendida</button>
+          <button class="btn btn-secundario" type="button" data-status="ARQUIVADA">🗄️ Arquivar</button>
+        </div>
+      </div>`).join("");
+    lista.querySelectorAll("[data-abrir-mensagem]").forEach((btn) => {
+      btn.addEventListener("click", () => abrirMensagemMaster(btn.closest(".mensagem-item")));
+    });
+    lista.querySelectorAll("[data-status]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.closest(".mensagem-item").dataset.id;
+        try {
+          await chamar(`/mensagens/${id}`, { method: "PATCH",
+            body: JSON.stringify({ status: btn.dataset.status }) });
+          mensagem("msgMensagensMaster", "✅ Mensagem atualizada.");
+          await carregarMensagensMaster();
+        } catch (err) {
+          mensagem("msgMensagensMaster", "❌ " + mensagemErro(err));
+        }
+      });
+    });
+    // Deep link master.html?mensagem=ID
+    const idDestaque = new URLSearchParams(window.location.search).get("mensagem");
+    if (idDestaque) {
+      const item = lista.querySelector(`.mensagem-item[data-id="${CSS.escape(idDestaque)}"]`);
+      if (item) {
+        item.classList.add("destacada");
+        item.scrollIntoView({ behavior: "smooth", block: "center" });
+        await abrirMensagemMaster(item);
+      }
+    }
+  } catch (err) {
+    lista.innerHTML = `<p>Erro ao carregar mensagens: ${escapeHTML(mensagemErro(err))}</p>`;
+  }
+}
+
+async function abrirMensagemMaster(item) {
+  if (!item) return;
+  const corpo = item.querySelector(".mensagem-corpo");
+  const btn = item.querySelector("[data-abrir-mensagem]");
+  const abrir = corpo.classList.contains("hidden");
+  corpo.classList.toggle("hidden", !abrir);
+  btn.setAttribute("aria-expanded", String(abrir));
+  btn.textContent = abrir ? "Fechar mensagem" : "Abrir mensagem";
+  if (abrir && item.classList.contains("nao-lida")) {
+    try {
+      await chamar(`/mensagens/${item.dataset.id}/lida`, { method: "POST", body: "{}" });
+      item.classList.remove("nao-lida");
+      const contador = document.getElementById("contadorMensagensMaster");
+      const restantes = document.querySelectorAll(".mensagem-item.nao-lida").length;
+      if (contador) {
+        contador.textContent = restantes ? String(restantes) : "";
+        contador.classList.toggle("hidden", !restantes);
+      }
+      document.getElementById("avisoMensagensLider")?.remove();
+    } catch (err) {
+      mensagem("msgMensagensMaster",
+        "❌ Não foi possível marcar como lida: " + mensagemErro(err));
+    }
   }
 }

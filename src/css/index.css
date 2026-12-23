@@ -263,3 +263,93 @@
 @media (min-width: 48rem) {
   .menu-cards-lider { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ============================================
+   ÁREA DO DESENVOLVEDOR (item 11) — botão circular
+   no canto inferior direito, com espaçamento.
+   ============================================ */
+.area-desenvolvedor {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 9997;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.btn-area-desenvolvedor {
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--azul-escuro);
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 0.375rem 1.25rem rgba(0,0,0,0.35);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.btn-area-desenvolvedor:hover { transform: scale(1.07); background: var(--azul); }
+.btn-area-desenvolvedor:focus-visible {
+  outline: 0.1875rem solid var(--amarelo);
+  outline-offset: 0.1875rem;
+}
+.painel-master-login {
+  position: relative;
+  width: min(92vw, 22rem);
+  background: #fff;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.75rem 2rem rgba(0,0,0,0.35);
+  padding: 1.25rem;
+  transform-origin: bottom right;
+  animation: painelMasterAbre 0.25s ease-out;
+}
+@keyframes painelMasterAbre {
+  from { opacity: 0; transform: translateY(0.75rem) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.painel-master-login h2 {
+  font-size: 1.125rem;
+  color: var(--azul-escuro);
+  margin-bottom: 0.25rem;
+  padding-right: 2rem;
+}
+.painel-master-login .subtitle { text-align: left; margin-bottom: 1rem; }
+.painel-master-fechar {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.625rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1rem;
+  color: #666;
+  padding: 0.375rem;
+}
+.erro-inline {
+  color: var(--vermelho);
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-height: 1.25rem;
+  margin: 0.25rem 0;
+}
+@media (max-width: 40rem) {
+  .area-desenvolvedor { right: 1rem; bottom: 1rem; }
+  .btn-area-desenvolvedor { width: 3.375rem; height: 3.375rem; font-size: 1.5rem; }
+}
+@media print {
+  .area-desenvolvedor { display: none !important; }
+}
+
+.contador-mensagens {
+  display: inline-block; min-width: 1.25rem; text-align: center;
+  background: #c5221f; color: #fff; font-size: 0.75rem; font-weight: 800;
+  border-radius: 999px; padding: 0.0625rem 0.375rem; vertical-align: middle;
+}
+.mensagem-item.nao-lida { background: #fff8e1; }
+.mensagem-item.destacada {
+  outline: 2px solid #f5a623; border-radius: 0.5rem;
+  padding-left: 0.5rem; padding-right: 0.5rem;
+}
+.mensagem-item .btn { width: auto; margin-top: 0.5rem; margin-right: 0.5rem; }

@@ -1,6 +1,7 @@
-import { CONFIG } from "./config.js";
-import { login, criarSenha, salvarSessao, obterSessao, limparSessao } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens } from "./ui.js";
+import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
+  loginMaster, logoutTodos, apiFetch, consumirRetorno,
+  consumirMensagemSessao } from "./auth.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta } from "./ui.js";
 
 function mostrarAviso(texto, titulo = "Aviso") {
   document.getElementById("avisoTitulo").textContent = titulo;
@@ -54,9 +55,7 @@ async function configurarBotaoAutorizarEmail(colab) {
 
   let autenticado = false;
   try {
-    const res = await fetch(`${CONFIG.API_BASE}/email/status`, {
-      headers: { Authorization: `Bearer ${colab.token}` },
-    }).then(r => r.json());
+    const res = await apiFetch("/email/status", { token: colab.token, semSpinner: true });
     autenticado = res.status === "HABILITADO";
   } catch (err) {
     console.warn("Falha ao verificar status do e-mail:", err);
@@ -69,9 +68,9 @@ async function configurarBotaoAutorizarEmail(colab) {
     if (circle.disabled) return;
     try {
       circle.disabled = true;
-      const res = await fetch(`${CONFIG.API_BASE}/email/google/auth-url?returnTo=${encodeURIComponent(window.location.origin + window.location.pathname)}`, {
-        headers: { Authorization: `Bearer ${colab.token}` },
-      }).then(r => r.json());
+      const res = await apiFetch(
+        `/email/google/auth-url?returnTo=${encodeURIComponent(window.location.origin + window.location.pathname)}`,
+        { token: colab.token });
 
       if (res.authUrl) {
         window.location.href = res.authUrl;
@@ -98,6 +97,7 @@ function configurarBotaoAdmin(colab) {
   const isLider = String((colab && colab.perfil) || "").toUpperCase() === "LIDER";
   if (cardDaily) cardDaily.classList.toggle("hidden", !isLider);
   document.querySelector(".menu-cards")?.classList.toggle("menu-cards-lider", isLider);
+  mostrarAvisosEta();
   if (isLider) mostrarNotificacaoMensagens("src/html/admin.html");
   if (!btn) return;
   if (!isLider) {
@@ -127,8 +127,9 @@ async function entrar() {
   btn.textContent = "Entrando...";
   limparMensagem("mensagemLogin");
 
+  const lembrar = document.getElementById("lembrarAcesso").checked;
   try {
-    const res = await login(codigo, senha, base);
+    const res = await login(codigo, senha, base, lembrar);
 
     if (res.primeiroAcesso) {
       codigoPrimeiroAcesso = res.colaborador.codigo;
@@ -143,7 +144,9 @@ async function entrar() {
     }
 
     if (res.sucesso) {
-      salvarSessao(res.colaborador);
+      salvarSessao(res.colaborador, lembrar);
+      const retorno = consumirRetorno();
+      if (retorno) { window.location.href = retorno; return; }
       renderizarPerfil(res.colaborador);
       configurarBotaoAutorizarEmail(res.colaborador);
       configurarBotaoAdmin(res.colaborador);
@@ -176,11 +179,14 @@ async function confirmarCriacaoSenha() {
 
   try {
     const codigoAtivacao = document.getElementById("codigoAtivacao").value.trim();
-    const res = await criarSenha(codigoPrimeiroAcesso, senha, basePrimeiroAcesso, codigoAtivacao);
+    const lembrar = document.getElementById("lembrarAcesso").checked;
+    const res = await criarSenha(codigoPrimeiroAcesso, senha, basePrimeiroAcesso, codigoAtivacao, lembrar);
 
     if (res.sucesso) {
       fecharPrimeiroAcesso();
-      salvarSessao(res.colaborador);
+      salvarSessao(res.colaborador, lembrar);
+      const retorno = consumirRetorno();
+      if (retorno) { window.location.href = retorno; return; }
       renderizarPerfil(res.colaborador);
       configurarBotaoAutorizarEmail(res.colaborador);
       configurarBotaoAdmin(res.colaborador);
@@ -224,6 +230,10 @@ function sair() {
 // AUTO-LOGIN + EVENTOS
 // ============================================
 window.addEventListener("DOMContentLoaded", () => {
+  const mensagemSessao = consumirMensagemSessao();
+  if (mensagemSessao) {
+    mostrarMensagem("mensagemLogin", mensagemSessao, "erro");
+  }
   if (new URLSearchParams(window.location.search).get("email") === "habilitado") {
     mostrarAviso("E-mail da base habilitado com sucesso. A chave deve ficar verde.", "✅ E-mail habilitado");
     window.history.replaceState({}, "", window.location.pathname);
@@ -238,10 +248,9 @@ window.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("btnEntrar").addEventListener("click", entrar);
-  document.getElementById("btnMaster").addEventListener("click", () => {
-    window.location.href = "./src/html/master.html";
-  });
+  configurarAreaDesenvolvedor();
   document.getElementById("btnSair").addEventListener("click", sair);
+  document.getElementById("btnSairTodos").addEventListener("click", sairDeTodos);
   document.getElementById("btnConfirmarSenha").addEventListener("click", confirmarCriacaoSenha);
   document.getElementById("btnCancelarPrimeiroAcesso").addEventListener("click", fecharPrimeiroAcesso);
 
@@ -266,7 +275,7 @@ function ativarOlhoSenha(campo) {
   btn.addEventListener("click", () => {
     const mostrando = campo.type === "text";
     campo.type = mostrando ? "password" : "text";
-    btn.textContent = mostrando ? "🙈" : "👁️";
+    btn.textContent = mostrando ? "🙈" : "🐵";
     btn.title = mostrando ? "Mostrar senha" : "Ocultar senha";
     btn.setAttribute("aria-label", btn.title);
     campo.focus();
@@ -320,18 +329,13 @@ document.getElementById("btnSalvarFotoPerfil").addEventListener("click", async (
     return mostrarMensagem("mensagemFotoPerfil", "Escolha uma foto primeiro.", "erro");
   }
   try {
-    const res = await fetch(`${CONFIG.API_BASE}/auth/perfil`, {
+    const dados = await apiFetch("/auth/perfil", {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${colab.token}`,
-      },
+      token: colab.token,
       body: JSON.stringify({
         nome: colab.nome, email: colab.email || "", fotoUrl: fotoPerfilDataUrl,
       }),
     });
-    const dados = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(dados.erro || `Erro ${res.status}`);
     const atualizado = { ...colab, ...dados.usuario, foto: dados.usuario.fotoUrl };
     salvarSessao(atualizado);
     renderizarPerfil(atualizado);
@@ -340,3 +344,112 @@ document.getElementById("btnSalvarFotoPerfil").addEventListener("click", async (
     mostrarMensagem("mensagemFotoPerfil", "❌ " + err.message, "erro");
   }
 });
+
+/* ============================================
+   ÁREA DO DESENVOLVEDOR (item 11) + SAIR DE TODOS (item 10)
+   ============================================ */
+function confirmarIndex(titulo, texto, rotulo = "Confirmar") {
+  return new Promise((resolve) => {
+    const modal = document.getElementById("modalConfirmacaoIndex");
+    document.getElementById("confirmacaoIndexTitulo").textContent = titulo;
+    document.getElementById("confirmacaoIndexTexto").textContent = texto;
+    const btnOk = document.getElementById("btnConfirmarIndex");
+    const btnCancelar = document.getElementById("btnCancelarIndex");
+    btnOk.textContent = rotulo;
+    modal.classList.remove("hidden");
+    const fechar = (valor) => {
+      modal.classList.add("hidden");
+      btnOk.onclick = null;
+      btnCancelar.onclick = null;
+      modal.onclick = null;
+      resolve(valor);
+    };
+    btnOk.onclick = () => fechar(true);
+    btnCancelar.onclick = () => fechar(false);
+    modal.onclick = (event) => { if (event.target === modal) fechar(false); };
+  });
+}
+
+async function sairDeTodos() {
+  const ok = await confirmarIndex("Sair de todos os dispositivos",
+    "Isso encerra sua sessão neste aparelho e em todos os outros. Continuar?",
+    "Sair de todos");
+  if (!ok) return;
+  try {
+    await logoutTodos();
+    sair();
+    mostrarMensagem("mensagemLogin",
+      "✅ Você saiu de todos os dispositivos.", "sucesso");
+  } catch (err) {
+    if (!err.sessaoExpirada) {
+      mostrarMensagem("mensagemLogin",
+        "❌ Não foi possível sair de todos: " + err.message, "erro");
+    }
+  }
+}
+
+function configurarAreaDesenvolvedor() {
+  const btn = document.getElementById("btnAreaDesenvolvedor");
+  const painel = document.getElementById("painelMasterLogin");
+  const area = document.getElementById("areaDesenvolvedor");
+  if (!btn || !painel || !area) return;
+
+  const fechar = () => {
+    painel.classList.add("hidden");
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-label", "Abrir Área do Desenvolvedor");
+  };
+  const abrir = () => {
+    painel.classList.remove("hidden");
+    btn.setAttribute("aria-expanded", "true");
+    btn.setAttribute("aria-label", "Fechar Área do Desenvolvedor");
+    document.getElementById("erroMasterLogin").textContent = "";
+    const senha = document.getElementById("senhaMasterLogin");
+    senha.value = "";
+    senha.focus();
+  };
+  btn.addEventListener("click", () => {
+    if (painel.classList.contains("hidden")) abrir(); else fechar();
+  });
+  document.getElementById("btnFecharMasterLogin").addEventListener("click", fechar);
+  document.addEventListener("click", (event) => {
+    if (!painel.classList.contains("hidden") && !area.contains(event.target)) fechar();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !painel.classList.contains("hidden")) {
+      fechar();
+      btn.focus();
+    }
+  });
+
+  const entrarMaster = async () => {
+    const codigo = document.getElementById("codigoMasterLogin").value.trim();
+    const senha = document.getElementById("senhaMasterLogin").value;
+    const lembrar = document.getElementById("lembrarMasterLogin").checked;
+    const erro = document.getElementById("erroMasterLogin");
+    if (!codigo || !senha) {
+      erro.textContent = "Informe o código do mestre e a senha.";
+      return;
+    }
+    const btnEntrar = document.getElementById("btnEntrarMasterLogin");
+    if (btnEntrar.disabled) return;
+    btnEntrar.disabled = true;
+    btnEntrar.textContent = "Entrando...";
+    erro.textContent = "";
+    try {
+      await loginMaster(codigo, senha, lembrar);
+      const retorno = consumirRetorno();
+      window.location.href = retorno && retorno.includes("/master.html")
+        ? retorno : "./src/html/master.html";
+    } catch (err) {
+      erro.textContent = "❌ " + (err.message === "CREDENCIAIS_INVALIDAS"
+        ? "Código ou senha incorretos." : err.message);
+      btnEntrar.disabled = false;
+      btnEntrar.textContent = "Entrar como Master";
+    }
+  };
+  document.getElementById("btnEntrarMasterLogin").addEventListener("click", entrarMaster);
+  document.getElementById("senhaMasterLogin").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") entrarMaster();
+  });
+}

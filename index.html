@@ -47,8 +47,13 @@
           <input type="text" id="base" placeholder="Ex: EQT-ITA" value="EQT-ITA" autocomplete="organization">
         </div>
 
+        <label class="lembrar-acesso" for="lembrarAcesso">
+          <input type="checkbox" id="lembrarAcesso">
+          <span>Lembrar meu acesso neste aparelho
+            <small>Não marque em aparelho compartilhado.</small></span>
+        </label>
+
         <button class="btn" id="btnEntrar">Entrar</button>
-        <button class="btn btn-secundario" id="btnMaster" type="button">👑 Administrador Master</button>
         <div id="mensagemLogin" class="mensagem"></div>
       </div>
 
@@ -114,6 +119,7 @@
         </div>
 
         <button class="btn btn-secundario" id="btnSair">Sair</button>
+        <button class="btn btn-secundario" id="btnSairTodos" type="button">Sair de todos os dispositivos</button>
       </div>
     </div>
   </div>
@@ -166,6 +172,47 @@
       </div>
     </div>
   </div>
+  <!-- Área do Desenvolvedor (item 11): botão circular + login Master -->
+  <div id="areaDesenvolvedor" class="area-desenvolvedor">
+    <div id="painelMasterLogin" class="painel-master-login hidden" role="dialog"
+         aria-labelledby="tituloMasterLogin">
+      <button type="button" id="btnFecharMasterLogin" class="painel-master-fechar"
+              aria-label="Fechar Área do Desenvolvedor">✖</button>
+      <h2 id="tituloMasterLogin">👨🏻‍💻 Área do Desenvolvedor</h2>
+      <p class="subtitle">Acesso exclusivo do desenvolvedor</p>
+      <div class="form-group">
+        <label for="codigoMasterLogin">Código do mestre</label>
+        <input type="text" id="codigoMasterLogin" value="BRUNO" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label for="senhaMasterLogin">Senha</label>
+        <input type="password" id="senhaMasterLogin" autocomplete="current-password">
+      </div>
+      <label class="lembrar-acesso" for="lembrarMasterLogin">
+        <input type="checkbox" id="lembrarMasterLogin">
+        <span>Lembrar meu acesso neste aparelho
+          <small>Não marque em aparelho compartilhado.</small></span>
+      </label>
+      <p id="erroMasterLogin" class="erro-inline" role="alert"></p>
+      <button class="btn" id="btnEntrarMasterLogin" type="button">Entrar como Desenvolvedor</button>
+    </div>
+    <button type="button" id="btnAreaDesenvolvedor" class="btn-area-desenvolvedor"
+            aria-label="Abrir Área do Desenvolvedor" aria-expanded="false"
+            aria-controls="painelMasterLogin" title="Área do Desenvolvedor">👨🏻‍💻</button>
+  </div>
+
+  <!-- Confirmacao generica (modal proprio) -->
+  <div id="modalConfirmacaoIndex" class="modal-overlay hidden" style="z-index:10000">
+    <div class="modal-box">
+      <h3 id="confirmacaoIndexTitulo">Confirmar</h3>
+      <p class="modal-sub" id="confirmacaoIndexTexto">—</p>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnCancelarIndex" type="button">Cancelar</button>
+        <button class="btn" id="btnConfirmarIndex" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
   <portal-footer titulo="Portal do Colaborador"></portal-footer>
   <script type="module" src="./src/js/index.js"></script>
 </body>

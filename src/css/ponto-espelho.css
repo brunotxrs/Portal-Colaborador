@@ -87,7 +87,7 @@ table.espelho th { background: #d9d9d9; font-weight: bold; }
   max-width: 100%;  
 }
 
-@media (min-width: 48rem) {
+@media screen and (min-width: 48rem) {
   .dia-sem { 
     white-space: normal !important;
     overflow: visible;         
@@ -115,7 +115,7 @@ table.espelho th { background: #d9d9d9; font-weight: bold; }
 /* ============================================
    RESPONSIVO — TABLET
    ============================================ */
-@media (max-width: 56.25rem) {
+@media screen and (max-width: 56.25rem) {
   .page {
     width: 100%;
     min-height: auto;
@@ -139,7 +139,7 @@ table.espelho th { background: #d9d9d9; font-weight: bold; }
 /* ============================================
    RESPONSIVO — CELULAR
    ============================================ */
-@media (max-width: 40rem) {
+@media screen and (max-width: 40rem) {
   .acoes-relatorio { padding: 0.625rem 0.5rem; gap: 0.5rem; }
   .btn-acao { padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
 
@@ -159,7 +159,10 @@ table.espelho th { background: #d9d9d9; font-weight: bold; }
 }
 
 /* ============================================
-   IMPRESSÃO — mantém A4 landscape
+   IMPRESSÃO / PDF (item 1) — UMA folha A4 paisagem,
+   igual no celular, tablet e desktop: escala fixa em
+   mm/pt, sem herdar o responsivo da tela (as media
+   queries acima são "screen and ...").
    ============================================ */
 @media print {
   * {
@@ -167,18 +170,67 @@ table.espelho th { background: #d9d9d9; font-weight: bold; }
     print-color-adjust: exact !important;
     color-adjust: exact !important;
   }
-  body { background: #fff; }
-  .acoes-relatorio, .mensagem { display: none !important; }
-  .tabela-scroll { overflow: visible; }
+  html, body {
+    width: 297mm;
+    height: 210mm;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    font-size: 16px; /* rem fixo: nao depende do aparelho */
+  }
+  .acoes-relatorio, .mensagem, portal-footer { display: none !important; }
+  .tabela-scroll { overflow: visible; width: auto; }
+  #espelhoContainer { margin: 0; padding: 0; }
   .page {
     width: 297mm;
-    min-height: 210mm;
+    height: 210mm;
+    min-height: 0;
+    max-height: 210mm;
     margin: 0;
-    padding: 10mm 8mm;
+    padding: 6mm 7mm;
     box-shadow: none;
-    page-break-after: always;
+    overflow: hidden;
+    page-break-after: avoid;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
-  table.espelho { font-size: 0.625rem; }
-  table.espelho th, table.espelho td { padding: 0.1875rem 0.25rem; }
-  .col-just { width: 22%; }
+  .cabecalho-espelho { font-size: 8pt; margin-bottom: 2mm; }
+  .cabecalho-espelho .linha {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 6mm;
+    margin-bottom: 1mm;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cabecalho-espelho .periodo {
+    font-size: 10pt;
+    padding: 1.2mm;
+    margin: 1.5mm 0;
+  }
+  table.espelho { font-size: 7.5pt; line-height: 1.15; }
+  table.espelho th, table.espelho td { padding: 0.7mm 1mm; }
+  .col-just {
+    width: 22%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Dia e dia da semana na mesma linha: e o que faz os 31 dias
+     caberem numa folha so, em qualquer aparelho. */
+  .col-dia .dia-num, .col-dia .dia-sem { display: inline; }
+  .dia-num { font-size: 8pt; line-height: 1.1; }
+  .dia-sem {
+    font-size: 6pt;
+    white-space: nowrap;
+  }
+  .dia-sem::before { content: " "; }
+  .legenda {
+    font-size: 7.5pt;
+    gap: 5mm;
+    padding: 1.2mm 2mm;
+    margin-top: 2mm;
+  }
+  .legenda .box { width: 3.5mm; height: 3.5mm; }
 }

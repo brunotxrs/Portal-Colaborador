@@ -1,6 +1,5 @@
-import { CONFIG } from "./config.js";
-import { exigirLogin } from "./auth.js";
-import { mostrarMensagem, limparMensagem, escapeHTML } from "./ui.js";
+import { exigirLogin, apiFetch } from "./auth.js";
+import { mostrarMensagem, limparMensagem, escapeHTML, comEnvioNavio } from "./ui.js";
 
 let lider = null;
 let fotoColaboradorDataUrl = "";
@@ -86,20 +85,14 @@ async function cadastrarColaborador() {
   btn.disabled = true;
   btn.textContent = "Cadastrando...";
   try {
-    const res = await fetch(`${CONFIG.API_BASE}/usuarios`, {
+    const dados = await chamarApi("/usuarios", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${lider.token}`,
-      },
       body: JSON.stringify({
         codigo, nome, funcao,
         perfil: funcao.toUpperCase() === "LIDER" ? "LIDER" : "COLABORADOR",
         fotoUrl: fotoColaboradorDataUrl || undefined,
       }),
     });
-    const dados = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
     guardarCodigoColab(dados.usuario.id, dados.codigoAtivacao);
     mostrarMensagem("msgColab",
       `✅ Colaborador cadastrado. Código de ativação: ${dados.codigoAtivacao}`, "sucesso");
@@ -263,27 +256,9 @@ function guardarCodigoColab(id, codigo) {
   codigosAtivacaoColabs[id] = codigo;
   sessionStorage.setItem("portal_codigos_ativacao_colabs", JSON.stringify(codigosAtivacaoColabs));
 }
-async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
-  let res;
-  try {
-    res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
-    ...opcoes,
-    headers: {
-      ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
-      Authorization: `Bearer ${lider.token}`,
-      ...(opcoes.headers || {}),
-    },
-    });
-  } catch (err) {
-    if (tentativa < 1) {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      return chamarApi(caminho, opcoes, tentativa + 1);
-    }
-    throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
-  }
-  const dados = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
-  return dados;
+/* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
+async function chamarApi(caminho, opcoes = {}) {
+  return apiFetch(caminho, opcoes);
 }
 let resolverConfirmacaoAdmin = null;
 function confirmarAdmin(titulo, texto, rotulo = "Confirmar") {
@@ -637,20 +612,36 @@ async function carregarMensagens() {
   if (!lista) return;
   try {
     const { mensagens } = await chamarApi("/mensagens");
+    const naoLidas = (mensagens || []).filter((m) => !m.lida_em).length;
+    const contador = document.getElementById("contadorMensagensAdmin");
+    if (contador) {
+      contador.textContent = naoLidas ? String(naoLidas) : "";
+      contador.classList.toggle("hidden", !naoLidas);
+      contador.setAttribute("aria-label", `${naoLidas} mensagem(ns) não lida(s)`);
+    }
     if (!mensagens.length) {
       lista.innerHTML = "<p>Nenhuma mensagem de colaborador.</p>";
       return;
     }
+    // Corpo so aparece ao abrir: e ai que marca como lida (item 7).
     lista.innerHTML = mensagens.map((m) => `
-      <div class="mensagem-item" data-id="${escapeHTML(m.id)}" style="border-bottom:1px solid #edf0f4;padding:10px 0">
-        <strong>${m.status === "NOVA" ? "✋ " : ""}${escapeHTML(m.assunto)}</strong>
+      <div class="mensagem-item${m.lida_em ? "" : " nao-lida"}" data-id="${escapeHTML(m.id)}" style="border-bottom:1px solid #edf0f4;padding:10px 0">
+        <strong>${m.lida_em ? "" : "✋ "}${escapeHTML(m.assunto)}</strong>
         <div><small>De ${escapeHTML(m.remetente_nome)} (${escapeHTML(m.remetente_codigo)})
+          ${m.base_codigo ? "· " + escapeHTML(m.base_codigo) : ""}
           ${m.modulo ? "· " + escapeHTML(m.modulo) : ""}
-          · ${new Date(m.criado_em).toLocaleString("pt-BR")} · ${escapeHTML(m.status)}</small></div>
-        <p>${escapeHTML(m.corpo)}</p>
-        <button class="btn btn-secundario" type="button" data-status="ATENDIDA">✅ Marcar atendida</button>
-        <button class="btn btn-secundario" type="button" data-status="ARQUIVADA">🗄️ Arquivar</button>
+          · ${new Date(m.criado_em).toLocaleString("pt-BR")} · ${escapeHTML(m.status)}
+          ${m.lida_em ? "· lida" : "· não lida"}</small></div>
+        <button class="btn btn-secundario" type="button" data-abrir-mensagem aria-expanded="false">Abrir mensagem</button>
+        <div class="mensagem-corpo hidden">
+          <p>${escapeHTML(m.corpo)}</p>
+          <button class="btn btn-secundario" type="button" data-status="ATENDIDA">✅ Marcar atendida</button>
+          <button class="btn btn-secundario" type="button" data-status="ARQUIVADA">🗄️ Arquivar</button>
+        </div>
       </div>`).join("");
+    lista.querySelectorAll("[data-abrir-mensagem]").forEach((btn) => {
+      btn.addEventListener("click", () => abrirMensagemAdmin(btn.closest(".mensagem-item")));
+    });
     lista.querySelectorAll("[data-status]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const id = btn.closest(".mensagem-item").dataset.id;
@@ -664,24 +655,73 @@ async function carregarMensagens() {
         }
       });
     });
+    // Deep link admin.html?mensagem=ID: abre o card e a mensagem.
+    const idDestaque = new URLSearchParams(window.location.search).get("mensagem");
+    if (idDestaque) {
+      const item = lista.querySelector(`.mensagem-item[data-id="${CSS.escape(idDestaque)}"]`);
+      if (item) {
+        const card = document.querySelector('[data-card="mensagens"]');
+        card?.classList.add("open");
+        card?.querySelector(".admin-card-header")?.setAttribute("aria-expanded", "true");
+        item.classList.add("destacada");
+        item.scrollIntoView({ behavior: "smooth", block: "center" });
+        await abrirMensagemAdmin(item);
+      }
+    }
   } catch (err) {
     lista.innerHTML = `<p>Erro ao carregar mensagens: ${escapeHTML(err.message)}</p>`;
+  }
+}
+
+async function abrirMensagemAdmin(item) {
+  if (!item) return;
+  const corpo = item.querySelector(".mensagem-corpo");
+  const btn = item.querySelector("[data-abrir-mensagem]");
+  const abrir = corpo.classList.contains("hidden");
+  corpo.classList.toggle("hidden", !abrir);
+  btn.setAttribute("aria-expanded", String(abrir));
+  btn.textContent = abrir ? "Fechar mensagem" : "Abrir mensagem";
+  if (abrir && item.classList.contains("nao-lida")) {
+    try {
+      await chamarApi(`/mensagens/${item.dataset.id}/lida`, { method: "POST", body: "{}" });
+      item.classList.remove("nao-lida");
+      const contador = document.getElementById("contadorMensagensAdmin");
+      const restantes = document.querySelectorAll(".mensagem-item.nao-lida").length;
+      if (contador) {
+        contador.textContent = restantes ? String(restantes) : "";
+        contador.classList.toggle("hidden", !restantes);
+      }
+      document.getElementById("avisoMensagensLider")?.remove();
+    } catch (err) {
+      mostrarMensagem("msgMensagens", "❌ Não foi possível marcar como lida: " + err.message, "erro");
+    }
   }
 }
 window.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => {
     carregarMensagens();
-    document.getElementById("btnEnviarSemanal")?.addEventListener("click", async () => {
+    document.getElementById("btnEnviarSemanal")?.addEventListener("click", async (event) => {
+      const btn = event.currentTarget;
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const textoOriginal = btn.textContent;
+      btn.textContent = "Enviando...";
       try {
-        const r = await chamarApi("/epi/relatorio-semanal/enviar", { method: "POST" });
+        const r = await comEnvioNavio(() => chamarApi("/epi/relatorio-semanal/enviar",
+          { method: "POST", semRetry: true }), "Enviando relatório...");
         mostrarMensagem("msgEstoquePublico",
           r.status === "enviado"
-            ? `✅ Relatório semanal enviado (${r.movimentacoes} movimentação(ões)).`
+            ? `✅ E-mail enviado com sucesso! Relatório semanal (${r.movimentacoes} movimentação(ões)).`
             : "⚠️ " + (r.status === "email-nao-habilitado"
               ? "E-mail da base não habilitado. Ative o e-mail do líder primeiro." : r.status),
           r.status === "enviado" ? "sucesso" : "erro");
+        btn.textContent = textoOriginal;
       } catch (err) {
-        mostrarMensagem("msgEstoquePublico", "❌ " + err.message, "erro");
+        mostrarMensagem("msgEstoquePublico",
+          "❌ Erro ao enviar: " + err.message + " Toque em Tentar novamente.", "erro");
+        btn.textContent = "📧 Tentar novamente";
+      } finally {
+        btn.disabled = false;
       }
     });
     document.getElementById("btnRegenerarEstoque")?.addEventListener("click", async () => {

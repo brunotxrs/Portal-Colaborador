@@ -1,28 +1,9 @@
-import { CONFIG } from "./config.js";
-import { exigirLogin } from "./auth.js";
-import { escapeHTML, urlImagemSegura } from "./ui.js";
+import { exigirLogin, apiFetch } from "./auth.js";
+import { escapeHTML, urlImagemSegura, mostrarEnvioNavio, ocultarEnvioNavio } from "./ui.js";
 
-async function chamarApi(caminho, opcoes = {}, tentativa = 0) {
-  let res;
-  try {
-    res = await fetch(`${CONFIG.API_BASE}${caminho}`, {
-      ...opcoes,
-      headers: {
-        ...(opcoes.body ? { "Content-Type": "application/json" } : {}),
-        Authorization: `Bearer ${colaboradorAtual.token}`,
-        ...(opcoes.headers || {}),
-      },
-    });
-  } catch (err) {
-    if (tentativa < 1) {
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      return chamarApi(caminho, opcoes, tentativa + 1);
-    }
-    throw new Error("API acordando ou sem conexão. Aguarde alguns segundos e tente novamente.");
-  }
-  const dados = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(dados.mensagem || dados.erro || `Erro ${res.status}`);
-  return dados;
+/* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
+async function chamarApi(caminho, opcoes = {}) {
+  return apiFetch(caminho, opcoes);
 }
 function dataPt(valor) {
   if (!valor) return "";
@@ -225,8 +206,10 @@ function limparMensagemEnvio() {
 
 async function confirmarEnvio() {
   const btn = document.getElementById("btnConfirmarEnvio");
+  if (btn.disabled) return;
   btn.disabled = true;
   btn.textContent = "Gerando PDF...";
+  mostrarEnvioNavio("Enviando relatório...");
   limparMensagemEnvio();
 
   try {
@@ -287,14 +270,18 @@ async function confirmarEnvio() {
 
     await chamarApi(`/rpc/servicos/${servicoAtual.idServico}/relatorio/email`, {
       method: "POST",
+      semRetry: true,
       body: JSON.stringify({ pdfBase64 }),
     });
-    mostrarMensagemEnvio("✅ E-mail enviado com PDF em anexo!", "sucesso");
+    ocultarEnvioNavio();
+    mostrarMensagemEnvio("✅ E-mail enviado com sucesso! PDF em anexo.", "sucesso");
     setTimeout(fecharModalEnvio, 1800);
   } catch (err) {
-    mostrarMensagemEnvio("❌ Erro ao gerar/enviar PDF: " + err.message, "erro");
+    ocultarEnvioNavio();
+    mostrarMensagemEnvio(
+      "❌ Erro ao gerar/enviar PDF: " + err.message + " Toque em Tentar novamente.", "erro");
     btn.disabled = false;
-    btn.textContent = "Confirmar Envio";
+    btn.textContent = "Tentar novamente";
   }
 }
 
