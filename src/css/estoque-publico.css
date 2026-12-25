@@ -14,3 +14,4 @@ body { padding: 1.25rem; }
 .tabela-estoque th, .tabela-estoque td { padding: 0.5rem; border-bottom: 0.0625rem solid #edf0f4; }
 @media (max-width: 40rem) { body { padding: 0.75rem; } .container { padding: 1.125rem 1rem; } }
 .tabela-estoque tbody tr:nth-child(even) { background: #f2f7ff; }
+.tabela-estoque th.col-centro, .tabela-estoque td.col-centro { text-align: center; }

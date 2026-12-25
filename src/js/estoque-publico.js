@@ -12,7 +12,7 @@ async function carregar() {
       "Atualizado em " + new Date(dados.atualizadoEm).toLocaleString("pt-BR");
     corpo.innerHTML = dados.epis.length
       ? dados.epis.map((e) => `<tr><td>${escapeHTML(e.codigo)}</td><td>${escapeHTML(e.nome)}</td>
-          <td>${escapeHTML(e.ca)}</td><td>${escapeHTML(e.retiradas ?? 0)}</td><td>${escapeHTML(e.devolucoes ?? 0)}</td><td>${escapeHTML(e.estoqueAtual)}</td><td>${escapeHTML(e.status)}</td></tr>`).join("")
+          <td>${escapeHTML(e.ca)}</td><td class="col-centro">${escapeHTML(e.retiradas ?? 0)}</td><td class="col-centro">${escapeHTML(e.devolucoes ?? 0)}</td><td class="col-centro">${escapeHTML(e.estoqueAtual)}</td><td>${escapeHTML(e.status)}</td></tr>`).join("")
       : '<tr><td colspan="7">Nenhum EPI cadastrado nesta base.</td></tr>';
   } catch (err) {
     corpo.innerHTML = '<tr><td colspan="7">Não foi possível carregar o estoque.</td></tr>';

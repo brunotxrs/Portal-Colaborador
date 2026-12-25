@@ -108,3 +108,19 @@ textarea { font-family: monospace; }
 .demanda-molde.pendente { color: #b06000; }
 .demanda-molde.concluida { color: var(--verde); }
 .demanda-molde.nao-concluida { color: var(--vermelho); }
+
+.executor-historico { color: #444; font-weight: 600; }
+.tabela-wrap { overflow-x: auto; }
+.tabela-performance { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+.tabela-performance th, .tabela-performance td {
+  border: 0.0625rem solid #d7dde6; padding: 0.5rem; text-align: left;
+}
+.tabela-performance th { background: var(--azul, #1677ff); color: #fff; }
+.tabela-performance th.col-centro, .tabela-performance td.col-centro { text-align: center; }
+.tabela-performance tbody tr:nth-child(even) { background: #f2f7ff; }
+.tabela-performance tfoot td { font-weight: 700; background: #eef4fe; }
+@media print {
+  #historicoPrint .tabela-performance th.col-centro,
+  #historicoPrint .tabela-performance td.col-centro { text-align: center; }
+  #historicoPrint .tabela-performance tfoot td { font-weight: 700; background: #eef4fe; }
+}

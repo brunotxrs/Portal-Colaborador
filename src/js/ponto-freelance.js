@@ -1,154 +1,141 @@
 import { exigirLogin, apiFetch } from "./auth.js";
-import { escapeHTML } from "./ui.js";
+import { escapeHTML, mostrarMensagem } from "./ui.js";
 
-/* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
-async function chamarApi(caminho, opcoes = {}) {
-  return apiFetch(caminho, opcoes);
-}
-
-function isoParaBRPonto(iso) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return "";
-  const [ano, mes, dia] = String(iso).split("-");
-  return `${dia}/${mes}/${ano}`;
-}
-
-function fmtMinutosPonto(min) {
-  const m = Math.max(0, Math.round(Number(min) || 0));
-  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
-}
-
-function mapearJornada(j) {
-  if (!j) return null;
-  return {
-    escala: j.escala || "5x2",
-    segSexEntrada: j.segSexEntrada || "08:00",
-    segSexSaida: j.segSexSaida || "18:00",
-    intervaloPadraoMin: j.intervaloPadraoMin ?? 120,
-    baseDiariaMin: j.baseDiariaMin ?? 480,
-    limiteExtraDiaUtilMin: j.limiteExtraDiaUtilMin ?? 120,
-    limiteFdsFeriadoMin: j.limiteFdsFeriadoMin ?? 600,
-    maxDiasConsecutivos: j.maxDiasConsecutivos ?? 5,
-    diasFolgaConsecutivos: j.diasFolgaConsecutivos ?? 2,
-  };
-}
-
-function mapearLancamento(l) {
-  const dias = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-  const dataISO = l.data_iso || String(l.data || "").slice(0, 10);
-  const destinos = String(l.remanejar_para_texto || "")
-    .split(",").map(s => isoParaBRPonto(s.trim())).filter(Boolean);
-  return {
-    id: l.id,
-    data: isoParaBRPonto(dataISO),
-    dataSaida: isoParaBRPonto(l.data_saida_iso || dataISO),
-    diaSemana: dias[new Date(`${dataISO}T12:00:00`).getDay()] || "",
-    tipoDia: l.tipo_dia || "Normal",
-    entrada1: l.entrada1 ? String(l.entrada1).slice(0, 5) : "",
-    saida1: l.saida1 ? String(l.saida1).slice(0, 5) : "",
-    entrada2: l.entrada2 ? String(l.entrada2).slice(0, 5) : "",
-    saida2: l.saida2 ? String(l.saida2).slice(0, 5) : "",
-    naoIntervalo: l.nao_intervalo ? "Sim" : "Não",
-    servicoNavio: l.servico_navio || "",
-    p1: fmtMinutosPonto(l.p1_min),
-    p2: fmtMinutosPonto(l.p2_min),
-    intervalo: fmtMinutosPonto(l.int_min),
-    hDiaria: fmtMinutosPonto(l.h_diaria_min),
-    extras: fmtMinutosPonto(l.extras_min),
-    acaoExtra: l.acao_extra || "Nenhuma",
-    remanejarPara: destinos.join(", "),
-    observacao: l.observacao || "",
-  };
-}
-
-function mapearFeriado(f) {
-  return { data: isoParaBRPonto(f.data), descricao: f.descricao || "" };
-}
+/* Folha de ponto freelance no modelo da empresa:
+   título cinza centralizado, EMPRESA/FUNCIONÁRIO/PERÍODO (cinza) e
+   tabela DIA | HORÁRIO | LOCAL | SERVIÇO E NAVIO com uma linha por
+   dia do período 26–25, preenchida com os dados freelance da API.
+   GET /ponto/freelance -> { freelance: [{ periodo_inicio_iso,
+   periodo_fim_iso, data_ref_iso, horario_formatado, local,
+   servico_navio }] } (campos alternativos aceitos por segurança). */
 
 let colaboradorAtual = null;
 let freelances = [];
+let periodoApi = null;
+
+function isoValido(iso) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(iso || "").slice(0, 10))
+    ? String(iso).slice(0, 10) : "";
+}
+
+function isoParaBR(iso) {
+  const v = isoValido(iso);
+  if (!v) return "—";
+  const [ano, mes, dia] = v.split("-");
+  return `${dia}/${mes}/${ano}`;
+}
+
+function paraISO(data) {
+  const p = (n) => String(n).padStart(2, "0");
+  return `${data.getFullYear()}-${p(data.getMonth() + 1)}-${p(data.getDate())}`;
+}
+
+/* Período 26–25 que contém a data informada. */
+function periodoDaData(data) {
+  const inicio = data.getDate() >= 26
+    ? new Date(data.getFullYear(), data.getMonth(), 26)
+    : new Date(data.getFullYear(), data.getMonth() - 1, 26);
+  const fim = new Date(inicio.getFullYear(), inicio.getMonth() + 1, 25);
+  return { inicio: paraISO(inicio), fim: paraISO(fim) };
+}
+
+function diasDoPeriodo(inicioISO, fimISO) {
+  const dias = [];
+  const atual = new Date(`${inicioISO}T12:00:00`);
+  const fim = new Date(`${fimISO}T12:00:00`);
+  while (atual <= fim && dias.length < 62) {
+    dias.push(paraISO(atual));
+    atual.setDate(atual.getDate() + 1);
+  }
+  return dias;
+}
 
 window.addEventListener("DOMContentLoaded", async () => {
   colaboradorAtual = exigirLogin("../../index.html");
   if (!colaboradorAtual) return;
-
-  document.getElementById("btnImprimir").addEventListener("click", () => window.print());
-
+  document.getElementById("btnImprimir")
+    .addEventListener("click", () => window.print());
   await carregarFreelance();
 });
 
 async function carregarFreelance() {
   try {
-    const res = await chamarApi("/ponto/freelance");
-    freelances = (res.freelance || []).map(f => ({
-      periodoInicio: isoParaBRPonto(f.periodo_inicio_iso),
-      periodoFim: isoParaBRPonto(f.periodo_fim_iso),
-      dataRef: isoParaBRPonto(f.data_ref_iso),
-      horario: f.horario_formatado || "",
+    const res = await apiFetch("/ponto/freelance");
+    const lista = res.freelance || res.freelances || res.itens || [];
+    freelances = lista.map((f) => ({
+      periodoInicio: isoValido(f.periodo_inicio_iso || f.periodoInicioIso || f.periodo_inicio),
+      periodoFim: isoValido(f.periodo_fim_iso || f.periodoFimIso || f.periodo_fim),
+      dataRef: isoValido(f.data_ref_iso || f.dataRefIso || f.data_iso || f.data),
+      horario: f.horario_formatado || f.horario || "",
       local: f.local || "",
-      servicoNavio: f.servico_navio || "",
-    }));
+      servicoNavio: f.servico_navio || f.servicoNavio || "",
+    })).filter((f) => f.dataRef);
+    const inicioApi = isoValido(res.periodo_inicio_iso || res.periodoInicioIso
+      || res.periodo?.inicio_iso || res.periodo?.inicio);
+    const fimApi = isoValido(res.periodo_fim_iso || res.periodoFimIso
+      || res.periodo?.fim_iso || res.periodo?.fim);
+    periodoApi = inicioApi && fimApi ? { inicio: inicioApi, fim: fimApi } : null;
     renderizar();
   } catch (err) {
-    const el = document.getElementById("mensagemRelatorio");
-    el.textContent = "❌ Erro: " + err.message;
-    el.className = "mensagem erro";
+    renderizar();
+    mostrarMensagem("mensagemRelatorio",
+      "❌ Não foi possível carregar a folha freelance: " + err.message, "erro");
   }
+}
+
+/* Agrupa por período (26–25): uma folha A4 por período com lançamento;
+   sem lançamento, folha em branco do período atual. */
+function periodosParaRenderizar() {
+  const mapa = new Map();
+  for (const f of freelances) {
+    const periodo = (f.periodoInicio && f.periodoFim)
+      ? { inicio: f.periodoInicio, fim: f.periodoFim }
+      : periodoDaData(new Date(`${f.dataRef}T12:00:00`));
+    const chave = `${periodo.inicio}_${periodo.fim}`;
+    if (!mapa.has(chave)) mapa.set(chave, { ...periodo, porDia: new Map() });
+    const grupo = mapa.get(chave);
+    if (!grupo.porDia.has(f.dataRef)) grupo.porDia.set(f.dataRef, []);
+    grupo.porDia.get(f.dataRef).push(f);
+  }
+  if (!mapa.size) {
+    const periodo = periodoApi || periodoDaData(new Date());
+    mapa.set(`${periodo.inicio}_${periodo.fim}`, { ...periodo, porDia: new Map() });
+  }
+  return [...mapa.values()].sort((a, b) => a.inicio.localeCompare(b.inicio));
+}
+
+function celula(valores) {
+  return valores.map((v) => escapeHTML(v || "")).join("<br>");
 }
 
 function renderizar() {
   const container = document.getElementById("freelaContainer");
-  container.innerHTML = "";
-
-  let periodoInicio = "—";
-  let periodoFim = "—";
-  if (freelances.length > 0) {
-    periodoInicio = freelances[0].dataRef || "—";
-    periodoFim = freelances[freelances.length - 1].dataRef || "—";
-  }
-
-  const sec = document.createElement("section");
-  sec.className = "page";
-
-  let linhas = "";
-  freelances.forEach(f => {
-    linhas += `
-      <tr>
-        <td class="col-dia">${escapeHTML(f.dataRef)}</td>
-        <td class="col-horario horario">${escapeHTML(f.horario)}</td>
-        <td class="col-local">${escapeHTML(f.local || "")}</td>
-        <td class="col-servico">${escapeHTML(f.servicoNavio || "")}</td>
-      </tr>
-    `;
-  });
-
-  sec.innerHTML = `
-    <div class="cabecalho-freela">
-      <h1>Folha de Ponto Serviços Freelance</h1>
-      <div class="row">
-        <span><strong>EMPRESA:</strong> EQUATORIAL MARITIME SERVIÇOS LTDA-ME</span>
+  container.innerHTML = periodosParaRenderizar().map((periodo) => {
+    const linhas = diasDoPeriodo(periodo.inicio, periodo.fim).map((diaISO) => {
+      const doDia = periodo.porDia.get(diaISO) || [];
+      return `<tr>
+        <td class="col-dia">${escapeHTML(isoParaBR(diaISO))}</td>
+        <td class="col-horario horario">${celula(doDia.map((f) => f.horario))}</td>
+        <td class="col-local">${celula(doDia.map((f) => f.local))}</td>
+        <td class="col-servico">${celula(doDia.map((f) => f.servicoNavio))}</td>
+      </tr>`;
+    }).join("");
+    return `<section class="page">
+      <div class="cabecalho-freela">
+        <h1>FOLHA DE PONTO-SERVIÇOS FREELANCER</h1>
+        <div class="row"><strong>EMPRESA:</strong>&nbsp;EQUATORIAL MARITIME</div>
+        <div class="row"><strong>FUNCIONÁRIO:</strong>&nbsp;${escapeHTML(colaboradorAtual?.nome || "—")}</div>
+        <div class="row periodo"><strong>PERÍODO:</strong>&nbsp;${escapeHTML(isoParaBR(periodo.inicio))} A ${escapeHTML(isoParaBR(periodo.fim))}</div>
       </div>
-      <div class="row">
-        <span><strong>FUNCIONÁRIO:</strong> <span class="nome-colab">${escapeHTML(colaboradorAtual.nome)}</span></span>
-      </div>
-      <div class="row">
-        <span><strong>PERÍODO:</strong> ${escapeHTML(periodoInicio)} à ${escapeHTML(periodoFim)}</span>
-      </div>
-    </div>
-
-    <table class="freela">
-      <thead>
-        <tr>
+      <table class="freela">
+        <thead><tr>
           <th class="col-dia">DIA</th>
           <th class="col-horario">HORÁRIO</th>
           <th class="col-local">LOCAL</th>
           <th class="col-servico">SERVIÇO E NAVIO</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${linhas || `<tr><td colspan="4">Nenhum lançamento de freelance.</td></tr>`}
-      </tbody>
-    </table>
-  `;
-
-  container.appendChild(sec);
+        </tr></thead>
+        <tbody>${linhas}</tbody>
+      </table>
+    </section>`;
+  }).join("");
 }

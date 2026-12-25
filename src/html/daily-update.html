@@ -49,9 +49,16 @@
         <div class="acoes">
           <button class="btn" id="btnBuscarHistoricoDaily" type="button">Buscar histórico</button>
           <button class="btn btn-secundario" id="btnPdfHistoricoDaily" type="button">🖨️ PDF do filtro</button>
+          <button class="btn btn-secundario" id="btnPerformanceDaily" type="button">📊 Performance</button>
+          <button class="btn btn-secundario" id="btnPdfPerformanceDaily" type="button">🖨️ PDF performance</button>
         </div>
         <div id="historicoDailyResumo" class="ajuda" style="margin-top:0.75rem"></div>
         <div id="historicoDailyLista"></div>
+        <div id="performanceDailySecao" class="hidden" style="margin-top:1rem">
+          <h3 style="margin:0 0 0.5rem">📊 Performance por colaborador</h3>
+          <div id="performanceDailyResumo" class="ajuda"></div>
+          <div class="tabela-wrap"><div id="performanceDailyTabela"></div></div>
+        </div>
       </details>
       <details class="card" id="cardCadastroMolde">
         <summary>➕ Cadastrar navio / OS no molde</summary>
@@ -153,7 +160,7 @@
       <h3>👷🏻‍♂️ Direcionar demanda</h3>
       <p id="direcionarInfo" class="modal-sub"></p>
       <div class="form-group">
-        <label for="direcionarColaborador">Colaborador da base *</label>
+        <label for="direcionarColaborador">Colaborador ou líder da base *</label>
         <select id="direcionarColaborador">
           <option value="">Carregando colaboradores...</option>
         </select>

@@ -425,7 +425,9 @@ let demandaItemId = null;
 
 async function carregarColaboradoresBase() {
   if (colaboradoresBase) return colaboradoresBase;
-  const { usuarios } = await chamarApi("/usuarios");
+  const { usuarios } = await chamarApi("/usuarios?incluirLider=1");
+  /* Sem filtrar o líder: a API lista líder + colaboradores e ele pode
+     receber a demanda (fecha como concluído no Suas Demandas dele). */
   colaboradoresBase = (usuarios || [])
     .filter((u) => u && u.id !== undefined && u.id !== null)
     .sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || "")));
@@ -449,7 +451,7 @@ async function abrirDirecionarDemanda(itemId) {
   $("direcionarInfo").textContent =
     `MV ${bloco.navio} (${bloco.os})${bloco.servico ? ` — ${bloco.servico}` : ""}` +
     `${bloco.etc ? ` · ETC ${bloco.etc}` : ""}. ` +
-    "A demanda cai no card Suas Demandas do colaborador, com aviso ao logar." +
+    "A demanda cai no card Suas Demandas de quem for selecionado (colaborador ou líder), com aviso ao logar." +
     (pendente
       ? ` Atenção: já há demanda pendente desta OS para ${pendente.colaboradorNome || "um colaborador"}.`
       : "");
@@ -459,13 +461,16 @@ async function abrirDirecionarDemanda(itemId) {
   try {
     const colaboradores = await carregarColaboradoresBase();
     if (!colaboradores.length) {
-      select.innerHTML = '<option value="">Nenhum colaborador na base</option>';
+      select.innerHTML = '<option value="">Nenhum colaborador ou líder na base</option>';
       erro.textContent = "Cadastre um colaborador na Administração antes de direcionar.";
       return;
     }
-    select.innerHTML = '<option value="">Selecione o colaborador</option>' +
+    const ehLider = (u) => /lider/.test(String(u.perfil || u.tipo || "")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
+    select.innerHTML = '<option value="">Selecione o colaborador ou líder</option>' +
       colaboradores.map((u) =>
         `<option value="${escapeHTML(u.id)}">${escapeHTML(u.nome || "—")}` +
+        `${ehLider(u) ? " (líder)" : ""}` +
         `${u.codigo ? ` (matrícula ${escapeHTML(u.codigo)})` : ""}` +
         `${u.funcao ? ` — ${escapeHTML(u.funcao)}` : ""}</option>`).join("");
     select.disabled = false;
@@ -780,6 +785,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("btnGerar").addEventListener("click", gerar);
   $("btnBuscarHistoricoDaily").addEventListener("click", buscarHistoricoDaily);
   $("btnPdfHistoricoDaily").addEventListener("click", imprimirHistoricoDaily);
+  $("btnPerformanceDaily").addEventListener("click", buscarPerformanceDaily);
+  $("btnPdfPerformanceDaily").addEventListener("click", imprimirPerformanceDaily);
   const hojeHist = new Date();
   $("histMes").value = `${hojeHist.getFullYear()}-${String(hojeHist.getMonth() + 1).padStart(2, "0")}`;
   // Filtro de base: so Master; lider ve a propria base.
@@ -1162,6 +1169,7 @@ async function buscarHistoricoDaily() {
           `${dataTexto ? " · " + escapeHTML(dataTexto) : ""}</div>
           <div class="resultado-molde ${resultado}">
             ${resultado === "atendido" ? "✅ Atendido" : "❌ Não atendido"}${motivo ? ` — ${escapeHTML(motivo)}` : ""}
+            <span class="executor-historico">· 👷 Executor: ${escapeHTML(i.executor_nome || i.executorNome || i.executor || "—")}</span>
           </div>
         </div>
       </div>`;
@@ -1192,6 +1200,7 @@ async function imprimirHistoricoDaily() {
       <td>${escapeHTML(i.servico || "—")}</td>
       <td>${escapeHTML(i.cliente || "—")}</td>
       <td>${resultado === "atendido" ? "✅ Atendido" : "❌ Não atendido"}</td>
+      <td>${escapeHTML(i.executor_nome || i.executorNome || i.executor || "—")}</td>
       <td>${escapeHTML(motivo || "—")}</td>
     </tr>`;
   }).join("");
@@ -1204,8 +1213,117 @@ async function imprimirHistoricoDaily() {
        ❌ ${dados.naoAtendidos} não atendida(s) · ${dados.percentual}% atendido</strong></p>
     <table>
       <thead><tr><th>Data</th><th>Navio</th><th>OS</th><th>Serviço</th>
-      <th>Cliente</th><th>Resultado</th><th>Motivo</th></tr></thead>
-      <tbody>${linhas || '<tr><td colspan="7">Nenhuma OS neste filtro.</td></tr>'}</tbody>
+      <th>Cliente</th><th>Resultado</th><th>Executor</th><th>Motivo</th></tr></thead>
+      <tbody>${linhas || '<tr><td colspan="8">Nenhuma OS neste filtro.</td></tr>'}</tbody>
     </table>`;
+  window.print();
+}
+
+/* ============================================
+   PERFORMANCE POR COLABORADOR (no histórico)
+   GET /daily-update/performance?mes=&ano=&base= (mesmo filtro)
+   -> {colaboradores:[{colaborador_nome,total,atendidos,
+       nao_atendidos,percentual}]} (formatos alternativos aceitos)
+   ============================================ */
+let performanceDailyAtual = null;
+let performanceDailyFiltro = "";
+
+function normalizarPerformance(dados) {
+  const lista = Array.isArray(dados) ? dados
+    : (dados.executores || dados.colaboradores || dados.itens || dados.performance
+       || dados.linhas || dados.resultados || []);
+  return lista.map((c) => {
+    const total = Number(c.total ?? c.total_os ?? c.totalOs) || 0;
+    const atendidos = Number(c.atendidos ?? c.atendido) || 0;
+    const naoAtendidos = Number(c.nao_atendidos ?? c.naoAtendidos
+      ?? c.nao_atendido ?? c.nao) || Math.max(0, total - atendidos);
+    const bruto = c.percentual ?? c.percentual_atendido
+      ?? c.percentualAtendido ?? c.percentual_atendidos;
+    const percentual = bruto != null && bruto !== ""
+      ? Math.round(Number(bruto) * 10) / 10
+      : (total ? Math.round((atendidos / total) * 1000) / 10 : 0);
+    return {
+      nome: c.colaborador_nome || c.executor_nome || c.nome
+        || c.colaborador || c.executor || "—",
+      total, atendidos, naoAtendidos, percentual,
+    };
+  }).sort((a, b) => b.percentual - a.percentual || b.total - a.total
+    || String(a.nome).localeCompare(String(b.nome)));
+}
+
+function tabelaPerformanceHTML(linhas) {
+  const soma = linhas.reduce((acc, c) => ({
+    total: acc.total + c.total,
+    atendidos: acc.atendidos + c.atendidos,
+    naoAtendidos: acc.naoAtendidos + c.naoAtendidos,
+  }), { total: 0, atendidos: 0, naoAtendidos: 0 });
+  const pctGeral = soma.total
+    ? Math.round((soma.atendidos / soma.total) * 1000) / 10 : 0;
+  const corpo = linhas.map((c) => `<tr>
+      <td>${escapeHTML(c.nome)}</td>
+      <td class="col-centro">${c.total}</td>
+      <td class="col-centro">${c.atendidos}</td>
+      <td class="col-centro">${c.naoAtendidos}</td>
+      <td class="col-centro">${escapeHTML(String(c.percentual).replace(".", ","))}%</td>
+    </tr>`).join("");
+  return { soma, pctGeral, html: `<table class="tabela-performance">
+    <thead><tr><th>Colaborador</th><th class="col-centro">Total</th>
+    <th class="col-centro">Atendidos</th><th class="col-centro">Não atendidos</th>
+    <th class="col-centro">% atendido</th></tr></thead>
+    <tbody>${corpo || '<tr><td colspan="5">Nenhum atendimento neste filtro.</td></tr>'}</tbody>
+    ${linhas.length ? `<tfoot><tr><td>Total geral</td>
+      <td class="col-centro">${soma.total}</td>
+      <td class="col-centro">${soma.atendidos}</td>
+      <td class="col-centro">${soma.naoAtendidos}</td>
+      <td class="col-centro">${String(pctGeral).replace(".", ",")}%</td></tr></tfoot>` : ""}
+  </table>` };
+}
+
+async function buscarPerformanceDaily() {
+  const secao = $("performanceDailySecao");
+  const resumo = $("performanceDailyResumo");
+  const tabela = $("performanceDailyTabela");
+  secao.classList.remove("hidden");
+  resumo.textContent = "Buscando performance...";
+  tabela.innerHTML = "";
+  try {
+    const params = filtroHistoricoDaily();
+    const dados = await chamarApi(
+      `/daily-update/performance${params.toString() ? "?" + params : ""}`);
+    const linhas = normalizarPerformance(dados);
+    performanceDailyAtual = linhas;
+    performanceDailyFiltro = params.toString();
+    const { soma, pctGeral, html } = tabelaPerformanceHTML(linhas);
+    resumo.innerHTML = `<strong>${escapeHTML(rotuloFiltroHistorico())}:</strong> ` +
+      `${soma.total} OS · ✅ ${soma.atendidos} atendida(s) · ` +
+      `❌ ${soma.naoAtendidos} não atendida(s) · ` +
+      `<strong>${String(pctGeral).replace(".", ",")}% atendido</strong>`;
+    tabela.innerHTML = html;
+    return linhas;
+  } catch (err) {
+    performanceDailyAtual = null;
+    resumo.textContent = "";
+    mostrarMensagem("mensagem",
+      "❌ Erro ao buscar performance: " + err.message, "erro");
+    return null;
+  }
+}
+
+async function imprimirPerformanceDaily() {
+  const linhas = (performanceDailyAtual
+      && performanceDailyFiltro === filtroHistoricoDaily().toString())
+    ? performanceDailyAtual
+    : await buscarPerformanceDaily();
+  if (!linhas) return;
+  const { soma, pctGeral, html } = tabelaPerformanceHTML(linhas);
+  $("historicoPrint").innerHTML = `
+    <h1>🚢 Daily Update — Performance por colaborador</h1>
+    <p>Período: ${escapeHTML(rotuloFiltroHistorico())} ·
+       Base: ${escapeHTML(colaboradorAtual?.base || colaboradorAtual?.baseCodigo || "—")} ·
+       Emitido em ${new Date().toLocaleString("pt-BR")}</p>
+    <p><strong>Total: ${soma.total} OS · ✅ ${soma.atendidos} atendida(s) ·
+       ❌ ${soma.naoAtendidos} não atendida(s) ·
+       ${String(pctGeral).replace(".", ",")}% atendido</strong></p>
+    ${html}`;
   window.print();
 }
