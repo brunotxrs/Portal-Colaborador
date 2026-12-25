@@ -33,6 +33,7 @@ function mostrarSecao(secao) {
   document.getElementById("secaoHome")?.classList.toggle("hidden", secaoAtual !== "home");
   document.getElementById("secaoAcoes")?.classList.toggle("hidden", secaoAtual !== "acoes");
   atualizarNavAtivo();
+  history.replaceState(null, "", secaoAtual === "acoes" ? "#acoes" : location.pathname + location.search);
 }
 
 function mostrarTelaMenu() {
@@ -42,24 +43,15 @@ function mostrarTelaMenu() {
   document.getElementById("subtituloPortal")?.classList.add("hidden");
   document.getElementById("navInferior")?.classList.remove("hidden");
   document.body.classList.add("com-nav-inferior");
-  mostrarSecao("home");
+  mostrarSecao(location.hash === "#acoes" ? "acoes" : "home");
   atualizarAreaDesenvolvedor();
   carregarProgramacoes();
 }
 
-/* Cabeçalho da Home no padrão do preview: nome e
-   "PERFIL • Base" (a matrícula segue nos módulos). */
-function ajustarCabecalhoHome(colab) {
-  if (!colab) return;
-  const nomeEl = document.getElementById("perfilNome");
-  const codigoEl = document.getElementById("perfilCodigo");
-  if (nomeEl && colab.nome) nomeEl.textContent = colab.nome;
-  const perfil = String(colab.perfil || "").trim().toUpperCase();
-  const base = String(colab.base || colab.baseCodigo || "").trim();
-  if (codigoEl) {
-    codigoEl.textContent = [perfil, base].filter(Boolean).join(" • ") || "—";
-  }
-}
+/* Cabeçalho no designer inicial (pedido do Bruno): nome com
+   badge azul do perfil e matrícula abaixo, via renderizarPerfil.
+   Não sobrescrever com "PERFIL • Base". */
+function ajustarCabecalhoHome() {}
 
 /* ===== HOME: Programações da base =====
    GET /home/programacoes -> { programacoes: [{ navio, os, servico,
