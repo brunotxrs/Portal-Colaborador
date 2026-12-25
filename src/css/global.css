@@ -623,3 +623,17 @@ html[data-tema="escuro"] a{color:#8ab8ff}
 html[data-tema="escuro"] ::placeholder{color:#7d8dab}
 html[data-tema="escuro"] .menu-label,html[data-tema="escuro"] .subtitle,html[data-tema="escuro"] .modal-sub,html[data-tema="escuro"] .auth-lider-label{color:#e8eef8}
 html[data-tema="escuro"] .perfil-codigo,html[data-tema="escuro"] .base-ajuda,html[data-tema="escuro"] .programacoes-estado{color:#a8b6cc}
+/* Noturno: contraste Home, Ponto FDS/feriado e Administracao */
+html[data-tema="escuro"] .programacao-os,html[data-tema="escuro"] .programacao-datas{color:#dbe7fb}
+html[data-tema="escuro"] .programacao-executores{background:#1a2b4c;color:#dbe7fb}
+html[data-tema="escuro"] .programacao-executores.sem-direcionamento{background:#22314f;color:#a8b6cc}
+html[data-tema="escuro"] .ponto-item.tipo-Domingo,html[data-tema="escuro"] .ponto-item.tipo-Sabado,html[data-tema="escuro"] .ponto-item.tipo-Feriado{background:#4a3d10;color:#ffe9a8;border-color:#8a6d1f}
+html[data-tema="escuro"] .historico-tabela tbody tr.historico-fds{background:#4a3d10;color:#ffe9a8}
+html[data-tema="escuro"] .admin-card,html[data-tema="escuro"] .admin-card-header{background:#16233f;color:#e8eef8}
+html[data-tema="escuro"] .admin-card-header:hover{background:#1a2b4c}
+html[data-tema="escuro"] .admin-card-title strong{color:#e8eef8}
+html[data-tema="escuro"] .admin-card-title small,html[data-tema="escuro"] .admin-card-chevron,html[data-tema="escuro"] .admin-card-body .ajuda{color:#a8b6cc}
+html[data-tema="escuro"] .admin-card-icon{background:#1a2b4c}
+html[data-tema="escuro"] .admin-card.open .admin-card-icon{background:#22314f}
+html[data-tema="escuro"] .ajuda{color:#a8b6cc}
+@media print{html[data-tema="escuro"] .ponto-item.tipo-Domingo,html[data-tema="escuro"] .ponto-item.tipo-Sabado,html[data-tema="escuro"] .ponto-item.tipo-Feriado{background:#ffff00;color:#222}}
