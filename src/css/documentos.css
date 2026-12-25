@@ -181,7 +181,7 @@ input[type="range"] { width: 100%; }
 @media(min-width:40.0625rem){.modal-editor #canvasPagina{max-height:50vh}}
 
 /* Editor scanner: grid 4 colunas pedido por Bruno */
-.modal-editor .grade-editor-scanner{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"esquerda topo direita base" "modo modo contraste contraste" ". . brilho brilho";gap:.375rem;width:100%;max-width:none;margin:.375rem 0;box-sizing:border-box}
+.modal-editor .grade-editor-scanner{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"esquerda topo direita base" "modo modo contraste brilho";gap:.375rem;width:100%;max-width:none;margin:.375rem 0;box-sizing:border-box}
 .grade-editor-scanner [data-posicao="esquerda"]{grid-area:esquerda}
 .grade-editor-scanner [data-posicao="topo"]{grid-area:topo}
 .grade-editor-scanner [data-posicao="direita"]{grid-area:direita}
