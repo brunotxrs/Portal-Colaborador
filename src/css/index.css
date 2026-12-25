@@ -585,3 +585,20 @@ body.com-nav-inferior #avisoOperador { bottom: 6.5rem !important; }
   .nav-inferior { display: none !important; }
   body.com-nav-inferior { padding-bottom: 0; }
 }
+
+/* Pos-login fixo: sem rolagem da pagina; so a lista da Home rola */
+body.com-nav-inferior{height:100dvh;overflow:hidden;padding-bottom:0}
+body.com-nav-inferior portal-footer{display:none}
+.login-wrapper:has(#telaMenu:not(.hidden)){height:calc(100dvh - 5.75rem - env(safe-area-inset-bottom,0px));min-height:0;overflow:hidden;padding-top:.75rem;padding-bottom:.5rem}
+.login-wrapper:has(#telaMenu:not(.hidden)) .login-card{height:100%;display:flex;flex-direction:column;min-height:0;padding-bottom:0}
+#telaMenu{display:flex;flex-direction:column;flex:1;min-height:0}
+#telaMenu .perfil-box,.titulo-secao{flex:none}
+#secaoHome{display:flex;flex-direction:column;flex:1;min-height:0}
+#secaoHome.hidden,#secaoAcoes.hidden{display:none}
+#listaProgramacoes{overflow-y:auto;min-height:0;padding-bottom:.5rem;-webkit-overflow-scrolling:touch}
+#secaoAcoes{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+#secaoAcoes .menu-cards{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+#secaoAcoes .menu-card{display:flex;flex-direction:column;min-height:0}
+#secaoAcoes .menu-banner{flex:1;min-height:0;height:auto}
+#secaoAcoes .menu-label{flex:none}
+@media print{body.com-nav-inferior{height:auto;overflow:visible}}
