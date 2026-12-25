@@ -5,6 +5,8 @@
    - GET    /daily-update/demandas        -> { demandas: [...] } (líder)
    - PATCH  /demandas/:id/concluir
    - PATCH  /demandas/:id/nao-concluir    { motivo }
+   - PATCH  /demandas/:id/redirecionar    { colaboradorId } (líder, pendente)
+   - DELETE /demandas/:id                 (líder, pendente)
    Os campos abaixo aceitam camelCase e snake_case para não
    quebrar a tela se a API nomear um campo de outro jeito;
    o relatório de entrega lista o que foi assumido. */

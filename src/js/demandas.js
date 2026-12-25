@@ -6,6 +6,10 @@ import {
 
 let colaboradorAtual = null;
 let minhasDemandas = [];
+let demandasBase = [];
+let demandaBaseSelecionada = null;
+let acaoDemandaBase = null; // "remover" | "redirecionar"
+let enviandoDemandaBase = false;
 
 const $ = (id) => document.getElementById(id);
 
@@ -189,13 +193,13 @@ async function carregarBase() {
   const lista = $("listaDemandasBase");
   try {
     const dados = await apiFetch("/daily-update/demandas");
-    const demandas = ordenarDemandas(listaDemandas(dados).map(normalizarDemanda));
-    if (!demandas.length) {
+    demandasBase = ordenarDemandas(listaDemandas(dados).map(normalizarDemanda));
+    if (!demandasBase.length) {
       lista.innerHTML = '<p class="ajuda">Nenhuma demanda direcionada na base ainda. ' +
         'Direcione pelo botão 👷🏻‍♂️ de cada OS no molde do Daily Update.</p>';
       return;
     }
-    lista.innerHTML = demandas.map((d) => `
+    lista.innerHTML = demandasBase.map((d) => `
       <div class="demanda-item">
         <div class="info"><strong>${escapeHTML(rotuloDemanda(d))}</strong>
           <div class="ajuda">${escapeHTML(detalhesDemanda(d) || "Sem detalhes informados")}</div>
@@ -204,9 +208,190 @@ async function carregarBase() {
           ${d.naoConcluida && d.motivo
             ? `<div class="demanda-motivo">Motivo: ${escapeHTML(d.motivo)}</div>` : ""}
         </div>
+        ${d.pendente && d.id !== null && d.id !== undefined ? `
+        <div class="demanda-acoes">
+          <button type="button" class="btn-icone" data-redirecionar="${escapeHTML(d.id)}"
+            title="Redirecionar para outro executor"
+            aria-label="Redirecionar ${escapeHTML(rotuloDemanda(d))} para outro executor">↪️ Redirecionar</button>
+          <button type="button" class="btn-icone btn-remover-demanda" data-remover="${escapeHTML(d.id)}"
+            title="Remover esta demanda"
+            aria-label="Remover demanda ${escapeHTML(rotuloDemanda(d))}">🗑️ Remover</button>
+        </div>` : ""}
       </div>`).join("");
+    lista.querySelectorAll("[data-redirecionar]").forEach((btn) => {
+      btn.addEventListener("click", () => abrirDemandaBase(btn, "redirecionar"));
+    });
+    lista.querySelectorAll("[data-remover]").forEach((btn) => {
+      btn.addEventListener("click", () => abrirDemandaBase(btn, "remover"));
+    });
   } catch (err) {
     lista.innerHTML = `<p class="ajuda">Não foi possível carregar as demandas da base: ${escapeHTML(err.message)}</p>`;
+  }
+}
+
+/* ===== Remover / redirecionar demanda pendente (líder) =====
+   DELETE /demandas/:id
+   PATCH  /demandas/:id/redirecionar { colaboradorId }
+   Redirecionar troca o executor da MESMA demanda (não cria outra). */
+function executorAtual(demanda) {
+  return demanda.colaboradorNome || "colaborador não informado";
+}
+
+function textoDemandaBase(novoExecutorNome = "") {
+  const d = demandaBaseSelecionada;
+  if (!d) return "";
+  const base = `${rotuloDemanda(d)}${d.servico ? ` — ${d.servico}` : ""}`;
+  if (acaoDemandaBase === "remover") {
+    return `Remover a demanda ${base}, direcionada para ${executorAtual(d)}? ` +
+      "Ela sai da lista da base e de Suas Demandas do executor. " +
+      "Para direcionar de novo, use o botão 👷🏻‍♂️ da OS no Daily Update.";
+  }
+  return `${base}. Executor atual: ${executorAtual(d)} → ` +
+    `novo executor: ${novoExecutorNome || "selecione abaixo"}. ` +
+    "É a mesma demanda, só troca quem executa — não duplica.";
+}
+
+function fecharDemandaBase() {
+  if (enviandoDemandaBase) return;
+  $("modalDemandaBase").classList.add("hidden");
+  demandaBaseSelecionada = null;
+  acaoDemandaBase = null;
+}
+
+async function abrirDemandaBase(btn, acao) {
+  const demanda = demandasBase.find((d) =>
+    String(d.id) === String(btn.dataset[acao === "remover" ? "remover" : "redirecionar"]));
+  if (!demanda) {
+    mostrarMensagem("mensagem",
+      "❌ Demanda não encontrada na lista. Toque em Atualizar lista e tente de novo.", "erro");
+    return;
+  }
+  demandaBaseSelecionada = demanda;
+  acaoDemandaBase = acao;
+  const modal = $("modalDemandaBase");
+  const select = $("novoExecutor");
+  const btnConfirmar = $("btnConfirmarDemandaBase");
+  $("demandaBaseTitulo").textContent = acao === "remover"
+    ? "🗑️ Remover demanda" : "↪️ Redirecionar demanda";
+  $("demandaBaseTexto").textContent = textoDemandaBase();
+  $("demandaBaseErro").textContent = "";
+  $("grupoNovoExecutor").classList.toggle("hidden", acao !== "redirecionar");
+  btnConfirmar.textContent = acao === "remover" ? "🗑️ Remover" : "↪️ Redirecionar";
+  btnConfirmar.disabled = acao === "redirecionar"; // libera após carregar a lista
+  modal.classList.remove("hidden");
+  if (acao === "remover") {
+    btnConfirmar.focus();
+    return;
+  }
+  select.innerHTML = '<option value="">Carregando colaboradores...</option>';
+  select.disabled = true;
+  try {
+    // Mesmo padrão do Daily: inclui o líder como possível executor.
+    const { usuarios } = await apiFetch("/usuarios?incluirLider=1");
+    if (demandaBaseSelecionada !== demanda || acaoDemandaBase !== "redirecionar") return;
+    const colaboradores = (usuarios || [])
+      .filter((u) => u && u.id !== undefined && u.id !== null)
+      .sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || "")));
+    if (!colaboradores.length) {
+      select.innerHTML = '<option value="">Nenhum colaborador ou líder na base</option>';
+      $("demandaBaseErro").textContent =
+        "Nenhum colaborador ou líder cadastrado na base para receber a demanda.";
+      return;
+    }
+    const ehLiderUsuario = (u) => /lider/.test(String(u.perfil || u.tipo || "")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
+    select.innerHTML = '<option value="">Selecione o novo executor</option>' +
+      colaboradores.map((u) => {
+        const atual = demanda.colaboradorId !== null
+          && demanda.colaboradorId !== undefined
+          && String(u.id) === String(demanda.colaboradorId);
+        return `<option value="${escapeHTML(u.id)}"${atual ? " disabled" : ""}>` +
+          `${escapeHTML(u.nome || "—")}${ehLiderUsuario(u) ? " (líder)" : ""}` +
+          `${atual ? " (executor atual)" : ""}` +
+          `${u.codigo ? ` (matrícula ${escapeHTML(u.codigo)})` : ""}` +
+          `${u.funcao ? ` — ${escapeHTML(u.funcao)}` : ""}</option>`;
+      }).join("");
+    select.disabled = false;
+    btnConfirmar.disabled = false;
+    select.focus();
+  } catch (err) {
+    if (demandaBaseSelecionada !== demanda) return;
+    select.innerHTML = '<option value="">Erro ao carregar</option>';
+    $("demandaBaseErro").textContent =
+      "Não foi possível carregar os colaboradores da base: " + err.message;
+    mostrarMensagem("mensagem",
+      "❌ Não foi possível carregar os colaboradores da base: " + err.message, "erro");
+  }
+}
+
+async function confirmarDemandaBase() {
+  const demanda = demandaBaseSelecionada;
+  const acao = acaoDemandaBase;
+  if (!demanda || !acao || enviandoDemandaBase) return;
+  const erro = $("demandaBaseErro");
+  const select = $("novoExecutor");
+  let colaboradorId = null;
+  let novoExecutorNome = "";
+  if (acao === "redirecionar") {
+    const bruto = select.value;
+    if (!bruto) {
+      erro.textContent = "Selecione o novo executor para redirecionar a demanda.";
+      select.focus();
+      return;
+    }
+    if (demanda.colaboradorId !== null && demanda.colaboradorId !== undefined
+      && String(bruto) === String(demanda.colaboradorId)) {
+      erro.textContent = `A demanda já está com ${executorAtual(demanda)}. Selecione outro executor.`;
+      select.focus();
+      return;
+    }
+    colaboradorId = /^\d+$/.test(bruto) ? Number(bruto) : bruto;
+    novoExecutorNome = (select.options[select.selectedIndex]?.textContent || "")
+      .replace(/\s*\(matrícula.*$/, "").trim();
+  }
+  const btnConfirmar = $("btnConfirmarDemandaBase");
+  const rotuloBotao = btnConfirmar.textContent;
+  enviandoDemandaBase = true;
+  btnConfirmar.disabled = true;
+  $("btnCancelarDemandaBase").disabled = true;
+  btnConfirmar.textContent = acao === "remover" ? "Removendo..." : "Redirecionando...";
+  erro.textContent = "";
+  try {
+    if (acao === "remover") {
+      await apiFetch(`/demandas/${encodeURIComponent(demanda.id)}`, { method: "DELETE" });
+    } else {
+      await apiFetch(`/demandas/${encodeURIComponent(demanda.id)}/redirecionar`, {
+        method: "PATCH",
+        body: JSON.stringify({ colaboradorId }),
+      });
+    }
+    enviandoDemandaBase = false;
+    fecharDemandaBase();
+    // Atualiza a base e as minhas (o líder pode ser o executor).
+    await carregarBase();
+    let avisoAtualizacao = "";
+    try {
+      await carregarMinhas();
+    } catch {
+      avisoAtualizacao = " Toque em Atualizar lista para conferir Suas Demandas.";
+    }
+    mostrarMensagem("mensagem",
+      (acao === "remover"
+        ? `🗑️ Demanda ${rotuloDemanda(demanda)} de ${executorAtual(demanda)} removida.`
+        : `↪️ Demanda ${rotuloDemanda(demanda)} redirecionada de ${executorAtual(demanda)} para ${novoExecutorNome}.`)
+      + avisoAtualizacao,
+      "sucesso");
+  } catch (err) {
+    const texto = acao === "remover"
+      ? "Não foi possível remover a demanda: " + err.message
+      : "Não foi possível redirecionar a demanda: " + err.message;
+    erro.textContent = texto;
+    mostrarMensagem("mensagem", "❌ " + texto, "erro");
+  } finally {
+    enviandoDemandaBase = false;
+    btnConfirmar.disabled = false;
+    $("btnCancelarDemandaBase").disabled = false;
+    btnConfirmar.textContent = rotuloBotao;
   }
 }
 
@@ -214,6 +399,21 @@ window.addEventListener("DOMContentLoaded", async () => {
   colaboradorAtual = exigirLogin("../../index.html");
   if (!colaboradorAtual) return;
   renderizarPerfil(colaboradorAtual);
+
+  $("btnCancelarDemandaBase").addEventListener("click", fecharDemandaBase);
+  $("btnConfirmarDemandaBase").addEventListener("click", confirmarDemandaBase);
+  $("modalDemandaBase").addEventListener("click", (event) => {
+    if (event.target === $("modalDemandaBase")) fecharDemandaBase();
+  });
+  $("novoExecutor").addEventListener("change", (event) => {
+    const select = event.target;
+    const nome = select.value
+      ? (select.options[select.selectedIndex]?.textContent || "")
+        .replace(/\s*\(matrícula.*$/, "").trim()
+      : "";
+    $("demandaBaseTexto").textContent = textoDemandaBase(nome);
+    $("demandaBaseErro").textContent = "";
+  });
 
   $("btnAtualizarDemandas").addEventListener("click", async () => {
     try {

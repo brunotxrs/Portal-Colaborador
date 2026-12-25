@@ -79,6 +79,45 @@
         <div id="editorPagina" class="editor-pagina hidden">
           <h3>Página capturada — ajuste antes de adicionar</h3>
           <canvas id="canvasPagina"></canvas>
+          <p class="ajuda" id="ajudaRecorteSetas">Recorte pelas setas: cada toque move a borda 1% na direção da seta e a prévia atualiza na hora. Segure o botão para repetir.</p>
+          <div class="recorte-setas" aria-describedby="ajudaRecorteSetas">
+            <div class="recorte-borda" role="group" aria-label="Borda esquerda do recorte">
+              <span class="recorte-rotulo">Esquerda <output id="valorRecorteEsquerda">0%</output></span>
+              <div class="recorte-botoes">
+                <button type="button" class="btn-seta-recorte" data-recorte="recorteEsquerda" data-delta="-1"
+                  aria-label="Mover borda esquerda para a esquerda, cortar menos" title="Borda esquerda ← (cortar menos)">←</button>
+                <button type="button" class="btn-seta-recorte" data-recorte="recorteEsquerda" data-delta="1"
+                  aria-label="Mover borda esquerda para a direita, cortar mais" title="Borda esquerda → (cortar mais)">→</button>
+              </div>
+            </div>
+            <div class="recorte-borda" role="group" aria-label="Borda direita do recorte">
+              <span class="recorte-rotulo">Direita <output id="valorRecorteDireita">0%</output></span>
+              <div class="recorte-botoes">
+                <button type="button" class="btn-seta-recorte" data-recorte="recorteDireita" data-delta="1"
+                  aria-label="Mover borda direita para a esquerda, cortar mais" title="Borda direita ← (cortar mais)">←</button>
+                <button type="button" class="btn-seta-recorte" data-recorte="recorteDireita" data-delta="-1"
+                  aria-label="Mover borda direita para a direita, cortar menos" title="Borda direita → (cortar menos)">→</button>
+              </div>
+            </div>
+            <div class="recorte-borda" role="group" aria-label="Borda do topo do recorte">
+              <span class="recorte-rotulo">Topo <output id="valorRecorteTopo">0%</output></span>
+              <div class="recorte-botoes">
+                <button type="button" class="btn-seta-recorte" data-recorte="recorteTopo" data-delta="-1"
+                  aria-label="Mover borda do topo para cima, cortar menos" title="Topo ↑ (cortar menos)">↑</button>
+                <button type="button" class="btn-seta-recorte" data-recorte="recorteTopo" data-delta="1"
+                  aria-label="Mover borda do topo para baixo, cortar mais" title="Topo ↓ (cortar mais)">↓</button>
+              </div>
+            </div>
+            <div class="recorte-borda" role="group" aria-label="Borda da base do recorte">
+              <span class="recorte-rotulo">Base <output id="valorRecorteBase">0%</output></span>
+              <div class="recorte-botoes">
+                <button type="button" class="btn-seta-recorte" data-recorte="recorteBase" data-delta="1"
+                  aria-label="Mover borda da base para cima, cortar mais" title="Base ↑ (cortar mais)">↑</button>
+                <button type="button" class="btn-seta-recorte" data-recorte="recorteBase" data-delta="-1"
+                  aria-label="Mover borda da base para baixo, cortar menos" title="Base ↓ (cortar menos)">↓</button>
+              </div>
+            </div>
+          </div>
           <div class="grade-ajustes">
             <div class="form-group">
               <label for="ajusteModo">Modo</label>
@@ -97,7 +136,7 @@
               <input type="range" id="ajusteBrilho" min="-100" max="100" value="0">
             </div>
           </div>
-          <p class="ajuda">Recorte simples: arraste para cortar as bordas da foto (em % de cada lado).</p>
+          <p class="ajuda">Ajuste fino do recorte: arraste para cortar as bordas da foto (em % de cada lado). As setas acima e estes controles andam juntos.</p>
           <div class="grade-ajustes">
             <div class="form-group">
               <label for="recorteEsquerda">Esquerda</label>

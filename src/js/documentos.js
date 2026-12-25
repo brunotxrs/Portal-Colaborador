@@ -346,11 +346,91 @@ async function carregarFotoPagina(arquivo) {
   }
 }
 
+/* Prévia coalescida: segurar a seta (ou arrastar o slider) dispara
+   vários ajustes, mas o canvas redesenha no máximo 1x por frame,
+   sempre com o valor mais recente — sem travar o aparelho. */
+let desenhoAgendado = false;
+function agendarDesenhoPagina() {
+  if (desenhoAgendado) return;
+  desenhoAgendado = true;
+  requestAnimationFrame(() => {
+    desenhoAgendado = false;
+    desenharPaginaAjustada();
+  });
+}
+
+const RECORTES = ["recorteEsquerda", "recorteDireita", "recorteTopo", "recorteBase"];
+
+/* % ao lado de cada borda + desabilita a seta que já bateu no limite. */
+function atualizarRotulosRecorte() {
+  for (const id of RECORTES) {
+    const slider = $(id);
+    const rotulo = $("valor" + id.charAt(0).toUpperCase() + id.slice(1));
+    if (rotulo) rotulo.textContent = `${slider.value}%`;
+    document.querySelectorAll(`[data-recorte="${id}"]`).forEach((btn) => {
+      const delta = Number(btn.dataset.delta);
+      btn.disabled = (delta < 0 && Number(slider.value) <= Number(slider.min))
+        || (delta > 0 && Number(slider.value) >= Number(slider.max));
+    });
+  }
+}
+
+/* Um passo de 1% na borda, respeitando o limite do slider. */
+function ajustarRecorte(id, delta) {
+  const slider = $(id);
+  if (!slider || !capturaOriginal) return;
+  const novo = Math.max(Number(slider.min),
+    Math.min(Number(slider.max), Number(slider.value) + delta));
+  if (novo === Number(slider.value)) return;
+  slider.value = novo;
+  atualizarRotulosRecorte();
+  agendarDesenhoPagina();
+}
+
+/* Toque = 1 passo; segurar repete após uma pausa curta.
+   Pointer events cobrem dedo/mouse/caneta; teclado usa o click
+   (detail 0), sem duplicar o passo do pointerdown. */
+function ligarSetasRecorte() {
+  document.querySelectorAll("[data-recorte]").forEach((btn) => {
+    const id = btn.dataset.recorte;
+    const delta = Number(btn.dataset.delta);
+    let atraso = null;
+    let repeticao = null;
+    const parar = () => {
+      clearTimeout(atraso);
+      clearInterval(repeticao);
+      atraso = null;
+      repeticao = null;
+      btn.classList.remove("segurando");
+    };
+    btn.addEventListener("pointerdown", (event) => {
+      if (btn.disabled || (event.pointerType === "mouse" && event.button !== 0)) return;
+      event.preventDefault();
+      btn.setPointerCapture?.(event.pointerId);
+      btn.classList.add("segurando");
+      ajustarRecorte(id, delta);
+      atraso = setTimeout(() => {
+        repeticao = setInterval(() => {
+          ajustarRecorte(id, delta);
+          if (btn.disabled) parar(); // bateu no limite segurando
+        }, 90);
+      }, 380);
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((tipo) =>
+      btn.addEventListener(tipo, parar));
+    btn.addEventListener("contextmenu", (event) => event.preventDefault());
+    btn.addEventListener("click", (event) => {
+      if (event.detail === 0) ajustarRecorte(id, delta); // Enter/Espaço
+    });
+  });
+}
+
 /* Recorte + giro + contraste/brilho + cinza/preto-e-branco (canvas).
    Preto-e-branco usa limiar de Otsu sobre a própria página,
    sem biblioteca de perspectiva. */
 function desenharPaginaAjustada() {
   if (!capturaOriginal) return null;
+  atualizarRotulosRecorte();
   const esquerda = Number($("recorteEsquerda").value) / 100;
   const direita = Number($("recorteDireita").value) / 100;
   const topo = Number($("recorteTopo").value) / 100;
@@ -574,7 +654,12 @@ window.addEventListener("DOMContentLoaded", () => {
   });
   ["ajusteModo", "ajusteContraste", "ajusteBrilho",
    "recorteEsquerda", "recorteDireita", "recorteTopo", "recorteBase"]
-    .forEach((id) => $(id).addEventListener("input", desenharPaginaAjustada));
+    .forEach((id) => $(id).addEventListener("input", () => {
+      atualizarRotulosRecorte();
+      agendarDesenhoPagina();
+    }));
+  ligarSetasRecorte();
+  atualizarRotulosRecorte();
   $("btnGirarPagina").addEventListener("click", () => {
     rotacaoPagina = (rotacaoPagina + 90) % 360;
     desenharPaginaAjustada();
