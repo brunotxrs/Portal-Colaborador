@@ -179,3 +179,19 @@ input[type="range"] { width: 100%; }
 .modal-editor .acoes{gap:.5rem;margin-top:.625rem}
 .modal-editor .acoes .btn{min-width:0;flex:1 1 40%;padding:.5rem .375rem;font-size:.8rem}
 @media(min-width:40.0625rem){.modal-editor #canvasPagina{max-height:50vh}}
+
+/* Editor scanner: grid 4 colunas pedido por Bruno */
+.modal-editor .grade-editor-scanner{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"esquerda topo direita base" "modo modo contraste contraste" ". . brilho brilho";gap:.375rem;width:100%;max-width:none;margin:.375rem 0;box-sizing:border-box}
+.grade-editor-scanner [data-posicao="esquerda"]{grid-area:esquerda}
+.grade-editor-scanner [data-posicao="topo"]{grid-area:topo}
+.grade-editor-scanner [data-posicao="direita"]{grid-area:direita}
+.grade-editor-scanner [data-posicao="base"]{grid-area:base}
+.grade-editor-scanner .ajuste-modo{grid-area:modo}
+.grade-editor-scanner .ajuste-contraste{grid-area:contraste}
+.grade-editor-scanner .ajuste-brilho{grid-area:brilho}
+.grade-editor-scanner .form-group{margin:0;min-width:0}
+.grade-editor-scanner .recorte-borda{padding:.375rem .125rem;min-width:0}
+.grade-editor-scanner .recorte-rotulo{font-size:.72rem;white-space:nowrap}
+.grade-editor-scanner .recorte-botoes,.grade-editor-scanner .ajuste-controles{justify-content:center;gap:.375rem}
+.grade-editor-scanner label,.grade-editor-scanner .ajuste-rotulo{font-size:.8rem}
+.grade-editor-scanner #ajusteModo{width:100%;padding:.375rem;font-size:.8rem;box-sizing:border-box}
