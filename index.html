@@ -190,6 +190,13 @@
   <div id="modalConfiguracoes" class="modal-overlay hidden">
     <div class="modal-box modal-configuracoes">
       <h3>⚙️ Configurações</h3>
+      <h4>🔔 Notificações e aplicativo</h4>
+      <p class="ajuda" id="textoNotificacoes">Ative as notificações para ser avisado neste aparelho quando uma demanda nova for direcionada para você ou quando houver ETA próximo.</p>
+          <button class="btn" id="btnAtivarPush" type="button">🔔 Ativar notificações</button>
+          <button class="btn btn-secundario hidden" id="btnDesativarPush" type="button">Desativar notificações</button>
+          <button class="btn btn-secundario hidden" id="btnInstalarApp" type="button">📲 Instalar o Portal neste aparelho</button>
+          <p class="ajuda" id="ajudaInstalar">Se o botão de instalar não aparecer, use o menu do navegador e toque em “Adicionar à tela inicial” / “Instalar app”.</p>
+      <div id="msgNotificacoesConfig" class="mensagem"></div>
       <button class="btn btn-secundario" id="btnSairTodos" type="button">Sair de todos os dispositivos</button>
       <div class="modal-acoes">
         <button class="btn btn-secundario" id="btnFecharConfiguracoes" type="button">Fechar</button>

@@ -1,6 +1,7 @@
 import { exigirLogin, apiFetch, logoutTodos } from "./auth.js";
 import { mostrarMensagem, limparMensagem, escapeHTML, comEnvioNavio } from "./ui.js";
 import { compartilharPrimeiroAcesso } from "./primeiro-acesso-link.js";
+import { ligarCardNotificacoes } from "./notificacoes-card.js";
 
 let lider = null;
 let fotoColaboradorDataUrl = "";
@@ -57,6 +58,7 @@ window.addEventListener("DOMContentLoaded", async () => {
       }
     }
   });
+  ligarCardNotificacoes("msgNotificacoesAdmin");
   document.getElementById("btnAddColab").addEventListener("click", cadastrarColaborador);
   document.getElementById("btnAddEpi").addEventListener("click", cadastrarEpi);
   document.getElementById("btnEntradaEstoque").addEventListener("click", registrarEntrada);

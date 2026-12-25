@@ -1,0 +1,96 @@
+import { mostrarMensagem } from "./ui.js";
+import {
+  ativarNotificacoesPush, desativarNotificacoesPush, estadoPush,
+  podeInstalarApp, aoMudarInstalacao, instalarApp,
+} from "./pwa.js";
+
+/* Card "Notificações e aplicativo" reutilizado:
+   colaborador dentro da engrenagem ⚙️ Configurações (index),
+   líder na Administração. IDs iguais, um por página. */
+export function ligarCardNotificacoes(idMensagem) {
+  const $ = (id) => document.getElementById(id);
+  if (!$("btnAtivarPush")) return;
+
+  async function atualizarCardPush() {
+    const estado = await estadoPush();
+    const btnAtivar = $("btnAtivarPush");
+    const btnDesativar = $("btnDesativarPush");
+    const texto = $("textoNotificacoes");
+    if (!estado.suportado) {
+      btnAtivar.disabled = true;
+      btnDesativar.classList.add("hidden");
+      texto.textContent = "Este navegador não suporta notificações push. " +
+        "No iPhone, instale o Portal na tela inicial (Compartilhar → Adicionar à Tela de Início) " +
+        "e abra pelo ícone para ativar. As demandas continuam aparecendo no aviso ao logar.";
+      return;
+    }
+    if (estado.assinado && estado.permissao === "granted") {
+      btnAtivar.classList.add("hidden");
+      btnDesativar.classList.remove("hidden");
+      texto.textContent = "✅ Notificações ativadas neste aparelho: você será avisado de demanda nova e ETA próximo.";
+    } else if (estado.permissao === "denied") {
+      btnAtivar.classList.remove("hidden");
+      btnAtivar.disabled = false;
+      btnDesativar.classList.add("hidden");
+      texto.textContent = "⚠️ As notificações estão bloqueadas para o Portal neste aparelho. " +
+        "Libere nas configurações do navegador (site → Notificações → Permitir) e toque em Ativar.";
+    } else {
+      btnAtivar.classList.remove("hidden");
+      btnAtivar.disabled = false;
+      btnDesativar.classList.add("hidden");
+      texto.textContent = "Ative as notificações para ser avisado neste aparelho quando uma " +
+        "demanda nova for direcionada para você ou quando houver ETA próximo.";
+    }
+  }
+  function atualizarBotaoInstalar() {
+    $("btnInstalarApp").classList.toggle("hidden", !podeInstalarApp());
+  }
+
+  $("btnAtivarPush").addEventListener("click", async (event) => {
+    const btn = event.currentTarget;
+    btn.disabled = true;
+    btn.textContent = "Ativando...";
+    try {
+      await ativarNotificacoesPush();
+      mostrarMensagem(idMensagem, "✅ Notificações ativadas neste aparelho.", "sucesso");
+    } catch (err) {
+      mostrarMensagem(idMensagem, "❌ " + err.message, "erro");
+    } finally {
+      btn.textContent = "🔔 Ativar notificações";
+      await atualizarCardPush();
+    }
+  });
+  $("btnDesativarPush").addEventListener("click", async (event) => {
+    const btn = event.currentTarget;
+    btn.disabled = true;
+    try {
+      await desativarNotificacoesPush();
+      mostrarMensagem(idMensagem,
+        "Notificações desativadas neste aparelho. As demandas seguem aparecendo no aviso ao logar.",
+        "sucesso");
+    } catch (err) {
+      mostrarMensagem(idMensagem,
+        "❌ Não foi possível desativar: " + err.message + " Tente novamente.", "erro");
+    } finally {
+      btn.disabled = false;
+      await atualizarCardPush();
+    }
+  });
+  $("btnInstalarApp").addEventListener("click", async () => {
+    try {
+      const instalou = await instalarApp();
+      mostrarMensagem(idMensagem,
+        instalou
+          ? "✅ Portal instalado neste aparelho."
+          : "Instalação não concluída. Você pode instalar depois pelo menu do navegador.",
+        instalou ? "sucesso" : "erro");
+    } catch (err) {
+      mostrarMensagem(idMensagem, "❌ " + err.message, "erro");
+    } finally {
+      atualizarBotaoInstalar();
+    }
+  });
+  aoMudarInstalacao(atualizarBotaoInstalar);
+  atualizarBotaoInstalar();
+  atualizarCardPush();
+}

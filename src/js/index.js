@@ -2,6 +2,7 @@ import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
   logoutTodos, apiFetch, consumirRetorno, restaurarSessaoLembrada, encerrarSessao, temSessaoColaborador,
   consumirMensagemSessao } from "./auth.js";
 import { lerLinkPrimeiroAcesso } from "./primeiro-acesso-link.js";
+import { ligarCardNotificacoes } from "./notificacoes-card.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoDemandas, mostrarAvisoOperador, limparAvisosAutenticados } from "./ui.js";
 
 function atualizarAreaDesenvolvedor() {
@@ -341,6 +342,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   configurarAreaDesenvolvedor();
   document.getElementById("btnSair").addEventListener("click", sair);
   document.getElementById("btnSairTodos").addEventListener("click", sairDeTodos);
+  ligarCardNotificacoes("msgNotificacoesConfig");
   document.getElementById("btnConfiguracoes").addEventListener("click", () => {
     document.getElementById("modalConfiguracoes").classList.remove("hidden");
   });
