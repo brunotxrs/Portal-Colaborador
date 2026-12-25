@@ -1,3 +1,4 @@
+import { ligarSeletorTema } from "./tema.js";
 import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
   logoutTodos, apiFetch, consumirRetorno, restaurarSessaoLembrada, encerrarSessao, temSessaoColaborador,
   consumirMensagemSessao } from "./auth.js";
@@ -668,3 +669,5 @@ function configurarAreaDesenvolvedor() {
     window.location.href = "./src/html/master.html";
   });
 }
+
+ligarSeletorTema();

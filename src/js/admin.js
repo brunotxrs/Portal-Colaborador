@@ -1,3 +1,4 @@
+import { ligarSeletorTema } from "./tema.js";
 import { exigirLogin, apiFetch, logoutTodos } from "./auth.js";
 import { mostrarMensagem, limparMensagem, escapeHTML, comEnvioNavio } from "./ui.js";
 import { compartilharPrimeiroAcesso } from "./primeiro-acesso-link.js";
@@ -815,3 +816,5 @@ document.addEventListener("click", (event) => {
   const btn = event.target.closest(".btn-remover-cc");
   if (btn) btn.closest(".cc-linha")?.remove();
 });
+
+ligarSeletorTema();

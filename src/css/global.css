@@ -588,3 +588,26 @@ input[type="date"], input[type="month"], input[type="email"], textarea {
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* ===== Tema noturno (identidade azul do Portal mantida) ===== */
+.seletor-tema{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.5rem 0 1rem}
+.btn-tema{padding:.75rem .25rem;border:2px solid var(--cinza-borda);border-radius:.75rem;background:#fff;color:var(--azul-escuro);font-weight:700;cursor:pointer}
+.btn-tema.ativo{border-color:var(--azul);background:#eef4fe;color:var(--azul)}
+html[data-tema="escuro"]{--cinza-texto:#a8b6cc;--cinza-borda:#2a3a5c;--cinza-fundo:#16233f;--vermelho-fundo:#4a1f1e;--verde-fundo:#173a26;--amarelo-fundo:#453610}
+html[data-tema="escuro"] body{background:#0d1526;color:#e8eef8}
+html[data-tema="escuro"] .login-card,html[data-tema="escuro"] .modal-box,html[data-tema="escuro"] .card,html[data-tema="escuro"] .container,html[data-tema="escuro"] .admin-card,html[data-tema="escuro"] .menu-card,html[data-tema="escuro"] .programacao-card,html[data-tema="escuro"] .perfil-box,html[data-tema="escuro"] .nav-inferior,html[data-tema="escuro"] .aviso-eta,html[data-tema="escuro"] .aviso-mensagens-balao,html[data-tema="escuro"] .portal-carregando-caixa,html[data-tema="escuro"] .executor-opcao,html[data-tema="escuro"] .demanda-item,html[data-tema="escuro"] .os-item,html[data-tema="escuro"] .servico-item,html[data-tema="escuro"] .epi-item,html[data-tema="escuro"] .ponto-item,html[data-tema="escuro"] .feriado-item,html[data-tema="escuro"] .arquivo-item,html[data-tema="escuro"] .mensagem-item,html[data-tema="escuro"] .btn-tema{background:#16233f;color:#e8eef8;border-color:#2a3a5c}
+html[data-tema="escuro"] .btn-tema.ativo{background:#1a2b4c;border-color:var(--azul);color:#8ab8ff}
+html[data-tema="escuro"] input,html[data-tema="escuro"] select,html[data-tema="escuro"] textarea{background:#0d1526;color:#e8eef8;border-color:#2a3a5c}
+html[data-tema="escuro"] h1,html[data-tema="escuro"] h2,html[data-tema="escuro"] h3,html[data-tema="escuro"] h4,html[data-tema="escuro"] .perfil-nome,html[data-tema="escuro"] .programacao-servico,html[data-tema="escuro"] .aviso-eta-titulo{color:#dbe7fb}
+html[data-tema="escuro"] .mensagem{background-color:#16233f;color:#e8eef8}
+html[data-tema="escuro"] .btn-icone{background:#1a2b4c;color:#8ab8ff}
+html[data-tema="escuro"] .badge-perfil.badge-lider,html[data-tema="escuro"] .badge-perfil.badge-colaborador{background:#1a2b4c;color:#8ab8ff}
+html[data-tema="escuro"] table{color:#e8eef8}
+html[data-tema="escuro"] th{background:#1a2b4c;color:#fff}
+html[data-tema="escuro"] td{border-color:#2a3a5c}
+html[data-tema="escuro"] tr:nth-child(even) td{background:#111c33}
+html[data-tema="escuro"] .nav-item{color:#a8b6cc}
+html[data-tema="escuro"] .nav-item.ativo{background:#1a2b4c;color:#8ab8ff}
+html[data-tema="escuro"] .mensagem-item.nao-lida{background:#2a2410}
+html[data-tema="escuro"] .historico-tabela tbody tr.historico-fds{background:#2a2410}
+@media print{html[data-tema="escuro"] body{background:#fff;color:#222}}

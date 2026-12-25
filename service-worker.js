@@ -6,7 +6,7 @@
      entram no cache: requisição cross-origin não é interceptada.
    - Push: mostra a notificação e abre a tela indicada ao tocar. */
 
-const CACHE = "portal-shell-v2";
+const CACHE = "portal-shell-v3";
 
 /* Arquivos do app shell, relativos à raiz (escopo do SW).
    Ao adicionar tela nova, inclua html/css/js aqui e suba a
@@ -59,6 +59,7 @@ const APP_SHELL = [
   "./src/js/primeiro-acesso-link.js",
   "./src/js/pwa.js",
   "./src/js/rpc.js",
+  "./src/js/tema.js",
   "./src/js/rpc-relatorio.js",
   "./src/js/ui.js",
   "./src/assets/favicon/icon-192.png",

@@ -1,6 +1,7 @@
 import { apiFetch, atualizarSessao, obterSessao, temSessaoMaster, temSessaoColaborador, ehPaginaMaster } from "./auth.js";
 import { listaDemandas, normalizarDemanda } from "./demandas-comum.js";
 import { registrarServiceWorker } from "./pwa.js";
+import "./tema.js"; // tema claro/escuro/sistema em toda tela
 
 /* PWA: registra o service worker (app shell + push) em toda tela
    que usa o ui.js. Falha aqui nunca quebra a tela. */
