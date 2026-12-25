@@ -369,8 +369,8 @@ function atualizarRotulosRecorte() {
     if (rotulo) rotulo.textContent = `${slider.value}%`;
     document.querySelectorAll(`[data-recorte="${id}"]`).forEach((btn) => {
       const delta = Number(btn.dataset.delta);
-      btn.disabled = (delta < 0 && Number(slider.value) <= Number(slider.min))
-        || (delta > 0 && Number(slider.value) >= Number(slider.max));
+      btn.disabled = (delta < 0 && Number(slider.value) <= 0)
+        || (delta > 0 && Number(slider.value) >= 45);
     });
   }
 }
@@ -379,12 +379,35 @@ function atualizarRotulosRecorte() {
 function ajustarRecorte(id, delta) {
   const slider = $(id);
   if (!slider || !capturaOriginal) return;
-  const novo = Math.max(Number(slider.min),
-    Math.min(Number(slider.max), Number(slider.value) + delta));
+  const novo = Math.max(0, Math.min(45, Number(slider.value) + delta));
   if (novo === Number(slider.value)) return;
   slider.value = novo;
   atualizarRotulosRecorte();
   agendarDesenhoPagina();
+}
+
+function atualizarRotulosAjuste() {
+  for (const id of ["ajusteContraste", "ajusteBrilho"]) {
+    const rotulo = $("valor" + id.charAt(0).toUpperCase() + id.slice(1));
+    if (rotulo) rotulo.textContent = `${$(id).value}%`;
+    document.querySelectorAll(`[data-ajuste="${id}"]`).forEach((btn) => {
+      const delta = Number(btn.dataset.delta);
+      btn.disabled = (delta < 0 && Number($(id).value) <= -100)
+        || (delta > 0 && Number($(id).value) >= 100);
+    });
+  }
+}
+function ligarBotoesAjuste() {
+  document.querySelectorAll("[data-ajuste]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const campo = $(btn.dataset.ajuste);
+      if (!campo || !capturaOriginal) return;
+      campo.value = Math.max(-100, Math.min(100,
+        Number(campo.value) + Number(btn.dataset.delta)));
+      atualizarRotulosAjuste();
+      agendarDesenhoPagina();
+    });
+  });
 }
 
 /* Toque = 1 passo; segurar repete após uma pausa curta.
@@ -652,14 +675,11 @@ window.addEventListener("DOMContentLoaded", () => {
     carregarFotoPagina(event.target.files[0]);
     event.target.value = "";
   });
-  ["ajusteModo", "ajusteContraste", "ajusteBrilho",
-   "recorteEsquerda", "recorteDireita", "recorteTopo", "recorteBase"]
-    .forEach((id) => $(id).addEventListener("input", () => {
-      atualizarRotulosRecorte();
-      agendarDesenhoPagina();
-    }));
+  $("ajusteModo").addEventListener("input", agendarDesenhoPagina);
   ligarSetasRecorte();
+  ligarBotoesAjuste();
   atualizarRotulosRecorte();
+  atualizarRotulosAjuste();
   $("btnGirarPagina").addEventListener("click", () => {
     rotacaoPagina = (rotacaoPagina + 90) % 360;
     desenharPaginaAjustada();

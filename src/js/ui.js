@@ -243,7 +243,7 @@ export async function mostrarAvisoOperador(mensagem, opcoes = {}) {
         : ehColaborador && !opcoes.semBotao
         ? '<br><button type="button" data-msg-lider style="background:#1677ff;color:#fff;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:13px">✉️ Enviar mensagem ao líder</button>'
         : ""}</div>
-    <div class="bonequinho"><img src="${prefixoAssets()}operador${String(sessao?.sexo || "").toUpperCase() === "FEMININO" ? "a" : ""}-mao-levantada.webp" alt="Operador(a) avisando" width="64" height="64" style="border-radius:50%;object-fit:cover;display:block"></div>`;
+    <div class="bonequinho"><img src="${prefixoAssets()}operador${String(sessao?.sexo || "").toUpperCase() === "FEMININO" ? "a" : ""}-mao-levantada.webp" alt="Operador(a) avisando" width="84" height="84" style="object-fit:contain;display:block;background:transparent"></div>`;
   document.body.appendChild(aviso);
   aviso.querySelector("button").addEventListener("click", () => aviso.remove());
   aviso.querySelector("[data-acao-aviso]")?.addEventListener("click", () => {
@@ -603,7 +603,7 @@ export async function mostrarNotificacaoMensagens(destino = "") {
       </button>
       <button type="button" class="aviso-mensagens-ir hidden">Ir ver mensagem</button>
     </div>
-    <img class="aviso-mensagens-emoji" src="${prefixoAssets()}operador${String(primeiraNaoLida?.remetente_sexo || "").toUpperCase() === "FEMININO" ? "a" : ""}-mao-levantada.webp" alt="Operador(a) com a mão levantada" width="72" height="72" style="border-radius:50%;object-fit:cover">`;
+    <img class="aviso-mensagens-emoji" src="${prefixoAssets()}operador${String(primeiraNaoLida?.remetente_sexo || "").toUpperCase() === "FEMININO" ? "a" : ""}-mao-levantada.webp" alt="Operador(a) com a mão levantada" width="84" height="84" style="object-fit:contain;background:transparent">`;
   const btnTexto = aviso.querySelector(".aviso-mensagens-texto");
   const btnIr = aviso.querySelector(".aviso-mensagens-ir");
   btnTexto.addEventListener("click", () => {
