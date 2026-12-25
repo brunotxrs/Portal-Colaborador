@@ -5,7 +5,7 @@ import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
 import { lerLinkPrimeiroAcesso } from "./primeiro-acesso-link.js";
 import { ligarCardNotificacoes } from "./notificacoes-card.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoDemandas, mostrarAvisoOperador, limparAvisosAutenticados, escapeHTML } from "./ui.js";
-import { dataDailyParaDia } from "./demandas-comum.js";
+import { dataDailyParaDia, rotuloDataProgramacao } from "./demandas-comum.js";
 
 function atualizarAreaDesenvolvedor() {
   const loginVisivel = !document.getElementById("telaLogin")?.classList.contains("hidden");
@@ -58,12 +58,12 @@ function ajustarCabecalhoHome() {}
    GET /home/programacoes -> { programacoes: [{ navio, os, servico,
    status, eta, etb, etc, eta_rotulo, etb_rotulo,
    executores: [{ nome, perfil }] }] }
-   Rótulo ATA/ATB vem da API (eta_rotulo/etb_rotulo) quando a data
-   já aconteceu; sem rótulo, fica ETA/ETB. */
+   Mesma regra do Daily: ETA/ETB/ETC com dia já passado viram
+   ATA/ATB/ATC (programação ativa = navio ainda aberto). */
 function formatarDataProgramacao(valor, rotulo) {
   let texto = String(valor || "").trim();
   if (!texto || texto === "-") return "—";
-  if (rotulo === "ATA" || rotulo === "ATB") {
+  if (rotulo === "ATA" || rotulo === "ATB" || rotulo === "ATC") {
     texto = texto.replace(/\bAGW\s*\/?\s*WP\b/gi, "")
       .replace(/\s{2,}/g, " ").replace(/[\s\-–—,;]+$/, "").trim();
   }
@@ -99,8 +99,9 @@ function renderizarProgramacoes(programacoes) {
     || String(a.os || "").localeCompare(String(b.os || "")));
   lista.innerHTML = ordenadas.map((prog) => {
     const navio = String(prog.navio || "").replace(/^\s*(MV|MT)\s+/i, "");
-    const rotuloEta = String(prog.eta_rotulo || "ETA").toUpperCase();
-    const rotuloEtb = String(prog.etb_rotulo || "ETB").toUpperCase();
+    const rotuloEta = rotuloDataProgramacao("ETA", prog.eta, prog.eta_rotulo);
+    const rotuloEtb = rotuloDataProgramacao("ETB", prog.etb, prog.etb_rotulo);
+    const rotuloEtc = rotuloDataProgramacao("ETC", prog.etc);
     const executores = (Array.isArray(prog.executores) ? prog.executores : [])
       .map((e) => String(e?.nome || "").trim()).filter(Boolean);
     return `<article class="programacao-card">
@@ -117,7 +118,7 @@ function renderizarProgramacoes(programacoes) {
         <div class="programacao-datas">
           <span><span class="data-rotulo">${escapeHTML(rotuloEta)}</span> ${escapeHTML(formatarDataProgramacao(prog.eta, rotuloEta))}</span>
           <span><span class="data-rotulo">${escapeHTML(rotuloEtb)}</span> ${escapeHTML(formatarDataProgramacao(prog.etb, rotuloEtb))}</span>
-          <span><span class="data-rotulo">ETC</span> ${escapeHTML(formatarDataProgramacao(prog.etc, "ETC"))}</span>
+          <span><span class="data-rotulo">${escapeHTML(rotuloEtc)}</span> ${escapeHTML(formatarDataProgramacao(prog.etc, rotuloEtc))}</span>
         </div>
         ${executores.length
           ? `<div class="programacao-executores">👷 ${escapeHTML(executores.join(" + "))}</div>`

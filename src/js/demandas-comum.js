@@ -93,6 +93,20 @@ export function hojeMeiaNoite(referencia = new Date()) {
   return new Date(referencia.getFullYear(), referencia.getMonth(), referencia.getDate());
 }
 
+/* Mesma regra do Daily Update: data estimada cujo dia já passou
+   (hoje > dia) vira actual — ETA->ATA, ETB->ATB, ETC->ATC (navio
+   ainda aberto na Home/programações ativas). Rótulo actual já
+   gravado no molde (ATA/ATB) é mantido. Data de hoje mantém E*. */
+export function rotuloDataProgramacao(campo, valor, rotuloGravado, referencia = new Date()) {
+  const gravado = String(rotuloGravado || "").toUpperCase();
+  if (gravado === "ATA" || gravado === "ATB" || gravado === "ATC") return gravado;
+  const dia = dataDailyParaDia(valor, referencia);
+  if (dia && hojeMeiaNoite(referencia) > dia) {
+    return { ETA: "ATA", ETB: "ATB", ETC: "ATC" }[campo] || campo;
+  }
+  return campo;
+}
+
 /* Conclusão só depois de passar o dia do ETC (hoje > dia do ETC).
    Sem ETC legível, devolve null: quem decide é a API. */
 export function podeConcluirDemanda(demanda, referencia = new Date()) {

@@ -2,6 +2,7 @@ import { exigirLogin, apiFetch } from "./auth.js";
 import { mostrarMensagem, escapeHTML, renderizarPerfil } from "./ui.js";
 import {
   listaDemandas, normalizarDemanda, podeConcluirDemanda, rotuloStatusDemanda,
+  rotuloDataProgramacao,
 } from "./demandas-comum.js";
 import {
   renderizarCheckboxesExecutores, coletarIdsMarcados, nomesMarcados,
@@ -71,9 +72,9 @@ function detalhesDemanda(d) {
     d.servico || "",
     d.cliente || "",
     d.porto || "",
-    d.eta ? `ETA ${d.eta}` : "",
-    d.etb ? `ETB ${d.etb}` : "",
-    d.etc ? `ETC ${d.etc}` : "",
+    d.eta ? `${rotuloDataProgramacao("ETA", d.eta, d.eta_rotulo)} ${d.eta}` : "",
+    d.etb ? `${rotuloDataProgramacao("ETB", d.etb, d.etb_rotulo)} ${d.etb}` : "",
+    d.etc ? `${rotuloDataProgramacao("ETC", d.etc)} ${d.etc}` : "",
   ].filter(Boolean);
   return partes.join(" · ");
 }
