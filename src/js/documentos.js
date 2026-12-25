@@ -309,9 +309,10 @@ function definirCaptura(canvas) {
   rotacaoPagina = 0;
   ["recorteEsquerda", "recorteDireita", "recorteTopo", "recorteBase"]
     .forEach((id) => { $(id).value = 0; });
-  $("editorPagina").classList.remove("hidden");
+  $("modalEditorPagina").classList.add("hidden");
+  $("capturaPagina").classList.remove("hidden");
   desenharPaginaAjustada();
-  $("editorPagina").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  $("capturaPagina").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function capturarPagina() {
@@ -588,7 +589,8 @@ function adicionarPagina() {
     altura: canvas.height,
   });
   capturaOriginal = null;
-  $("editorPagina").classList.add("hidden");
+  $("modalEditorPagina").classList.add("hidden");
+  $("capturaPagina").classList.add("hidden");
   renderizarPaginas();
   mostrarMensagem("mensagem",
     `✅ Página ${paginasDigitalizadas.length} adicionada. Capture a próxima ou gere o PDF.`,
@@ -684,11 +686,28 @@ window.addEventListener("DOMContentLoaded", () => {
     rotacaoPagina = (rotacaoPagina + 90) % 360;
     desenharPaginaAjustada();
   });
-  $("btnDescartarPagina").addEventListener("click", () => {
+  const descartarCaptura = () => {
     capturaOriginal = null;
-    $("editorPagina").classList.add("hidden");
+    $("modalEditorPagina").classList.add("hidden");
+    $("capturaPagina").classList.add("hidden");
+  };
+  $("btnDescartarPagina").addEventListener("click", descartarCaptura);
+  $("btnDescartarPaginaRapido").addEventListener("click", descartarCaptura);
+  $("btnEditarPagina").addEventListener("click", () => {
+    if (!capturaOriginal) return mostrarMensagem("mensagem", "Capture ou escolha uma foto primeiro.", "erro");
+    $("modalEditorPagina").classList.remove("hidden");
+    desenharPaginaAjustada();
+  });
+  const fecharEditor = () => $("modalEditorPagina").classList.add("hidden");
+  $("btnFecharEditor").addEventListener("click", fecharEditor);
+  $("modalEditorPagina").addEventListener("click", (event) => {
+    if (event.target === $("modalEditorPagina")) fecharEditor();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") fecharEditor();
   });
   $("btnAdicionarPagina").addEventListener("click", adicionarPagina);
+  $("btnAdicionarPaginaRapido").addEventListener("click", adicionarPagina);
   $("btnGerarPdfScanner").addEventListener("click", gerarPdfScanner);
   $("btnLimparPaginas").addEventListener("click", async () => {
     const ok = await confirmar("Limpar páginas digitalizadas",

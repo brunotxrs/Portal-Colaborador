@@ -76,8 +76,20 @@
           <button class="btn" id="btnCapturar" type="button">📸 Capturar página</button>
         </div>
 
-        <div id="editorPagina" class="editor-pagina hidden">
-          <h3>Página capturada — ajuste antes de adicionar</h3>
+        <div id="capturaPagina" class="captura-pagina hidden">
+          <h3>Página capturada</h3>
+          <p class="ajuda">Toque em Editar para ver a prévia e ajustar recorte, modo, contraste e brilho.</p>
+          <div class="acoes">
+            <button class="btn" id="btnEditarPagina" type="button">✏️ Editar</button>
+            <button class="btn btn-secundario" id="btnAdicionarPaginaRapido" type="button">➕ Adicionar página</button>
+            <button class="btn btn-secundario" id="btnDescartarPaginaRapido" type="button">Descartar captura</button>
+          </div>
+        </div>
+
+        <div id="modalEditorPagina" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tituloEditorPagina">
+         <div class="modal-box modal-editor">
+        <div id="editorPagina" class="editor-pagina">
+          <h3 id="tituloEditorPagina">Editar página — prévia e ajustes</h3>
           <canvas id="canvasPagina"></canvas>
           <p class="ajuda" id="ajudaRecorteSetas">Recorte pelas setas: cada toque move a borda 1% na direção da seta e a prévia atualiza na hora. Segure o botão para repetir.</p>
           <div class="recorte-setas recorte-cruz" aria-describedby="ajudaRecorteSetas">
@@ -152,7 +164,10 @@
             <button class="btn btn-secundario" id="btnGirarPagina" type="button">🔄 Girar 90°</button>
             <button class="btn btn-secundario" id="btnDescartarPagina" type="button">Descartar captura</button>
             <button class="btn" id="btnAdicionarPagina" type="button">➕ Adicionar página</button>
+            <button class="btn btn-secundario" id="btnFecharEditor" type="button">Fechar edição</button>
           </div>
+        </div>
+         </div>
         </div>
 
         <h3 class="titulo-paginas">Páginas digitalizadas</h3>

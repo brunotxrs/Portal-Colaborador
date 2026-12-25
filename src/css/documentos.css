@@ -156,3 +156,10 @@ input[type="range"] { width: 100%; }
 @media (min-width: 40.0625rem) {
   .btn-seta-recorte, .btn-ajuste { width: 1.5rem; height: 1.5rem; font-size: 0.85rem; }
 }
+
+/* Edição do scanner só no modal aberto pelo botão Editar */
+.captura-pagina { margin-top: 1rem; }
+.captura-pagina h3 { font-size: 1rem; color: var(--azul-escuro, #16324f); margin: 0.75rem 0 0.5rem; }
+.modal-editor { max-width: 42rem; }
+.modal-editor .editor-pagina { margin-top: 0; }
+.modal-editor #canvasPagina { max-height: 45vh; }
