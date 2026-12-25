@@ -50,7 +50,7 @@
 
       <details class="card hidden" id="cardDemandasBase">
         <summary>👷🏻‍♂️ Demandas direcionadas na base (líder)</summary>
-        <p class="ajuda">Acompanhe o que já foi direcionado a partir do molde do Daily Update e o retorno de cada colaborador. Demanda pendente pode ser redirecionada para outro colaborador (ou para você, líder) ou removida.</p>
+        <p class="ajuda">Acompanhe o que já foi direcionado a partir do molde do Daily Update e o retorno de cada colaborador. Demanda pendente pode ser redirecionada marcando um ou mais executores (colaboradores e/ou você, líder) ou removida.</p>
         <div id="listaDemandasBase"><p class="ajuda">Carregando...</p></div>
       </details>
 
@@ -80,11 +80,12 @@
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="demandaBaseTitulo">
       <h3 id="demandaBaseTitulo">Demanda da base</h3>
       <p id="demandaBaseTexto" class="modal-sub"></p>
-      <div class="form-group hidden" id="grupoNovoExecutor">
-        <label for="novoExecutor">Novo executor *</label>
-        <select id="novoExecutor">
-          <option value="">Carregando colaboradores...</option>
-        </select>
+      <div class="form-group hidden" id="grupoNovosExecutores">
+        <span class="rotulo-campo" id="novosExecutoresRotulo">Executores (conjunto final): marque um ou mais, líder incluído *</span>
+        <div id="novosExecutores" class="lista-executores" role="group"
+             aria-labelledby="novosExecutoresRotulo">
+          <p class="ajuda">Carregando colaboradores...</p>
+        </div>
       </div>
       <p id="demandaBaseErro" class="ajuda" style="color:#c5221f;font-weight:600"></p>
       <div class="modal-acoes">

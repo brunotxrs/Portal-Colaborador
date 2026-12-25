@@ -27,8 +27,8 @@
 <body>
   <div class="login-wrapper">
     <div class="login-card">
-      <h1>🔐 Portal do Colaborador</h1>
-      <p class="subtitle">Acesse com sua matrícula e senha</p>
+      <h1 id="tituloPortal">🔐 Portal do Colaborador</h1>
+      <p class="subtitle" id="subtituloPortal">Acesse com sua matrícula e senha</p>
 
       <!-- TELA DE LOGIN -->
       <div id="telaLogin">
@@ -89,12 +89,21 @@
           </div>
           <!-- Botão Admin (visível apenas para líderes) -->
           <button id="btnAdmin" class="admin-badge hidden" type="button" title="Administração">
-            ⚙️ ADM
+            ADM
           </button>
-          <button class="btn-icone-config hidden" id="btnConfiguracoes" type="button"
-                  title="Configurações" aria-label="Abrir configurações">⚙️</button>
         </div>
 
+        <!-- HOME: painel de programações da base (líder e colaborador) -->
+        <section id="secaoHome" aria-labelledby="tituloProgramacoes">
+          <h2 class="titulo-secao" id="tituloProgramacoes">Programações da base</h2>
+          <div id="listaProgramacoes" class="lista-programacoes">
+            <p class="programacoes-estado">Carregando programações...</p>
+          </div>
+        </section>
+
+        <!-- AÇÕES: módulos existentes -->
+        <section id="secaoAcoes" class="hidden" aria-labelledby="tituloAcoes">
+          <h2 class="titulo-secao" id="tituloAcoes">Ações</h2>
         <div class="menu-cards">
           <a class="menu-card" href="./src/html/epi.html">
             <div class="menu-banner menu-banner-emoji">🦺</div>
@@ -126,8 +135,7 @@
             <div class="menu-label">🗂️ Documentos</div>
           </a>
         </div>
-
-        <button class="btn btn-secundario" id="btnSair">Sair</button>
+        </section>
       </div>
     </div>
   </div>
@@ -211,6 +219,26 @@
       </div>
     </div>
   </div>
+
+  <!-- Navegação inferior fixa: só aparece autenticado (pós-login) -->
+  <nav id="navInferior" class="nav-inferior hidden" aria-label="Navegação principal">
+    <button type="button" class="nav-item ativo" data-nav="home" aria-current="page">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6H11v6H7a1 1 0 0 1-1-1v-9H3z"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" class="nav-item" data-nav="acoes">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+      <span>Ações</span>
+    </button>
+    <button type="button" class="nav-item" data-nav="configuracao">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 0 0 0-1.88l2.03-1.58a.49.49 0 0 0 .12-.64l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94L14.4 2.81a.5.5 0 0 0-.49-.41h-3.84a.5.5 0 0 0-.48.41l-.36 2.47c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.71 8.8a.49.49 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88l-2.03 1.58a.49.49 0 0 0-.12.64l1.92 3.32c.14.24.42.34.59.22l2.39-.96c.49.37 1.03.7 1.62.94l.36 2.47c.05.24.24.41.48.41h3.84c.24 0 .44-.17.49-.41l.36-2.47c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.1.48 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.64zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg>
+      <span>Configuração</span>
+    </button>
+    <button type="button" class="nav-item" data-nav="sair">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v-2H4z"/></svg>
+      <span>Sair</span>
+    </button>
+  </nav>
 
   <portal-footer titulo="Portal do Colaborador"></portal-footer>
   <script type="module" src="./src/js/index.js"></script>

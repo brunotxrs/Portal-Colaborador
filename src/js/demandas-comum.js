@@ -1,11 +1,16 @@
 /* Formato comum das demandas (Suas Demandas / Daily / aviso).
    Contrato API:
-   - POST   /daily-update/demandas        { itemId, colaboradorId } (líder)
+   - POST   /daily-update/demandas        { itemId, colaboradorIds[] } (líder)
+             -> { demandas: [...criadas], jaDirecionados: [...] }
    - GET    /demandas/minhas              -> { demandas: [...] }
    - GET    /daily-update/demandas        -> { demandas: [...] } (líder)
+   - GET    /home/programacoes            -> { programacoes: [{ navio, os,
+             servico, status, eta, etb, etc, eta_rotulo, etb_rotulo,
+             executores: [{ nome, perfil }] }] }
    - PATCH  /demandas/:id/concluir
    - PATCH  /demandas/:id/nao-concluir    { motivo }
-   - PATCH  /demandas/:id/redirecionar    { colaboradorId } (líder, pendente)
+   - PATCH  /demandas/:id/redirecionar    { colaboradorIds[] } (líder,
+             pendente; conjunto final de executores da OS)
    - DELETE /demandas/:id                 (líder, pendente)
    Os campos abaixo aceitam camelCase e snake_case para não
    quebrar a tela se a API nomear um campo de outro jeito;

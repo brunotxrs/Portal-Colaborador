@@ -3,22 +3,187 @@ import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
   consumirMensagemSessao } from "./auth.js";
 import { lerLinkPrimeiroAcesso } from "./primeiro-acesso-link.js";
 import { ligarCardNotificacoes } from "./notificacoes-card.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoDemandas, mostrarAvisoOperador, limparAvisosAutenticados } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoDemandas, mostrarAvisoOperador, limparAvisosAutenticados, escapeHTML } from "./ui.js";
+import { dataDailyParaDia } from "./demandas-comum.js";
 
 function atualizarAreaDesenvolvedor() {
   const loginVisivel = !document.getElementById("telaLogin")?.classList.contains("hidden");
   document.getElementById("areaDesenvolvedor")?.classList.toggle("hidden", !loginVisivel);
 }
+/* Pós-login abre na Home (Programações da base), igual para
+   líder e colaborador; Ações guarda os cards dos módulos e o
+   footer fixo navega Home | Ações | Configuração | Sair. */
+let secaoAtual = "home";
+let geracaoProgramacoes = 0;
+
+function atualizarNavAtivo(ativo = secaoAtual) {
+  document.querySelectorAll("#navInferior .nav-item").forEach((item) => {
+    const ehAtivo = item.dataset.nav === ativo;
+    item.classList.toggle("ativo", ehAtivo);
+    if (ehAtivo && (ativo === "home" || ativo === "acoes")) {
+      item.setAttribute("aria-current", "page");
+    } else {
+      item.removeAttribute("aria-current");
+    }
+  });
+}
+
+function mostrarSecao(secao) {
+  secaoAtual = secao === "acoes" ? "acoes" : "home";
+  document.getElementById("secaoHome")?.classList.toggle("hidden", secaoAtual !== "home");
+  document.getElementById("secaoAcoes")?.classList.toggle("hidden", secaoAtual !== "acoes");
+  atualizarNavAtivo();
+}
+
 function mostrarTelaMenu() {
   document.getElementById("telaLogin").classList.add("hidden");
   document.getElementById("telaMenu").classList.remove("hidden");
+  document.getElementById("tituloPortal")?.classList.add("hidden");
+  document.getElementById("subtituloPortal")?.classList.add("hidden");
+  document.getElementById("navInferior")?.classList.remove("hidden");
+  document.body.classList.add("com-nav-inferior");
+  mostrarSecao("home");
   atualizarAreaDesenvolvedor();
+  carregarProgramacoes();
 }
-function configurarSairTodos(colab) {
-  const isLider = String((colab && colab.perfil) || "").toUpperCase() === "LIDER";
-  // Líder: opção fica na Administração. Colaborador: engrenagem ⚙️ no menu.
-  document.getElementById("btnConfiguracoes")?.classList.toggle("hidden", isLider);
+
+/* Cabeçalho da Home no padrão do preview: nome e
+   "PERFIL • Base" (a matrícula segue nos módulos). */
+function ajustarCabecalhoHome(colab) {
+  if (!colab) return;
+  const nomeEl = document.getElementById("perfilNome");
+  const codigoEl = document.getElementById("perfilCodigo");
+  if (nomeEl && colab.nome) nomeEl.textContent = colab.nome;
+  const perfil = String(colab.perfil || "").trim().toUpperCase();
+  const base = String(colab.base || colab.baseCodigo || "").trim();
+  if (codigoEl) {
+    codigoEl.textContent = [perfil, base].filter(Boolean).join(" • ") || "—";
+  }
 }
+
+/* ===== HOME: Programações da base =====
+   GET /home/programacoes -> { programacoes: [{ navio, os, servico,
+   status, eta, etb, etc, eta_rotulo, etb_rotulo,
+   executores: [{ nome, perfil }] }] }
+   Rótulo ATA/ATB vem da API (eta_rotulo/etb_rotulo) quando a data
+   já aconteceu; sem rótulo, fica ETA/ETB. */
+function formatarDataProgramacao(valor, rotulo) {
+  let texto = String(valor || "").trim();
+  if (!texto || texto === "-") return "—";
+  if (rotulo === "ATA" || rotulo === "ATB") {
+    texto = texto.replace(/\bAGW\s*\/?\s*WP\b/gi, "")
+      .replace(/\s{2,}/g, " ").replace(/[\s\-–—,;]+$/, "").trim();
+  }
+  const iso = texto.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  if (iso) {
+    const hora = iso[4] && !(iso[4] === "00" && iso[5] === "00")
+      ? ` ${iso[4]}:${iso[5]}` : "";
+    return `${iso[3]}/${iso[2]}${hora}`;
+  }
+  // "23/12/2026 18:06" / "31/12/2026 AM" -> "23/12 18:06" / "31/12 AM"
+  return texto.replace(/(\d{1,2})\/(\d{1,2})\/\d{2,4}/, "$1/$2");
+}
+
+function chaveOrdemProgramacao(programacao) {
+  const dia = dataDailyParaDia(programacao.eta)
+    || dataDailyParaDia(programacao.etb)
+    || dataDailyParaDia(programacao.etc);
+  return dia ? dia.getTime() : Number.POSITIVE_INFINITY;
+}
+
+function renderizarProgramacoes(programacoes) {
+  const lista = document.getElementById("listaProgramacoes");
+  if (!lista) return;
+  if (!programacoes.length) {
+    lista.innerHTML = '<p class="programacoes-estado">Nenhuma programação ' +
+      "na base no momento. Quando houver navio/OS no molde do Daily Update, " +
+      "ele aparece aqui.</p>";
+    return;
+  }
+  const ordenadas = [...programacoes].sort((a, b) =>
+    chaveOrdemProgramacao(a) - chaveOrdemProgramacao(b)
+    || String(a.navio || "").localeCompare(String(b.navio || ""))
+    || String(a.os || "").localeCompare(String(b.os || "")));
+  lista.innerHTML = ordenadas.map((prog) => {
+    const navio = String(prog.navio || "").replace(/^\s*(MV|MT)\s+/i, "");
+    const rotuloEta = String(prog.eta_rotulo || "ETA").toUpperCase();
+    const rotuloEtb = String(prog.etb_rotulo || "ETB").toUpperCase();
+    const executores = (Array.isArray(prog.executores) ? prog.executores : [])
+      .map((e) => String(e?.nome || "").trim()).filter(Boolean);
+    return `<article class="programacao-card">
+      <div class="programacao-navio">
+        <span aria-hidden="true">🚢</span>
+        <span class="navio-nome">MV ${escapeHTML(navio || "Navio não informado")}</span>
+        ${prog.status ? `<span class="programacao-status">${escapeHTML(prog.status)}</span>` : ""}
+      </div>
+      <div class="programacao-corpo">
+        <div class="programacao-servico-linha">
+          <span class="programacao-servico">${escapeHTML(prog.servico || "Serviço não informado")}</span>
+          ${prog.os ? `<span class="programacao-os">OS ${escapeHTML(prog.os)}</span>` : ""}
+        </div>
+        <div class="programacao-datas">
+          <span><span class="data-rotulo">${escapeHTML(rotuloEta)}</span> ${escapeHTML(formatarDataProgramacao(prog.eta, rotuloEta))}</span>
+          <span><span class="data-rotulo">${escapeHTML(rotuloEtb)}</span> ${escapeHTML(formatarDataProgramacao(prog.etb, rotuloEtb))}</span>
+          <span><span class="data-rotulo">ETC</span> ${escapeHTML(formatarDataProgramacao(prog.etc, "ETC"))}</span>
+        </div>
+        ${executores.length
+          ? `<div class="programacao-executores">👷 ${escapeHTML(executores.join(" + "))}</div>`
+          : '<div class="programacao-executores sem-direcionamento">Sem direcionamento</div>'}
+      </div>
+    </article>`;
+  }).join("");
+}
+
+async function carregarProgramacoes() {
+  const lista = document.getElementById("listaProgramacoes");
+  if (!lista || !temSessaoColaborador()) return;
+  const geracao = ++geracaoProgramacoes;
+  lista.innerHTML = '<p class="programacoes-estado">Carregando programações...</p>';
+  try {
+    const dados = await apiFetch("/home/programacoes", { semSpinner: true });
+    // Saiu (ou recarregou) enquanto buscava: não pinta a Home antiga.
+    if (geracao !== geracaoProgramacoes || !temSessaoColaborador()) return;
+    renderizarProgramacoes(
+      Array.isArray(dados?.programacoes) ? dados.programacoes : []);
+  } catch (err) {
+    if (geracao !== geracaoProgramacoes || !temSessaoColaborador()) return;
+    lista.innerHTML = `<p class="programacoes-estado erro">Não foi possível ` +
+      `carregar as programações da base: ${escapeHTML(err.message)}<br>` +
+      '<button class="btn" type="button" data-recarregar-programacoes>' +
+      "🔄 Tentar de novo</button></p>";
+  }
+}
+
+function abrirConfiguracoes() {
+  atualizarNavAtivo("configuracao");
+  document.getElementById("modalConfiguracoes")?.classList.remove("hidden");
+}
+function fecharConfiguracoes() {
+  document.getElementById("modalConfiguracoes")?.classList.add("hidden");
+  atualizarNavAtivo();
+}
+
+document.querySelectorAll("#navInferior .nav-item").forEach((item) => {
+  item.addEventListener("click", () => {
+    const destino = item.dataset.nav;
+    if (destino === "home") {
+      const jaEstavaNaHome = secaoAtual === "home";
+      mostrarSecao("home");
+      if (jaEstavaNaHome) carregarProgramacoes(); // tocar de novo atualiza
+    } else if (destino === "acoes") {
+      mostrarSecao("acoes");
+    } else if (destino === "configuracao") {
+      abrirConfiguracoes(); // modal da engrenagem, p/ líder e colaborador
+    } else if (destino === "sair") {
+      sair(); // mesmo sair de antes
+    }
+  });
+});
+document.getElementById("listaProgramacoes")?.addEventListener("click", (event) => {
+  if (event.target.closest("[data-recarregar-programacoes]")) {
+    carregarProgramacoes();
+  }
+});
 function mostrarAviso(texto, titulo = "Aviso") {
   document.getElementById("avisoTitulo").textContent = titulo;
   document.getElementById("avisoTexto").textContent = texto;
@@ -219,7 +384,7 @@ async function entrar() {
       renderizarPerfil(res.colaborador);
       configurarBotaoAutorizarEmail(res.colaborador);
       configurarBotaoAdmin(res.colaborador);
-      configurarSairTodos(res.colaborador);
+      ajustarCabecalhoHome(res.colaborador);
       mostrarTelaMenu(); avisarFotoPerfil(res.colaborador);
     } else {
       mostrarMensagem("mensagemLogin", "❌ " + res.erro, "erro");
@@ -259,7 +424,7 @@ async function confirmarCriacaoSenha() {
       renderizarPerfil(res.colaborador);
       configurarBotaoAutorizarEmail(res.colaborador);
       configurarBotaoAdmin(res.colaborador);
-      configurarSairTodos(res.colaborador);
+      ajustarCabecalhoHome(res.colaborador);
       mostrarTelaMenu(); avisarFotoPerfil(res.colaborador);
     } else {
       mostrarMensagem("mensagemPrimeiroAcesso", "❌ " + res.erro, "erro");
@@ -286,10 +451,17 @@ async function sair() {
   await encerrarSessao("colaborador");
   limparAvisosAutenticados();
   avisoFotoMostrado = false;
+  geracaoProgramacoes += 1; // busca em andamento nao pinta apos sair
   document.getElementById("telaMenu").classList.add("hidden");
   document.getElementById("telaLogin").classList.remove("hidden");
-  document.getElementById("modalConfiguracoes")?.classList.add("hidden");
-  document.getElementById("btnConfiguracoes")?.classList.add("hidden");
+  document.getElementById("tituloPortal")?.classList.remove("hidden");
+  document.getElementById("subtituloPortal")?.classList.remove("hidden");
+  document.getElementById("navInferior")?.classList.add("hidden");
+  document.body.classList.remove("com-nav-inferior");
+  mostrarSecao("home");
+  const listaProgramacoes = document.getElementById("listaProgramacoes");
+  if (listaProgramacoes) listaProgramacoes.innerHTML = "";
+  fecharConfiguracoes();
   atualizarAreaDesenvolvedor();
   document.getElementById("codigo").value = "";
   document.getElementById("senha").value = "";
@@ -333,24 +505,19 @@ window.addEventListener("DOMContentLoaded", async () => {
     renderizarPerfil(salvo);
     configurarBotaoAutorizarEmail(salvo);
     configurarBotaoAdmin(salvo);
-    configurarSairTodos(salvo);
+    ajustarCabecalhoHome(salvo);
     mostrarTelaMenu(); avisarFotoPerfil(salvo);
   }
   atualizarAreaDesenvolvedor();
 
   document.getElementById("btnEntrar").addEventListener("click", entrar);
   configurarAreaDesenvolvedor();
-  document.getElementById("btnSair").addEventListener("click", sair);
   document.getElementById("btnSairTodos").addEventListener("click", sairDeTodos);
   ligarCardNotificacoes("msgNotificacoesConfig");
-  document.getElementById("btnConfiguracoes").addEventListener("click", () => {
-    document.getElementById("modalConfiguracoes").classList.remove("hidden");
-  });
-  document.getElementById("btnFecharConfiguracoes").addEventListener("click", () => {
-    document.getElementById("modalConfiguracoes").classList.add("hidden");
-  });
+  document.getElementById("btnFecharConfiguracoes")
+    .addEventListener("click", fecharConfiguracoes);
   document.getElementById("modalConfiguracoes").addEventListener("click", (event) => {
-    if (event.target.id === "modalConfiguracoes") event.target.classList.add("hidden");
+    if (event.target.id === "modalConfiguracoes") fecharConfiguracoes();
   });
   document.getElementById("btnConfirmarSenha").addEventListener("click", confirmarCriacaoSenha);
   document.getElementById("btnCancelarPrimeiroAcesso").addEventListener("click", fecharPrimeiroAcesso);
@@ -484,7 +651,7 @@ function confirmarIndex(titulo, texto, rotulo = "Confirmar") {
 }
 
 async function sairDeTodos() {
-  document.getElementById("modalConfiguracoes")?.classList.add("hidden");
+  fecharConfiguracoes();
   const ok = await confirmarIndex("Sair de todos os dispositivos",
     "Isso encerra sua sessão neste aparelho e em todos os outros. Continuar?",
     "Sair de todos");

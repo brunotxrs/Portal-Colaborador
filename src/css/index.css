@@ -266,22 +266,20 @@
   cursor: default;
 }
 
-/* Badge ADM no canto superior direito do card */
+/* Badge ADM: pílula à direita da caixa do perfil (preview) */
 .admin-badge {
-  position: absolute;
-  top: 3rem;
-  right: 0.25rem;
+  margin-left: auto;
+  flex: none;
   background: #f9ab00;
   color: #1a2b4c;
   border: none;
   border-radius: 62.4375rem;
-  padding: 0.375rem 0.875rem;
-  font-size: 0.75rem;
+  padding: 0.625rem 1.375rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 0.125rem 0.5rem rgba(249, 171, 0, 0.35);
   transition: background 0.2s, transform 0.15s;
-  z-index: 10;
 }
 .admin-badge:hover {
   background: #e09b00;
@@ -362,7 +360,6 @@
 }
 .mensagem-item .btn { width: auto; min-height: 3.25rem; margin-top: 1.25rem; margin-right: 1.25rem; }
 
-.btn-icone-config{margin-left:auto;border:0;background:transparent;font-size:1.6rem;cursor:pointer;padding:.35rem;line-height:1}
 .modal-configuracoes{max-width:22rem}
 .modal-configuracoes .btn{width:100%}
 
@@ -392,3 +389,199 @@
 
 .modal-configuracoes .ajuda{color:#666;font-size:.9rem;margin:.5rem 0}
 .modal-configuracoes .btn{margin:.25rem 0}
+
+/* ============================================
+   PÓS-LOGIN: HOME (Programações) + AÇÕES
+   Preview aprovado: fundo claro, perfil em card
+   branco, cards de navio com faixa azul-marinho.
+   ============================================ */
+body.com-nav-inferior {
+  background: #eef2f7;
+  /* espaço p/ o footer fixo não cobrir o conteúdo */
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+.login-wrapper:has(#telaMenu:not(.hidden)) {
+  align-items: flex-start;
+  min-height: auto;
+}
+.login-wrapper:has(#telaMenu:not(.hidden)) .login-card {
+  background: transparent;
+  box-shadow: none;
+  padding: 0.5rem 0 1rem;
+}
+#telaMenu .perfil-box {
+  background: #fff;
+  border: none;
+  border-radius: 1rem;
+  box-shadow: 0 0.25rem 1rem rgba(26, 43, 76, 0.08);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+#telaMenu .perfil-nome { font-size: 1.125rem; }
+#telaMenu .perfil-codigo { font-size: 0.875rem; margin-top: 0.125rem; }
+
+.titulo-secao {
+  color: #0b2a4a;
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0.25rem 0 0.875rem;
+}
+
+.lista-programacoes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+@media (min-width: 48rem) {
+  .lista-programacoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.programacoes-estado {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: 0 0.25rem 1rem rgba(26, 43, 76, 0.08);
+  padding: 1.25rem;
+  color: #44566b;
+  font-size: 0.9375rem;
+}
+.programacoes-estado .btn { width: auto; padding: 0.625rem 1.25rem; }
+.programacoes-estado.erro { color: var(--vermelho); font-weight: 600; }
+
+.programacao-card {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: 0 0.25rem 1rem rgba(26, 43, 76, 0.08);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.programacao-navio {
+  background: #0b2a4a;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.0625rem;
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.programacao-navio .navio-nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.programacao-status {
+  flex: none;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: rgba(255, 255, 255, 0.16);
+  border: 0.0625rem solid rgba(255, 255, 255, 0.35);
+  border-radius: 62.4375rem;
+  padding: 0.1875rem 0.625rem;
+}
+.programacao-corpo {
+  padding: 0.875rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  flex: 1;
+}
+.programacao-servico-linha {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.programacao-servico {
+  color: var(--azul);
+  font-weight: 800;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.programacao-os {
+  margin-left: auto;
+  color: #0b2a4a;
+  font-weight: 700;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.programacao-datas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.5rem;
+  color: #22364d;
+  font-size: 0.9375rem;
+}
+.programacao-datas .data-rotulo { font-weight: 700; }
+.programacao-executores {
+  margin-top: auto;
+  background: #e3eefc;
+  color: #0b2a4a;
+  font-weight: 700;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  overflow-wrap: anywhere;
+}
+.programacao-executores.sem-direcionamento {
+  background: #f1f3f4;
+  color: #5f6368;
+  font-weight: 600;
+  font-style: italic;
+}
+
+/* ============================================
+   FOOTER FIXO DE NAVEGAÇÃO (só autenticado)
+   Home | Ações | Configuração | Sair
+   ============================================ */
+.nav-inferior {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900; /* abaixo dos modais (999) e das mensagens */
+  display: flex;
+  justify-content: center;
+  background: #fff;
+  border-top: 0.0625rem solid #d7dde6;
+  box-shadow: 0 -0.25rem 1rem rgba(26, 43, 76, 0.10);
+  padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+}
+.nav-item {
+  flex: 1;
+  max-width: 16rem;
+  min-height: 3.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border: none;
+  background: transparent;
+  border-radius: 1rem;
+  color: #5f7186;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.5rem 0.25rem;
+}
+.nav-item:hover { background: #f2f7ff; }
+.nav-item:focus-visible {
+  outline: 0.1875rem solid var(--azul);
+  outline-offset: -0.1875rem;
+}
+.nav-item.ativo {
+  background: #e3eefc;
+  color: var(--azul);
+  font-weight: 800;
+}
+@media (max-width: 40rem) {
+  .titulo-secao { font-size: 1.375rem; }
+  .nav-item { font-size: 0.75rem; }
+  #telaMenu .perfil-box { padding: 0.875rem 1rem; }
+  .admin-badge { padding: 0.5rem 1rem; font-size: 0.875rem; }
+}
+/* Avisos flutuantes sobem p/ não ficar atrás do footer fixo */
+body.com-nav-inferior .aviso-eta,
+body.com-nav-inferior .aviso-mensagens { bottom: 6.5rem; }
+body.com-nav-inferior #avisoOperador { bottom: 6.5rem !important; }
+@media print {
+  .nav-inferior { display: none !important; }
+  body.com-nav-inferior { padding-bottom: 0; }
+}

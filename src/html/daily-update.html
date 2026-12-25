@@ -160,10 +160,11 @@
       <h3>👷🏻‍♂️ Direcionar demanda</h3>
       <p id="direcionarInfo" class="modal-sub"></p>
       <div class="form-group">
-        <label for="direcionarColaborador">Colaborador ou líder da base *</label>
-        <select id="direcionarColaborador">
-          <option value="">Carregando colaboradores...</option>
-        </select>
+        <span class="rotulo-campo" id="direcionarRotulo">Quem vai executar? Marque um ou mais (líder incluído) *</span>
+        <div id="direcionarColaboradores" class="lista-executores" role="group"
+             aria-labelledby="direcionarRotulo">
+          <p class="ajuda">Carregando colaboradores...</p>
+        </div>
       </div>
       <p id="direcionarErro" class="ajuda" style="color:#c5221f;font-weight:600"></p>
       <div class="modal-acoes">

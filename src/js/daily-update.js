@@ -2,6 +2,10 @@ import { exigirLogin, apiFetch } from "./auth.js";
 import { mostrarMensagem, escapeHTML } from "./ui.js";
 import { listaDemandas, normalizarDemanda, dataDailyParaDia, hojeMeiaNoite }
   from "./demandas-comum.js";
+import {
+  renderizarCheckboxesExecutores, coletarIdsMarcados, nomesMarcados,
+  nomeDoRetorno,
+} from "./direcionamento.js";
 
 let colaboradorAtual = null;
 let naviosMolde = [];
@@ -309,15 +313,24 @@ async function carregarMolde() {
     const rotulo = `${b.navio} (${b.os})`;
     const eta = rotuloEValorData("ETA", b.eta);
     const etb = rotuloEValorData("ETB", b.etb);
-    const demanda = demandasBase
-      .filter((d) => String(d.itemId) === String(b.id))
-      .sort((x, y) => Number(y.pendente) - Number(x.pendente))[0];
-    const rotuloDemanda = demanda
-      ? `<div class="demanda-molde ${demanda.pendente ? "pendente" : demanda.concluida ? "concluida" : "nao-concluida"}">` +
-        `👷 ${escapeHTML(demanda.colaboradorNome || "Colaborador")} · ` +
-        `${demanda.pendente ? "⏳ demanda pendente" : demanda.concluida ? "✅ demanda concluída" : "❌ demanda não concluída"}` +
-        `${demanda.naoConcluida && demanda.motivo ? ` — ${escapeHTML(demanda.motivo)}` : ""}</div>`
-      : "";
+    const demandasOs = demandasBase
+      .filter((d) => String(d.itemId) === String(b.id));
+    const nomesPorStatus = (filtro) => demandasOs.filter(filtro)
+      .map((d) => d.colaboradorNome || "Colaborador").join(" + ");
+    const pendentes = nomesPorStatus((d) => d.pendente);
+    const concluidas = nomesPorStatus((d) => d.concluida);
+    const naoConcluidas = demandasOs.filter((d) => d.naoConcluida);
+    const rotuloDemanda = [
+      pendentes
+        ? `<div class="demanda-molde pendente">👷 ${escapeHTML(pendentes)} · ⏳ demanda pendente</div>`
+        : "",
+      concluidas
+        ? `<div class="demanda-molde concluida">👷 ${escapeHTML(concluidas)} · ✅ demanda concluída</div>`
+        : "",
+      ...naoConcluidas.map((d) =>
+        `<div class="demanda-molde nao-concluida">👷 ${escapeHTML(d.colaboradorNome || "Colaborador")} · ` +
+        `❌ demanda não concluída${d.motivo ? ` — ${escapeHTML(d.motivo)}` : ""}</div>`),
+    ].join("");
     return `
     <div class="os-item">
       <div class="info"><strong>MV ${escapeHTML(b.navio)}</strong> — ${escapeHTML(b.os)}
@@ -332,7 +345,7 @@ async function carregarMolde() {
       <div class="os-acoes">
         <button type="button" class="btn-icone" data-direcionar-os="${escapeHTML(b.id)}"
           data-rotulo="${escapeHTML(rotulo)}"
-          title="Direcionar demanda para um colaborador" aria-label="Direcionar ${escapeHTML(rotulo)} para um colaborador">👷🏻‍♂️</button>
+          title="Direcionar demanda para um ou mais executores" aria-label="Direcionar ${escapeHTML(rotulo)} para um ou mais executores">👷🏻‍♂️</button>
         <button type="button" class="btn-icone" data-editar-os="${escapeHTML(b.id)}"
           data-rotulo="${escapeHTML(rotulo)}"
           title="Atualizar/corrigir este molde" aria-label="Atualizar ${escapeHTML(rotulo)}">🔄</button>
@@ -418,10 +431,14 @@ async function concluirOs(btn) {
 }
 
 /* ===== Direcionar demanda (👷🏻‍♂️ por OS, só líder) =====
-   POST /daily-update/demandas { itemId, colaboradorId }.
+   POST /daily-update/demandas { itemId, colaboradorIds[] }
+   -> { demandas: [...criadas], jaDirecionados: [...] }.
+   Checkbox um ou mais, líder incluído; quem já está direcionado
+   (pendente) nesta OS vem pré-marcado e a API não duplica.
    itemId é o id do item/OS do molde já usado no front
    (data-editar-os / data-excluir-os / PUT /daily-update/os/:id). */
 let demandaItemId = null;
+let direcionandoDemanda = false;
 
 async function carregarColaboradoresBase() {
   if (colaboradoresBase) return colaboradoresBase;
@@ -443,79 +460,112 @@ async function abrirDirecionarDemanda(itemId) {
   }
   demandaItemId = bloco.id;
   const modal = $("modalDirecionarDemanda");
-  const select = $("direcionarColaborador");
+  const lista = $("direcionarColaboradores");
   const erro = $("direcionarErro");
+  const btnConfirmar = $("btnConfirmarDirecionar");
   erro.textContent = "";
-  const pendente = demandasBase.find((d) =>
-    String(d.itemId) === String(bloco.id) && d.pendente);
+  const jaDirecionados = demandasBase.filter((d) =>
+    String(d.itemId) === String(bloco.id) && d.pendente
+    && d.colaboradorId !== null && d.colaboradorId !== undefined);
+  const nomesJa = jaDirecionados
+    .map((d) => d.colaboradorNome || "colaborador").join(" + ");
   $("direcionarInfo").textContent =
     `MV ${bloco.navio} (${bloco.os})${bloco.servico ? ` — ${bloco.servico}` : ""}` +
     `${bloco.etc ? ` · ETC ${bloco.etc}` : ""}. ` +
-    "A demanda cai no card Suas Demandas de quem for selecionado (colaborador ou líder), com aviso ao logar." +
-    (pendente
-      ? ` Atenção: já há demanda pendente desta OS para ${pendente.colaboradorNome || "um colaborador"}.`
+    "Marque um ou mais executores (colaborador ou líder): a demanda cai no " +
+    "Suas Demandas de cada um, com aviso ao logar." +
+    (jaDirecionados.length
+      ? ` Já direcionado(s): ${nomesJa} — já vêm marcados e não duplicam. ` +
+        "Desmarcar aqui não remove quem já está direcionado; para trocar o " +
+        "conjunto de executores, use Redirecionar em Suas Demandas."
       : "");
-  select.innerHTML = '<option value="">Carregando colaboradores...</option>';
-  select.disabled = true;
+  lista.innerHTML = '<p class="ajuda">Carregando colaboradores...</p>';
+  btnConfirmar.disabled = true; // libera após carregar a lista
   modal.classList.remove("hidden");
   try {
     const colaboradores = await carregarColaboradoresBase();
+    if (String(demandaItemId) !== String(bloco.id)) return; // modal trocou/fechou
     if (!colaboradores.length) {
-      select.innerHTML = '<option value="">Nenhum colaborador ou líder na base</option>';
+      lista.innerHTML = '<p class="ajuda">Nenhum colaborador ou líder na base.</p>';
       erro.textContent = "Cadastre um colaborador na Administração antes de direcionar.";
       return;
     }
-    const ehLider = (u) => /lider/.test(String(u.perfil || u.tipo || "")
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
-    select.innerHTML = '<option value="">Selecione o colaborador ou líder</option>' +
-      colaboradores.map((u) =>
-        `<option value="${escapeHTML(u.id)}">${escapeHTML(u.nome || "—")}` +
-        `${ehLider(u) ? " (líder)" : ""}` +
-        `${u.codigo ? ` (matrícula ${escapeHTML(u.codigo)})` : ""}` +
-        `${u.funcao ? ` — ${escapeHTML(u.funcao)}` : ""}</option>`).join("");
-    select.disabled = false;
-    select.focus();
+    renderizarCheckboxesExecutores(lista, colaboradores, {
+      idsMarcados: jaDirecionados.map((d) => d.colaboradorId),
+      rotuloMarcado: "já direcionado",
+    });
+    btnConfirmar.disabled = false;
+    lista.querySelector('input[type="checkbox"]')?.focus();
   } catch (err) {
-    select.innerHTML = '<option value="">Erro ao carregar</option>';
+    if (String(demandaItemId) !== String(bloco.id)) return;
+    lista.innerHTML = '<p class="ajuda">Erro ao carregar os colaboradores.</p>';
     erro.textContent = "Não foi possível carregar os colaboradores da base: " + err.message;
+    mostrarMensagem("mensagem",
+      "❌ Não foi possível carregar os colaboradores da base: " + err.message, "erro");
   }
 }
 
 function fecharDirecionarDemanda() {
+  if (direcionandoDemanda) return;
   $("modalDirecionarDemanda").classList.add("hidden");
   demandaItemId = null;
 }
 
 async function confirmarDirecionarDemanda() {
-  const select = $("direcionarColaborador");
+  const lista = $("direcionarColaboradores");
   const erro = $("direcionarErro");
-  const colaboradorIdBruto = select.value;
-  if (!demandaItemId) return fecharDirecionarDemanda();
-  if (!colaboradorIdBruto) {
-    erro.textContent = "Selecione o colaborador que vai receber a demanda.";
-    select.focus();
+  if (!demandaItemId || direcionandoDemanda) return;
+  const colaboradorIds = coletarIdsMarcados(lista);
+  if (!colaboradorIds.length) {
+    erro.textContent = "Marque pelo menos um executor (colaborador ou líder) para direcionar.";
+    mostrarMensagem("mensagem",
+      "❌ Marque pelo menos um executor para direcionar a demanda.", "erro");
+    lista.querySelector('input[type="checkbox"]')?.focus();
     return;
   }
-  const colaboradorId = /^\d+$/.test(colaboradorIdBruto)
-    ? Number(colaboradorIdBruto) : colaboradorIdBruto;
-  const nomeColaborador = select.options[select.selectedIndex]?.textContent || "colaborador";
+  const nomes = nomesMarcados(lista);
   const btn = $("btnConfirmarDirecionar");
+  direcionandoDemanda = true;
   btn.disabled = true;
+  $("btnCancelarDirecionar").disabled = true;
   btn.textContent = "Direcionando...";
+  erro.textContent = "";
   try {
-    await chamarApi("/daily-update/demandas", {
+    const retorno = await chamarApi("/daily-update/demandas", {
       method: "POST",
-      body: JSON.stringify({ itemId: demandaItemId, colaboradorId }),
+      body: JSON.stringify({ itemId: demandaItemId, colaboradorIds }),
     });
+    const criadas = Array.isArray(retorno?.demandas) ? retorno.demandas : null;
+    const jaDirecionados = Array.isArray(retorno?.jaDirecionados)
+      ? retorno.jaDirecionados : [];
+    const nomesJa = jaDirecionados
+      .map((item) => nomeDoRetorno(item, colaboradoresBase || []));
+    const nomesNovos = criadas
+      ? criadas.map((item) => nomeDoRetorno(item, colaboradoresBase || []))
+      : nomes.filter((nome) => !nomesJa.includes(nome));
+    direcionandoDemanda = false;
     fecharDirecionarDemanda();
+    const partes = [];
+    if (nomesNovos.length) {
+      partes.push(`✅ Demanda direcionada para ${nomesNovos.join(" + ")}. ` +
+        "Ela aparece em Suas Demandas de cada um, com aviso ao logar.");
+    }
+    if (nomesJa.length) {
+      partes.push(`ℹ️ Já estava direcionada para ${nomesJa.join(" + ")} ` +
+        "(sem duplicar).");
+    }
     mostrarMensagem("mensagem",
-      `✅ Demanda direcionada para ${nomeColaborador}. Ela aparece em Suas Demandas dele(a), com aviso ao logar.`,
+      partes.join(" ") || `✅ Demanda direcionada para ${nomes.join(" + ")}.`,
       "sucesso");
     await carregarMolde();
   } catch (err) {
     erro.textContent = "Não foi possível direcionar: " + err.message;
+    mostrarMensagem("mensagem",
+      "❌ Não foi possível direcionar: " + err.message, "erro");
   } finally {
+    direcionandoDemanda = false;
     btn.disabled = false;
+    $("btnCancelarDirecionar").disabled = false;
     btn.textContent = "👷🏻‍♂️ Direcionar";
   }
 }
@@ -772,6 +822,9 @@ window.addEventListener("DOMContentLoaded", async () => {
     $("avatarInicial").textContent = (colaboradorAtual.nome || "?").trim().charAt(0).toUpperCase();
   }
   $("btnCancelarDirecionar").addEventListener("click", fecharDirecionarDemanda);
+  $("direcionarColaboradores").addEventListener("change", () => {
+    $("direcionarErro").textContent = "";
+  });
   $("btnConfirmarDirecionar").addEventListener("click", confirmarDirecionarDemanda);
   $("modalDirecionarDemanda").addEventListener("click", (event) => {
     if (event.target.id === "modalDirecionarDemanda") fecharDirecionarDemanda();
