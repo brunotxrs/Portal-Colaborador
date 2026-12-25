@@ -14,8 +14,9 @@ body {
 }
 .btn-acao {
   background: #1a73e8; color: #fff; border: none;
-  min-height: 3.25rem; padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.875rem;
+  min-height: 1.25rem; padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.875rem;
   font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block;
+  align-content: center;
 }
 .btn-acao:hover { background: #1557b0; }
 .btn-voltar { background: #5f6368; }
