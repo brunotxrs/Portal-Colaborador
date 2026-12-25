@@ -8,13 +8,13 @@ body {
 }
 
 .acoes-relatorio {
-  display: flex; gap: 0.625rem; justify-content: center;
+  display: flex; gap: 1.25rem; justify-content: center;
   padding: 0.875rem 0.625rem; background: #1a2b4c;
   position: sticky; top: 0; z-index: 10; flex-wrap: wrap;
 }
 .btn-acao {
   background: #1a73e8; color: #fff; border: none;
-  padding: 0.625rem 1rem; border-radius: 0.5rem; font-size: 0.875rem;
+  min-height: 3.25rem; padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.875rem;
   font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block;
 }
 .btn-acao:hover { background: #1557b0; }
@@ -109,7 +109,7 @@ table.freela .col-servico { width: 53%; }
    RESPONSIVO — CELULAR
    ============================================ */
 @media (max-width: 40rem) {
-  .acoes-relatorio { padding: 0.625rem 0.5rem; gap: 0.5rem; }
+  .acoes-relatorio { padding: 0.625rem 0.5rem; gap: 1.25rem; }
   .btn-acao { padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
 
   .page { padding: 6mm 5mm; }

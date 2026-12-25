@@ -148,10 +148,16 @@ function renderizarRelatorio(d) {
     saldoAntEl.textContent = `R$ ${fmtNum(Number(d.caixa.saldoAnterior) || 0)}`;
   }
 
-  const isExtorno = d.caixa.statusSaldo === "EXTORNO";
-  document.getElementById("labelSaldo").textContent = isExtorno ? "Extorno" : "Devolver";
-  document.getElementById("valorSaldo").textContent = `R$ ${fmtNum(Math.abs(d.caixa.saldo))}`;
-  document.getElementById("valorDiferenca").textContent = `R$ ${fmtNum(Math.abs(d.caixa.saldo))}`;
+  /* Extorno x CAIXA sao exclusivos (ajuste 24/12/2026): saldo
+     negativo aparece so no Extorno; saldo positivo, so no CAIXA;
+     nunca os dois ao mesmo tempo. Saldo zero: CAIXA R$ 0,00 e
+     Extorno em branco (mesmo padrao do e-mail da API). */
+  const saldo = Number(d.caixa.saldo) || 0;
+  document.getElementById("labelSaldo").textContent = "Extorno";
+  document.getElementById("valorSaldo").textContent =
+    saldo < 0 ? `R$ ${fmtNum(Math.abs(saldo))}` : "";
+  document.getElementById("valorDiferenca").textContent =
+    saldo >= 0 ? `R$ ${fmtNum(saldo)}` : "";
 
   renderizarComprovantes(d);
 }

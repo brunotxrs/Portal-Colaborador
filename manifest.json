@@ -1,27 +1,53 @@
 {
-  "name": "Portal do Colaborador",
-  "short_name": "Portal",
-
-  "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#1a2b4c",
-  "theme_color": "#1a2b4c",
-  "lang": "pt-BR",
+  "description": "EPI, Prestação de Contas, Ponto, Daily Update, Suas Demandas e Documentos da base.",
+  "display": "standalone",
   "icons": [
     {
-      "src": "./src/assets/favicon/icon-192.png",
+      "purpose": "any maskable",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "./src/assets/favicon/icon-192.png",
+      "type": "image/png"
     },
     {
-      "src": "./src/assets/favicon/icon-512.png",
+      "purpose": "any maskable",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "./src/assets/favicon/icon-512.png",
+      "type": "image/png"
     }
-  ]
+  ],
+  "id": "./index.html",
+  "lang": "pt-BR",
+  "name": "Portal do Colaborador",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "Portal",
+  "shortcuts": [
+    {
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "./src/assets/favicon/icon-192.png",
+          "type": "image/png"
+        }
+      ],
+      "name": "Suas Demandas",
+      "short_name": "Demandas",
+      "url": "./src/html/demandas.html"
+    },
+    {
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "./src/assets/favicon/icon-192.png",
+          "type": "image/png"
+        }
+      ],
+      "name": "Documentos",
+      "short_name": "Documentos",
+      "url": "./src/html/documentos.html"
+    }
+  ],
+  "start_url": "./index.html",
+  "theme_color": "#1a2b4c"
 }
-

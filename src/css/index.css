@@ -261,7 +261,8 @@
   background: #0b2a4a;
 }
 @media (min-width: 48rem) {
-  .menu-cards-lider { grid-template-columns: repeat(4, 1fr); }
+  /* 6 cards do líder (com Daily, Demandas e Documentos): 3 x 2 */
+  .menu-cards-lider { grid-template-columns: repeat(3, 1fr); }
 }
 
 /* ============================================
@@ -320,7 +321,7 @@
   outline: 2px solid #f5a623; border-radius: 0.5rem;
   padding-left: 0.5rem; padding-right: 0.5rem;
 }
-.mensagem-item .btn { width: auto; margin-top: 0.5rem; margin-right: 0.5rem; }
+.mensagem-item .btn { width: auto; min-height: 3.25rem; margin-top: 1.25rem; margin-right: 1.25rem; }
 
 .btn-icone-config{margin-left:auto;border:0;background:transparent;font-size:1.6rem;cursor:pointer;padding:.35rem;line-height:1}
 .modal-configuracoes{max-width:22rem}
@@ -333,9 +334,17 @@
 .card summary::-webkit-details-marker{display:none}
 .card summary::after{content:" ▼";float:right;color:#666}
 .card[open] summary::after{content:" ▲"}
+/* Master: botoes de acoes da tabela de bases no tamanho do preview
+   aprovado, empilhados e com espacamento maior (24/12/2026) */
+#listaBases .base-acoes{display:flex;flex-direction:column;gap:1.25rem}
+#listaBases .base-acoes button{width:100%;min-height:3.25rem}
 @media (max-width:40rem){
   #listaBases table{font-size:.72rem}
   #listaBases th,#listaBases td{padding:5px 4px !important;word-break:normal !important;overflow-wrap:anywhere}
+  /* Coluna ACOES mais larga no celular p/ o botao nao ficar estreito */
+  #listaBases th:nth-child(1){width:18%} #listaBases th:nth-child(2){width:20%}
+  #listaBases th:nth-child(3){width:10%} #listaBases th:nth-child(4){width:14%}
+  #listaBases th:nth-child(5){width:38%}
 }
 
 .card summary{display:flex;align-items:center;gap:.5rem;font-size:.95rem;line-height:1.25}

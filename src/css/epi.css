@@ -221,5 +221,6 @@ body {
 .modal-tabela td {
   padding: 0.5rem;
   border: 0.0625rem solid #ccc;
+  vertical-align: middle;
 }
 

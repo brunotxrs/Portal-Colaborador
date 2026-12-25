@@ -2,7 +2,7 @@ import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
   logoutTodos, apiFetch, consumirRetorno, restaurarSessaoLembrada, encerrarSessao, temSessaoColaborador,
   consumirMensagemSessao } from "./auth.js";
 import { lerLinkPrimeiroAcesso } from "./primeiro-acesso-link.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoOperador, limparAvisosAutenticados } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoDemandas, mostrarAvisoOperador, limparAvisosAutenticados } from "./ui.js";
 
 function atualizarAreaDesenvolvedor() {
   const loginVisivel = !document.getElementById("telaLogin")?.classList.contains("hidden");
@@ -163,6 +163,7 @@ function configurarBotaoAdmin(colab) {
   if (cardDaily) cardDaily.classList.toggle("hidden", !isLider);
   document.querySelector(".menu-cards")?.classList.toggle("menu-cards-lider", isLider);
   mostrarAvisosEta();
+  mostrarAvisoDemandas();
   if (isLider) mostrarNotificacaoMensagens("src/html/admin.html");
   if (!btn) return;
   if (!isLider) {

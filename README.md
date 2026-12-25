@@ -83,7 +83,7 @@ O front-end é estático (HTML/CSS/JavaScript) e consome a **Portal Colaborador 
 - Jornada **5x2**: segunda a sexta, **8h/dia**, 40h/semana, sábado e domingo como DSR. Parâmetros configuráveis por base: base diária, teto de horas extras, máximo de dias consecutivos e dias de folga.
 - Lançamento com cálculo no servidor (P1/P2, intervalo, extras e sobra); sábado, domingo e feriados com linha amarela no espelho e na lista.
 - Fim de semana/feriado não completa a base de 8h: as horas são extras até o teto do dia, com P1 até metade do teto, 2h de descanso e o restante no P2. Dia útil: P1 até 4h, intervalo e P2.
-- **Remanejamento:** o excedente acima do teto é distribuído para dias livres do período do cartão (26 do mês anterior a 25), para trás ou para frente, gerando linhas "Remanejado"; a sobra restante vai para a **folha de freelance**. Editar o dia de origem regenera a árvore; excluir a origem remove remanejamentos e freelance gerados. Dia que recebeu remanejamento não é editado/excluído diretamente.
+- **Remanejamento:** o excedente acima do teto é distribuído para dias livres do período do cartão (26 do mês anterior a 25), para trás ou para frente, gerando linhas "Remanejado"; a sobra restante vai para a **folha de freelance**. Feriado nunca é destino: origem em fim de semana/feriado só remaneja para fim de semana e dia normal só para dia normal não-feriado. Editar o dia de origem regenera a árvore (com confirmação mostrando as horas por destino); excluir a origem remove remanejamentos e freelance gerados. Dia que recebeu remanejamento não é editado/excluído diretamente.
 - **Bloqueio preventivo do 6º/7º dia consecutivo**, contando dias trabalhados e remanejados, na origem e em cada destino, atravessando virada de mês/ano — inclusive o dia de folga que emendaria dois blocos. O sistema sugere dia livre do período ou a folha de freelance.
 - **Sobra de HE sem destino não salva:** o bonequinho operador avisa quantas horas faltam distribuir/remanejar.
 - Espelho (cartão ponto) e folha freelance para impressão.
@@ -99,7 +99,17 @@ Report diário de navios de Marine Survey, visível apenas para o líder (a API 
 - **Preencher pela Programação:** upload da Programação de Atendimentos (PDF ou Excel, ou texto colado) filtra pela OS interna e preenche cliente, OS-CLIENT, serviço e porto/local. Campo já preenchido e divergente não é sobrescrito: vira aviso no resumo.
 - **Atualizar pelo line-up ou prospecto:** upload do line-up Excel ou texto colado do agente atualiza status e datas (ETA/ATA, ETB/ATB, ETC) **somente dos navios já salvos no molde** — navio fora do report nunca entra. OS nova de navio já salvo é oferecida para adicionar com confirmação.
 - Campo não encontrado ganha pendência editável **"informe aqui"**.
-- **Gerar update** no formato do report, com asteriscos literais de negrito do WhatsApp (`*STATUS:*`), `AGW WP` nas datas estimadas e botões **Compartilhar** (o líder escolhe o grupo e confirma), **Copiar** e **Baixar .txt**. Sem envio automático.
+- **Gerar update** no formato do report, com asteriscos literais de negrito do WhatsApp (`*STATUS:*`), `AGW WP` nas datas estimadas e botões **Compartilhar** (o líder escolhe o grupo e confirma), **Copiar** e **Baixar .txt**. Sem envio automático. ETA/ETB vencidos viram **ATA/ATB** sem `AGW WP`; o molde é listado da data mais próxima para a mais distante, como no update gerado.
+- **Direcionar demanda (👷🏻‍♂️):** em cada OS do molde, o líder direciona a atividade para um colaborador da base.
+
+### 👷 Suas Demandas
+- Card para todos os logados com as demandas direcionadas pelo líder (navio, OS e atividade), aviso do operador ao logar quando há demanda nova e acompanhamento das demandas da base para o líder.
+- **✅ concluir** com confirmação, liberado só depois de passar o dia do ETC; **❌ não concluída** exige o motivo.
+- **Notificações push e instalação (PWA):** botão explícito para ativar notificações no aparelho (demanda nova/ETA) e instalar o Portal na tela inicial; o service worker guarda só o app shell e nunca dados autenticados da API.
+
+### 🗂️ Documentos
+- **Unir PDFs:** escolha vários PDFs, ordene/remova e gere um único arquivo para baixar ou compartilhar, tudo no aparelho (pdf-lib carregado sob demanda).
+- **Scanner:** câmera com captura de várias páginas, recorte simples, giro, contraste/brilho e preto-e-branco, gerando um PDF A4 para baixar ou compartilhar.
 
 ---
 

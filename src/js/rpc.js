@@ -221,8 +221,8 @@ function previewComprovante(comprovante) {
 
 function acoesLancamento(tipo, item) {
   if (servicoAtual?.status === "Fechado") return "—";
-  return `<button type="button" class="btn-icone" title="Atualizar" data-acao="editar" data-tipo="${tipo}" data-id="${escapeHTML(item.id)}">🔄</button>
-    <button type="button" class="btn-icone" title="Deletar" data-acao="excluir" data-tipo="${tipo}" data-id="${escapeHTML(item.id)}">🗑️</button>`;
+  return `<div class="acoes-tabela"><button type="button" class="btn-icone" title="Atualizar" data-acao="editar" data-tipo="${tipo}" data-id="${escapeHTML(item.id)}">🔄</button>
+    <button type="button" class="btn-icone" title="Deletar" data-acao="excluir" data-tipo="${tipo}" data-id="${escapeHTML(item.id)}">🗑️</button></div>`;
 }
 
 function renderTabelaAdiantamentos(lista) {

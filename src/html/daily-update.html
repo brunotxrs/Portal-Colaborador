@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="../../manifest.json">
+  <meta name="theme-color" content="#1a2b4c">
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon/favicon-daily-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon/favicon-daily-16x16.png">
   <link rel="shortcut icon" href="../assets/favicon/favicon-daily.ico" type="image/x-icon">
@@ -142,6 +144,24 @@
       <div class="modal-acoes">
         <button class="btn btn-secundario" id="btnModalCancelar" type="button">Cancelar</button>
         <button class="btn" id="btnModalConfirmar" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalDirecionarDemanda" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>👷🏻‍♂️ Direcionar demanda</h3>
+      <p id="direcionarInfo" class="modal-sub"></p>
+      <div class="form-group">
+        <label for="direcionarColaborador">Colaborador da base *</label>
+        <select id="direcionarColaborador">
+          <option value="">Carregando colaboradores...</option>
+        </select>
+      </div>
+      <p id="direcionarErro" class="ajuda" style="color:#c5221f;font-weight:600"></p>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnCancelarDirecionar" type="button">Cancelar</button>
+        <button class="btn" id="btnConfirmarDirecionar" type="button">👷🏻‍♂️ Direcionar</button>
       </div>
     </div>
   </div>

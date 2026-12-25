@@ -173,7 +173,7 @@ body { padding: 20px; }
   .admin-card-body { padding: 0 14px; }
   .admin-card.open .admin-card-body { padding: 4px 14px 18px; }
 }
-.cc-linha { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+.cc-linha { display: flex; gap: 1.25rem; align-items: center; margin-bottom: 0.5rem; }
 .cc-linha input { flex: 1; }
 
 /* Tabela de colaboradores criados */
@@ -212,17 +212,17 @@ body { padding: 20px; }
 .colab-acoes {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 20px;
 }
 .colab-acoes button {
   width: 100%;
-  min-height: 30px;
-  padding: 4px 6px;
-  border: 1px solid var(--cinza-borda);
-  border-radius: 7px;
-  background: #fff;
+  min-height: 52px;
+  padding: 12px 8px;
+  border: 2px solid var(--azul);
+  border-radius: 12px;
+  background: #eef4fe;
   font: inherit;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
@@ -234,7 +234,7 @@ body { padding: 20px; }
   .tabela-colaboradores { font-size: 12px; }
   .tabela-colaboradores th, .tabela-colaboradores td { padding: 6px 5px; }
   .tabela-colaboradores th { font-size: 11px; }
-  .colab-acoes button { min-height: 28px; padding: 3px 2px; font-size: 12px; }
+  .colab-acoes button { min-height: 52px; padding: 12px 4px; font-size: 15px; }
 }
 
 /* Mensagens (item 7): contador, nao lida e destaque do deep link */
@@ -248,8 +248,8 @@ body { padding: 20px; }
   outline: 2px solid #f5a623; border-radius: 0.5rem;
   padding-left: 0.5rem; padding-right: 0.5rem;
 }
-.mensagem-item .btn { width: auto; margin-top: 0.5rem; margin-right: 0.5rem; }
+.mensagem-item .btn { width: auto; min-height: 3.25rem; margin-top: 1.25rem; margin-right: 1.25rem; }
 
-.colab-acoes .btn-compartilhar-whatsapp { display:flex; align-items:center; justify-content:center; gap:5px; color:#128c4a; font-size:12px; font-weight:700; line-height:1.1; white-space:normal; overflow-wrap:anywhere; }
+.colab-acoes .btn-compartilhar-whatsapp { display:flex; align-items:center; justify-content:center; gap:5px; color:#128c4a; font-size:14px; font-weight:700; line-height:1.1; white-space:normal; overflow-wrap:anywhere; }
 .btn-compartilhar-whatsapp svg { width:17px; height:17px; flex:0 0 17px; }
-@media (max-width: 560px) { .colab-acoes .btn-compartilhar-whatsapp { font-size:11px; gap:3px; } .btn-compartilhar-whatsapp svg { width:15px; height:15px; flex-basis:15px; } }
+@media (max-width: 560px) { .colab-acoes .btn-compartilhar-whatsapp { font-size:13px; gap:3px; } .btn-compartilhar-whatsapp svg { width:15px; height:15px; flex-basis:15px; } }

@@ -1,4 +1,10 @@
 import { apiFetch, atualizarSessao, obterSessao, temSessaoMaster, temSessaoColaborador, ehPaginaMaster } from "./auth.js";
+import { listaDemandas, normalizarDemanda } from "./demandas-comum.js";
+import { registrarServiceWorker } from "./pwa.js";
+
+/* PWA: registra o service worker (app shell + push) em toda tela
+   que usa o ui.js. Falha aqui nunca quebra a tela. */
+registrarServiceWorker();
 
 export function escapeHTML(valor) {
   return String(valor ?? "").replace(/[&<>"']/g, (caractere) => ({
@@ -143,6 +149,8 @@ export function renderizarPerfil(colab) {
 let geracaoAvisos = 0;
 let avisosEtaBuscando = false;
 let notificacaoBuscando = false;
+let avisoDemandasBuscando = false;
+let avisoDemandasTimer = null;
 function loginVisivel() {
   return ["telaLogin", "telaLoginMaster"].some((id) => {
     const el = document.getElementById(id);
@@ -166,6 +174,11 @@ export function limparAvisosAutenticados() {
   });
   avisosEtaBuscando = false;
   notificacaoBuscando = false;
+  avisoDemandasBuscando = false;
+  if (avisoDemandasTimer) clearTimeout(avisoDemandasTimer);
+  avisoDemandasTimer = null;
+  // Saiu: a próxima pessoa a logar neste aparelho vê as demandas dela.
+  sessionStorage.removeItem("portal_demandas_vistas");
 }
 document.addEventListener("portal:sessao-limpa", () => {
   if (!temSessaoDoContexto()) limparAvisosAutenticados();
@@ -603,6 +616,73 @@ export async function mostrarNotificacaoMensagens(destino = "") {
   document.body.appendChild(aviso);
 }
 
+/* ============================================
+   AVISO DE DEMANDA NOVA (Suas Demandas)
+   Ao logar / abrir tela logada, se houver demanda pendente
+   ainda não vista nesta sessão, o operador avisa com
+   navio/OS/atividade e leva para Suas Demandas.
+   Nunca na tela de login; falha da API não quebra a tela.
+   ============================================ */
+function demandasVistas() {
+  try {
+    const lista = JSON.parse(sessionStorage.getItem("portal_demandas_vistas") || "[]");
+    return new Set(Array.isArray(lista) ? lista.map(String) : []);
+  } catch { return new Set(); }
+}
+
+export async function mostrarAvisoDemandas(tentativa = 0) {
+  if (ehPaginaMaster() || !temSessaoColaborador() || avisoDemandasBuscando) return;
+  if (window.location.pathname.endsWith("/demandas.html")) return;
+  // Sem checar a tela de login aqui: no login, a chamada acontece
+  // um instante antes de o menu aparecer; quem protege a exibição
+  // é o podeMostrarAvisoAutenticado depois da busca.
+  const geracao = geracaoAvisos;
+  avisoDemandasBuscando = true;
+  let pendentes = [];
+  try {
+    const dados = await apiFetch("/demandas/minhas", { semSpinner: true });
+    pendentes = listaDemandas(dados).map(normalizarDemanda)
+      .filter((d) => d.pendente && d.id !== null);
+  } catch {
+    return; // aviso é complementar: sem ele, a tela segue normal
+  } finally {
+    avisoDemandasBuscando = false;
+  }
+  if (!podeMostrarAvisoAutenticado(geracao)) return;
+  const vistas = demandasVistas();
+  const novas = pendentes.filter((d) => !vistas.has(String(d.id)));
+  if (!novas.length) return;
+  // Outro aviso do operador na tela (ex.: foto de perfil): espera
+  // um pouco e tenta de novo, sem marcar a demanda como vista.
+  if (document.getElementById("avisoOperador")) {
+    if (tentativa < 6) {
+      avisoDemandasTimer = setTimeout(() => mostrarAvisoDemandas(tentativa + 1), 5000);
+    }
+    return;
+  }
+  const primeira = novas[0];
+  const navio = String(primeira.navio || "").replace(/^\s*(MV|MT)\s+/i, "");
+  const linhas = [
+    navio ? `🚢 MV ${escapeHTML(navio)}` : "",
+    primeira.os ? `OS ${escapeHTML(primeira.os)}` : "",
+    primeira.servico ? escapeHTML(primeira.servico) : "",
+  ].filter(Boolean).join("<br>");
+  const extras = novas.length > 1
+    ? `<br>…e mais ${novas.length - 1} demanda(s) pendente(s).` : "";
+  await mostrarAvisoOperador(
+    `👷🏻‍♂️ Você tem demanda nova direcionada para você!<br>${linhas}${extras}`,
+    {
+      acao: {
+        rotulo: "📋 Abrir Suas Demandas",
+        executar: () => { window.location.href = prefixoTelas() + "demandas.html"; },
+      },
+    });
+  if (document.getElementById("avisoOperador")) {
+    novas.forEach((d) => vistas.add(String(d.id)));
+    sessionStorage.setItem("portal_demandas_vistas", JSON.stringify([...vistas]));
+  }
+}
+
 /* Telas logadas: aviso de ETA + notificação de mensagens
    entram sozinhos (menu e módulos). Estoque público e
    callback do OAuth ficam de fora. */
@@ -614,7 +694,10 @@ function iniciarAvisosLogado() {
   // mostrarAvisosEta/mostrarNotificacaoMensagens apos entrar.
   const naLogin = pagina.endsWith("/") || pagina.endsWith("/index.html");
   if (naLogin && !temSessaoColaborador()) return;
-  if (!ehPaginaMaster()) mostrarAvisosEta();
+  if (!ehPaginaMaster()) {
+    mostrarAvisosEta();
+    mostrarAvisoDemandas();
+  }
   mostrarNotificacaoMensagens();
 }
 if (document.readyState === "loading") {

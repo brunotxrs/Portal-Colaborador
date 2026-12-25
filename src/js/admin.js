@@ -585,11 +585,11 @@ async function abrirEpiColaborador(usuario) {
         — ${new Date(mov.criado_em).toLocaleString("pt-BR")}
         <button type="button" class="btn-icone" data-excluir-mov="${escapeHTML(mov.id)}" title="Excluir movimentação">🗑️</button>
         ${(mov.itens || []).map((item) => `
-          <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+          <div style="display:flex;gap:20px;align-items:center;margin-top:12px;flex-wrap:wrap">
             <span style="flex:1">${escapeHTML(item.codigo)} - ${escapeHTML(item.nome)}</span>
             <input type="number" min="1" value="${escapeHTML(item.quantidade)}"
               id="qtd-${escapeHTML(mov.id)}-${escapeHTML(item.epiId)}" style="width:70px">
-            <button type="button" data-salvar-qtd="${escapeHTML(mov.id)}"
+            <button type="button" class="btn-icone" data-salvar-qtd="${escapeHTML(mov.id)}"
               data-epi="${escapeHTML(item.epiId)}" title="Corrigir quantidade">💾</button>
           </div>`).join("")}
       </div>`).join("");

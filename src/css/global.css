@@ -64,6 +64,36 @@ body {
 }
 .btn-secundario:hover { background: #3c4043; }
 
+/* Botoes de acao de tabelas/listas (ajuste 24/12/2026): tamanho do
+   preview aprovado (pilula larga, ~3.25rem de altura) e espacamento
+   ainda maior entre vizinhos (1.25rem), p/ nao clicar no botao ao
+   lado em celular, tablet e desktop. Vale p/ Master, Administracao
+   e todas as tabelas/listas com acoes proximas (.btn-icone). */
+.btn-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.5rem;
+  min-height: 3.25rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--azul);
+  border-radius: 0.75rem;
+  background: #eef4fe;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.btn-icone:hover:not(:disabled) { background: #dbeafe; }
+.btn-icone:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.btn-icone:disabled { opacity: 0.35; cursor: not-allowed; }
+/* Grupo de acoes lado a lado numa celula de tabela */
+.acoes-tabela {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: center;
+}
+
 /* ============================================
    FORMULÁRIOS
    ============================================ */
@@ -176,7 +206,7 @@ input[readonly] {
 
 .modal-acoes {
   display: flex;
-  gap: 0.625rem;
+  gap: 1.25rem;
   margin-top: 0.625rem;
 }
 .modal-acoes .btn {
@@ -491,5 +521,5 @@ input[type="date"], input[type="month"], input[type="email"], textarea {
   }
 }
 
-.btn-compartilhar-whatsapp { align-items:center; justify-content:center; gap:5px; color:#128c4a; font-size:12px; font-weight:700; line-height:1.1; white-space:normal; overflow-wrap:anywhere; max-width:100%; }
+.btn-compartilhar-whatsapp { min-height:3.25rem; align-items:center; justify-content:center; gap:5px; color:#128c4a; font-size:14px; font-weight:700; line-height:1.1; white-space:normal; overflow-wrap:anywhere; max-width:100%; }
 .btn-compartilhar-whatsapp svg { width:17px; height:17px; flex:0 0 17px; }

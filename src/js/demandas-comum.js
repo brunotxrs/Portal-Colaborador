@@ -1,0 +1,101 @@
+/* Formato comum das demandas (Suas Demandas / Daily / aviso).
+   Contrato API:
+   - POST   /daily-update/demandas        { itemId, colaboradorId } (líder)
+   - GET    /demandas/minhas              -> { demandas: [...] }
+   - GET    /daily-update/demandas        -> { demandas: [...] } (líder)
+   - PATCH  /demandas/:id/concluir
+   - PATCH  /demandas/:id/nao-concluir    { motivo }
+   Os campos abaixo aceitam camelCase e snake_case para não
+   quebrar a tela se a API nomear um campo de outro jeito;
+   o relatório de entrega lista o que foi assumido. */
+
+export function listaDemandas(dados) {
+  if (Array.isArray(dados)) return dados;
+  if (Array.isArray(dados?.demandas)) return dados.demandas;
+  if (Array.isArray(dados?.itens)) return dados.itens;
+  return [];
+}
+
+function texto(...valores) {
+  for (const valor of valores) {
+    if (valor !== undefined && valor !== null && String(valor).trim() !== "") {
+      return String(valor).trim();
+    }
+  }
+  return "";
+}
+
+export function normalizarDemanda(bruta = {}) {
+  const statusBruto = texto(bruta.status, bruta.situacao).toUpperCase();
+  const concluida = /CONCLU|ATENDID|REALIZAD|FINALIZAD/.test(statusBruto)
+    && !/NAO|NÃO/.test(statusBruto);
+  const naoConcluida = /NAO|NÃO/.test(statusBruto)
+    || statusBruto === "CANCELADA" || statusBruto === "CANCELADO";
+  return {
+    id: bruta.id ?? bruta.demandaId ?? bruta.demanda_id ?? null,
+    itemId: bruta.itemId ?? bruta.item_id ?? bruta.moldeId ?? bruta.molde_id
+      ?? bruta.osId ?? bruta.os_id ?? null,
+    navio: texto(bruta.navio, bruta.nomeNavio, bruta.vessel),
+    os: texto(bruta.os, bruta.osEqt, bruta.os_eqt),
+    servico: texto(bruta.servico, bruta.atividade, bruta.service),
+    cliente: texto(bruta.cliente, bruta.client),
+    porto: texto(bruta.porto, bruta.local, bruta.place),
+    eta: texto(bruta.eta, bruta.ata),
+    etb: texto(bruta.etb, bruta.atb),
+    etc: texto(bruta.etc, bruta.ets),
+    status: statusBruto || "PENDENTE",
+    pendente: !concluida && !naoConcluida,
+    concluida,
+    naoConcluida,
+    motivo: texto(bruta.motivo, bruta.motivoNaoConclusao, bruta.motivo_nao_conclusao,
+      bruta.motivoNaoAtendido, bruta.motivo_nao_atendido),
+    colaboradorId: bruta.colaboradorId ?? bruta.colaborador_id ?? bruta.usuarioId
+      ?? bruta.usuario_id ?? null,
+    colaboradorNome: texto(bruta.colaboradorNome, bruta.colaborador_nome,
+      bruta.nomeColaborador, bruta.colaborador?.nome, bruta.usuario?.nome),
+    direcionadoPorNome: texto(bruta.direcionadoPorNome, bruta.direcionado_por_nome,
+      bruta.liderNome, bruta.lider_nome),
+    criadoEm: texto(bruta.criadoEm, bruta.criado_em, bruta.createdAt, bruta.created_at),
+    concluidoEm: texto(bruta.concluidoEm, bruta.concluido_em, bruta.finalizadoEm,
+      bruta.finalizado_em),
+  };
+}
+
+/* Data do Daily ("26/12/2026 AM", "26/12", ISO) -> Date à meia-noite
+   local, ou null. Sem ano: assume o ano corrente, ajustando a
+   virada de ano (dezembro visto em janeiro e vice-versa). */
+export function dataDailyParaDia(valor, referencia = new Date()) {
+  const s = String(valor || "").trim();
+  if (!s || s === "-") return null;
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+  const m = s.match(/(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?/);
+  if (!m) return null;
+  const dia = Number(m[1]);
+  const mes = Number(m[2]);
+  if (dia < 1 || dia > 31 || mes < 1 || mes > 12) return null;
+  let ano = m[3] ? (Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]))
+    : referencia.getFullYear();
+  if (!m[3] && mes < referencia.getMonth() + 1 - 6) ano += 1;
+  if (!m[3] && mes > referencia.getMonth() + 1 + 6) ano -= 1;
+  const data = new Date(ano, mes - 1, dia);
+  return Number.isNaN(data.getTime()) ? null : data;
+}
+
+export function hojeMeiaNoite(referencia = new Date()) {
+  return new Date(referencia.getFullYear(), referencia.getMonth(), referencia.getDate());
+}
+
+/* Conclusão só depois de passar o dia do ETC (hoje > dia do ETC).
+   Sem ETC legível, devolve null: quem decide é a API. */
+export function podeConcluirDemanda(demanda, referencia = new Date()) {
+  const etc = dataDailyParaDia(demanda?.etc, referencia);
+  if (!etc) return null;
+  return hojeMeiaNoite(referencia) > etc;
+}
+
+export function rotuloStatusDemanda(demanda) {
+  if (demanda.concluida) return "✅ Concluída";
+  if (demanda.naoConcluida) return "❌ Não concluída";
+  return "⏳ Pendente";
+}

@@ -60,10 +60,11 @@ async function carregarBases() {
         `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${lider?.ativacaoPendente || codigoAtivacao ? "Pendente" : lider ? "Ativado" : "-"}</td>` +
         `<td style="border:1px solid #ddd;padding:8px"></td>`;
       if (lider) {
-        const acoes = tr.lastElementChild;
+        const acoes = document.createElement("div"); acoes.className = "base-acoes";
+        tr.lastElementChild.appendChild(acoes);
         if (lider.ativacaoPendente || codigoAtivacao) {
-          const btn=document.createElement("button"); btn.type="button"; btn.className="btn-compartilhar-whatsapp"; btn.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9.4 3 4 8.3 4 14.9c0 2.3.7 4.5 1.9 6.4L4 29l7.9-2c1.2.7 2.6 1 4.1 1 6.6 0 12-5.3 12-11.9S22.6 3 16 3Zm5.8 16.9c-.3.8-1.5 1.5-2.1 1.6-.5.1-1.2.2-3.8-.8-3.2-1.3-5.3-4.6-5.4-4.8-.2-.2-1.3-1.8-1.3-3.4s.8-2.4 1.1-2.7c.3-.3.6-.4.9-.4h.6c.2 0 .5-.1.7.6l1 2.4c.1.2.1.4 0 .6l-.4.7-.4.5c-.1.2-.3.4-.1.7.1.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.3 1.5Z"/></svg><span>Compartilhar</span>';
-          btn.title="Compartilhar link de primeiro acesso do líder no WhatsApp"; btn.setAttribute("aria-label", btn.title); btn.style.cssText="display:flex;margin:0 auto 4px";
+          const btn=document.createElement("button"); btn.type="button"; btn.className="btn-icone btn-compartilhar-whatsapp"; btn.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9.4 3 4 8.3 4 14.9c0 2.3.7 4.5 1.9 6.4L4 29l7.9-2c1.2.7 2.6 1 4.1 1 6.6 0 12-5.3 12-11.9S22.6 3 16 3Zm5.8 16.9c-.3.8-1.5 1.5-2.1 1.6-.5.1-1.2.2-3.8-.8-3.2-1.3-5.3-4.6-5.4-4.8-.2-.2-1.3-1.8-1.3-3.4s.8-2.4 1.1-2.7c.3-.3.6-.4.9-.4h.6c.2 0 .5-.1.7.6l1 2.4c.1.2.1.4 0 .6l-.4.7-.4.5c-.1.2-.3.4-.1.7.1.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.3 1.5Z"/></svg><span>Compartilhar</span>';
+          btn.title="Compartilhar link de primeiro acesso do líder no WhatsApp"; btn.setAttribute("aria-label", btn.title);
           btn.addEventListener("click", async () => {
             let codigo = codigosAtivacaoLideres[lider.id];
             try {
@@ -87,8 +88,8 @@ async function carregarBases() {
           acoes.appendChild(btn);
         }
         for (const [icone,titulo,fn] of [["🔄","Atualizar líder / gerar novo código de ativação",atualizarLider],["🔑","Remover senha do líder (ele cria nova)",removerSenhaLider],["🗑️","Excluir líder",excluirLider]]) {
-          const btn=document.createElement("button"); btn.type="button"; btn.textContent=icone; btn.title=titulo;
-          btn.style.cssText="display:block;margin:0 auto 4px"; btn.addEventListener("click",()=>fn(lider)); acoes.appendChild(btn);
+          const btn=document.createElement("button"); btn.type="button"; btn.className="btn-icone"; btn.textContent=icone; btn.title=titulo; btn.setAttribute("aria-label",titulo);
+          btn.addEventListener("click",()=>fn(lider)); acoes.appendChild(btn);
         }
       }
       tbody.appendChild(tr);

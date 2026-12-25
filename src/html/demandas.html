@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon/favicon-16x16.png">
+  <link rel="shortcut icon" href="../assets/favicon/favicon-login.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/favicon/apple-touch-icon.png">
+  <link rel="manifest" href="../../manifest.json">
+  <meta name="theme-color" content="#1a2b4c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Portal do Colaborador">
+  <title>Suas Demandas</title>
+  <link rel="stylesheet" href="../css/demandas.css">
+</head>
+<body>
+  <div class="wrapper">
+    <div class="container">
+      <div class="topo-modulo">
+        <a href="../../index.html" class="btn-voltar">⬅ Voltar ao Menu</a>
+        <h1>👷 Suas Demandas</h1>
+        <p class="subtitle">Atividades direcionadas pelo líder a partir do Daily Update</p>
+      </div>
+
+      <div class="form-group">
+        <label>Colaborador <span class="badge-valido">✅ Ativo</span></label>
+        <div class="perfil-box">
+          <div class="avatar-inicial" id="avatarInicial">?</div>
+          <img class="avatar hidden" id="avatarFoto" alt="Foto do colaborador">
+          <div class="perfil-info">
+            <div class="perfil-nome" id="perfilNome">—</div>
+            <div class="perfil-codigo" id="perfilCodigo">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="mensagem" class="mensagem"></div>
+
+      <details class="card" open>
+        <summary>📋 Demandas direcionadas para você</summary>
+        <p class="ajuda">✅ conclui a demanda (só depois de passar o dia do ETC) e ❌ registra que não foi concluída, com o motivo.</p>
+        <div id="listaMinhasDemandas"><p class="ajuda">Carregando...</p></div>
+        <div class="acoes">
+          <button class="btn btn-secundario" id="btnAtualizarDemandas" type="button">🔄 Atualizar lista</button>
+        </div>
+      </details>
+
+      <details class="card hidden" id="cardDemandasBase">
+        <summary>👷🏻‍♂️ Demandas direcionadas na base (líder)</summary>
+        <p class="ajuda">Acompanhe o que já foi direcionado a partir do molde do Daily Update e o retorno de cada colaborador.</p>
+        <div id="listaDemandasBase"><p class="ajuda">Carregando...</p></div>
+      </details>
+
+      <details class="card" id="cardNotificacoes">
+        <summary>🔔 Notificações e aplicativo</summary>
+        <p class="ajuda" id="textoNotificacoes">Ative as notificações para ser avisado neste aparelho quando uma demanda nova for direcionada para você ou quando houver ETA próximo.</p>
+        <div class="acoes">
+          <button class="btn" id="btnAtivarPush" type="button">🔔 Ativar notificações</button>
+          <button class="btn btn-secundario hidden" id="btnDesativarPush" type="button">Desativar notificações</button>
+          <button class="btn btn-secundario hidden" id="btnInstalarApp" type="button">📲 Instalar o Portal neste aparelho</button>
+        </div>
+        <p class="ajuda" id="ajudaInstalar">Se o botão de instalar não aparecer, use o menu do navegador e toque em “Adicionar à tela inicial” / “Instalar app”.</p>
+      </details>
+    </div>
+  </div>
+
+  <portal-footer titulo="Suas Demandas"></portal-footer>
+
+  <div id="modalConfirmacao" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3 id="modalTitulo">Confirmar</h3>
+      <p id="modalTexto" class="modal-sub"></p>
+      <div class="form-group hidden" id="grupoMotivo">
+        <label for="motivoNaoConclusao">Motivo de não concluída *</label>
+        <textarea id="motivoNaoConclusao" rows="3" placeholder="Ex.: navio cancelou o atendimento / não fui acionado"></textarea>
+      </div>
+      <p id="modalErro" class="ajuda" style="color:#c5221f;font-weight:600"></p>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnModalCancelar" type="button">Cancelar</button>
+        <button class="btn" id="btnModalConfirmar" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../js/demandas.js"></script>
+</body>
+</html>

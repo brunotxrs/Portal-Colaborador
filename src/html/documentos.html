@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon/favicon-16x16.png">
+  <link rel="shortcut icon" href="../assets/favicon/favicon-login.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/favicon/apple-touch-icon.png">
+  <link rel="manifest" href="../../manifest.json">
+  <meta name="theme-color" content="#1a2b4c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Portal do Colaborador">
+  <title>Documentos</title>
+  <link rel="stylesheet" href="../css/documentos.css">
+</head>
+<body>
+  <div class="wrapper">
+    <div class="container">
+      <div class="topo-modulo">
+        <a href="../../index.html" class="btn-voltar">⬅ Voltar ao Menu</a>
+        <h1>🗂️ Documentos</h1>
+        <p class="subtitle">Una PDFs e digitalize documentos com a câmera, direto no aparelho</p>
+      </div>
+
+      <div class="form-group">
+        <label>Colaborador <span class="badge-valido">✅ Ativo</span></label>
+        <div class="perfil-box">
+          <div class="avatar-inicial" id="avatarInicial">?</div>
+          <img class="avatar hidden" id="avatarFoto" alt="Foto do colaborador">
+          <div class="perfil-info">
+            <div class="perfil-nome" id="perfilNome">—</div>
+            <div class="perfil-codigo" id="perfilCodigo">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="mensagem" class="mensagem"></div>
+
+      <details class="card" open>
+        <summary>🔗 Unir PDFs em um só</summary>
+        <p class="ajuda">Escolha os PDFs, confira a ordem (use ↑ e ↓ para ordenar) e gere um arquivo único para baixar ou compartilhar. Tudo é feito neste aparelho, sem enviar os arquivos para servidor.</p>
+        <div class="form-group">
+          <label for="arquivosPdf">Arquivos PDF</label>
+          <input type="file" id="arquivosPdf" accept="application/pdf,.pdf" multiple>
+        </div>
+        <div id="listaPdfs"><p class="ajuda">Nenhum PDF escolhido ainda.</p></div>
+        <div class="form-group">
+          <label for="nomePdfUnido">Nome do PDF gerado</label>
+          <input type="text" id="nomePdfUnido" value="documentos-unidos.pdf">
+        </div>
+        <div class="acoes">
+          <button class="btn" id="btnUnirPdfs" type="button">🔗 Gerar PDF único</button>
+          <button class="btn btn-secundario hidden" id="btnLimparPdfs" type="button">Limpar lista</button>
+        </div>
+        <div id="resultadoUniao" class="resultado-pdf hidden"></div>
+      </details>
+
+      <details class="card" id="cardScanner">
+        <summary>📷 Scanner — digitalizar com a câmera</summary>
+        <p class="ajuda">Abra a câmera, fotografe cada página, ajuste recorte, giro e preto-e-branco, e gere um PDF com todas as páginas.</p>
+
+        <div class="acoes">
+          <button class="btn" id="btnAbrirCamera" type="button">📷 Abrir câmera</button>
+          <button class="btn btn-secundario hidden" id="btnFecharCamera" type="button">Fechar câmera</button>
+        </div>
+        <div class="form-group">
+          <label for="fotoPagina">Ou escolha uma foto já tirada</label>
+          <input type="file" id="fotoPagina" accept="image/*">
+        </div>
+
+        <div id="areaCamera" class="area-camera hidden">
+          <video id="videoCamera" autoplay playsinline muted></video>
+          <button class="btn" id="btnCapturar" type="button">📸 Capturar página</button>
+        </div>
+
+        <div id="editorPagina" class="editor-pagina hidden">
+          <h3>Página capturada — ajuste antes de adicionar</h3>
+          <canvas id="canvasPagina"></canvas>
+          <div class="grade-ajustes">
+            <div class="form-group">
+              <label for="ajusteModo">Modo</label>
+              <select id="ajusteModo">
+                <option value="pb" selected>Preto e branco (documento)</option>
+                <option value="cinza">Tons de cinza</option>
+                <option value="cor">Colorido</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ajusteContraste">Contraste</label>
+              <input type="range" id="ajusteContraste" min="-100" max="100" value="20">
+            </div>
+            <div class="form-group">
+              <label for="ajusteBrilho">Brilho</label>
+              <input type="range" id="ajusteBrilho" min="-100" max="100" value="0">
+            </div>
+          </div>
+          <p class="ajuda">Recorte simples: arraste para cortar as bordas da foto (em % de cada lado).</p>
+          <div class="grade-ajustes">
+            <div class="form-group">
+              <label for="recorteEsquerda">Esquerda</label>
+              <input type="range" id="recorteEsquerda" min="0" max="45" value="0">
+            </div>
+            <div class="form-group">
+              <label for="recorteDireita">Direita</label>
+              <input type="range" id="recorteDireita" min="0" max="45" value="0">
+            </div>
+            <div class="form-group">
+              <label for="recorteTopo">Topo</label>
+              <input type="range" id="recorteTopo" min="0" max="45" value="0">
+            </div>
+            <div class="form-group">
+              <label for="recorteBase">Base</label>
+              <input type="range" id="recorteBase" min="0" max="45" value="0">
+            </div>
+          </div>
+          <div class="acoes">
+            <button class="btn btn-secundario" id="btnGirarPagina" type="button">🔄 Girar 90°</button>
+            <button class="btn btn-secundario" id="btnDescartarPagina" type="button">Descartar captura</button>
+            <button class="btn" id="btnAdicionarPagina" type="button">➕ Adicionar página</button>
+          </div>
+        </div>
+
+        <h3 class="titulo-paginas">Páginas digitalizadas</h3>
+        <div id="listaPaginas"><p class="ajuda">Nenhuma página ainda. Capture a primeira página acima.</p></div>
+        <div class="form-group">
+          <label for="nomePdfScanner">Nome do PDF gerado</label>
+          <input type="text" id="nomePdfScanner" value="documento-digitalizado.pdf">
+        </div>
+        <div class="acoes">
+          <button class="btn" id="btnGerarPdfScanner" type="button">📄 Gerar PDF das páginas</button>
+          <button class="btn btn-secundario hidden" id="btnLimparPaginas" type="button">Limpar páginas</button>
+        </div>
+        <div id="resultadoScanner" class="resultado-pdf hidden"></div>
+      </details>
+    </div>
+  </div>
+
+  <portal-footer titulo="Documentos"></portal-footer>
+
+  <div id="modalConfirmacao" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3 id="modalTitulo">Confirmar</h3>
+      <p id="modalTexto" class="modal-sub"></p>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnModalCancelar" type="button">Cancelar</button>
+        <button class="btn" id="btnModalConfirmar" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="../js/documentos.js"></script>
+</body>
+</html>

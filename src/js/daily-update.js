@@ -1,8 +1,12 @@
 import { exigirLogin, apiFetch } from "./auth.js";
 import { mostrarMensagem, escapeHTML } from "./ui.js";
+import { listaDemandas, normalizarDemanda, dataDailyParaDia, hojeMeiaNoite }
+  from "./demandas-comum.js";
 
 let colaboradorAtual = null;
 let naviosMolde = [];
+let demandasBase = [];
+let colaboradoresBase = null;
 
 /* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
 async function chamarApi(caminho, opcoes = {}) {
@@ -89,6 +93,57 @@ function interpretarData(bruto, dataReport = new Date()) {
   if (m[4]) texto += ` ${String(+m[4]).padStart(2, "0")}:${m[5]}`;
   else if (m[6]) texto += ` ${m[6].toUpperCase()}`;
   return { texto, data };
+}
+
+/* ETA/ETB vencidos (hoje > dia da data) já aconteceram:
+   viram ATA/ATB e perdem o AGW WP (não aguarda confirmação).
+   ETC futuro (e o de hoje) mantém sigla e AGW WP. */
+function dataVencida(valor, hoje = new Date()) {
+  const dia = dataDailyParaDia(valor, hoje);
+  return Boolean(dia && hojeMeiaNoite(hoje) > dia);
+}
+
+function semAgwWp(valor) {
+  return String(valor || "")
+    .replace(/\bAGW\s*\/?\s*WP\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/[\s\-–—,;]+$/, "")
+    .trim();
+}
+
+function rotuloEValorData(campo, valor) {
+  const texto = String(valor || "").trim();
+  if (!texto) return { rotulo: campo, valor: "—" };
+  if ((campo === "ETA" || campo === "ETB") && dataVencida(texto)) {
+    return { rotulo: campo === "ETA" ? "ATA" : "ATB", valor: semAgwWp(texto) };
+  }
+  return { rotulo: campo, valor: texto };
+}
+
+/* Aplica a regra no texto gerado pela API (*ETA:* ... AGW WP). */
+function ajustarDatasVencidasTexto(texto) {
+  return String(texto || "").split("\n").map((linha) => {
+    const m = linha.match(/^(\s*\*?)(ETA|ETB)(\s*:\*?\s*)(.+)$/);
+    if (!m || !dataVencida(m[4])) return linha;
+    const rotulo = m[2] === "ETA" ? "ATA" : "ATB";
+    return `${m[1]}${rotulo}${m[3]}${semAgwWp(m[4])}`;
+  }).join("\n");
+}
+
+/* Ordem do molde = ordem do gerar update: data (ETA/ATA, com
+   ETB/ETC de reserva) mais próxima primeiro; sem data vai ao fim. */
+function chaveOrdemMolde(bloco) {
+  const dia = dataDailyParaDia(bloco.eta)
+    || dataDailyParaDia(bloco.etb)
+    || dataDailyParaDia(bloco.etc);
+  return dia ? dia.getTime() : Number.POSITIVE_INFINITY;
+}
+
+function ordenarBlocosMolde(blocos) {
+  return [...blocos].sort((a, b) =>
+    chaveOrdemMolde(a) - chaveOrdemMolde(b)
+    || String(a.navio || "").localeCompare(String(b.navio || ""))
+    || String(a.os || "").localeCompare(String(b.os || "")));
 }
 
 const STATUS_MAP = { ETA: "AWAITING", LDG: "LOADING", DIS: "DISCHARGING", SLD: "SAILED", ATB: "BERTHED" };
@@ -225,12 +280,24 @@ function resultadoMolde(b) {
   return "";
 }
 
+async function carregarDemandasBase() {
+  try {
+    const dados = await chamarApi("/daily-update/demandas", { semSpinner: true });
+    demandasBase = listaDemandas(dados).map(normalizarDemanda);
+  } catch {
+    demandasBase = []; // direcionamento é complementar ao molde
+  }
+}
+
 async function carregarMolde() {
-  const { navios } = await chamarApi("/daily-update/navios");
+  const [{ navios }] = await Promise.all([
+    chamarApi("/daily-update/navios"),
+    carregarDemandasBase(),
+  ]);
   naviosMolde = navios || [];
   const lista = $("listaMolde");
-  const blocos = naviosMolde.flatMap((n) =>
-    (n.os || []).map((o) => ({ navio: n.nome, ...o })));
+  const blocos = ordenarBlocosMolde(naviosMolde.flatMap((n) =>
+    (n.os || []).map((o) => ({ navio: n.nome, ...o }))));
   if (!blocos.length) {
     lista.innerHTML = '<p class="ajuda">Nenhum navio/OS no molde ainda. Cadastre acima.</p>';
     return;
@@ -240,17 +307,32 @@ async function carregarMolde() {
     const resultado = resultadoMolde(b);
     const motivo = b.motivo || b.motivoNaoAtendido || b.motivo_nao_atendido || "";
     const rotulo = `${b.navio} (${b.os})`;
+    const eta = rotuloEValorData("ETA", b.eta);
+    const etb = rotuloEValorData("ETB", b.etb);
+    const demanda = demandasBase
+      .filter((d) => String(d.itemId) === String(b.id))
+      .sort((x, y) => Number(y.pendente) - Number(x.pendente))[0];
+    const rotuloDemanda = demanda
+      ? `<div class="demanda-molde ${demanda.pendente ? "pendente" : demanda.concluida ? "concluida" : "nao-concluida"}">` +
+        `👷 ${escapeHTML(demanda.colaboradorNome || "Colaborador")} · ` +
+        `${demanda.pendente ? "⏳ demanda pendente" : demanda.concluida ? "✅ demanda concluída" : "❌ demanda não concluída"}` +
+        `${demanda.naoConcluida && demanda.motivo ? ` — ${escapeHTML(demanda.motivo)}` : ""}</div>`
+      : "";
     return `
     <div class="os-item">
       <div class="info"><strong>MV ${escapeHTML(b.navio)}</strong> — ${escapeHTML(b.os)}
         <div class="ajuda">${escapeHTML(b.servico || "")} · ${escapeHTML(b.cliente || "—")} ·
-        ${escapeHTML(b.status || "")} · ETA ${escapeHTML(b.eta || "—")} ·
-        ETB ${escapeHTML(b.etb || "—")} · ETC ${escapeHTML(b.etc || "—")}</div>
+        ${escapeHTML(b.status || "")} · ${eta.rotulo} ${escapeHTML(eta.valor)} ·
+        ${etb.rotulo} ${escapeHTML(etb.valor)} · ETC ${escapeHTML(b.etc || "—")}</div>
+        ${rotuloDemanda}
         ${resultado ? `<div class="resultado-molde ${resultado}">
           ${resultado === "atendido" ? "✅ Atendido" : "❌ Não atendido"}${motivo ? ` — ${escapeHTML(motivo)}` : ""}
         </div>` : '<div class="ajuda">Selecione ✅ atendido ou ❌ não atendido para poder excluir.</div>'}
       </div>
       <div class="os-acoes">
+        <button type="button" class="btn-icone" data-direcionar-os="${escapeHTML(b.id)}"
+          data-rotulo="${escapeHTML(rotulo)}"
+          title="Direcionar demanda para um colaborador" aria-label="Direcionar ${escapeHTML(rotulo)} para um colaborador">👷🏻‍♂️</button>
         <button type="button" class="btn-icone" data-editar-os="${escapeHTML(b.id)}"
           data-rotulo="${escapeHTML(rotulo)}"
           title="Atualizar/corrigir este molde" aria-label="Atualizar ${escapeHTML(rotulo)}">🔄</button>
@@ -269,6 +351,9 @@ async function carregarMolde() {
       </div>
     </div>`;
   }).join("");
+  lista.querySelectorAll("[data-direcionar-os]").forEach((btn) => {
+    btn.addEventListener("click", () => abrirDirecionarDemanda(btn.dataset.direcionarOs));
+  });
   lista.querySelectorAll("[data-editar-os]").forEach((btn) => {
     btn.addEventListener("click", () => editarOs(btn.dataset.editarOs));
   });
@@ -329,6 +414,104 @@ async function concluirOs(btn) {
   } catch (err) {
     mostrarMensagem("mensagem", "❌ " + err.message, "erro");
     btn.disabled = false;
+  }
+}
+
+/* ===== Direcionar demanda (👷🏻‍♂️ por OS, só líder) =====
+   POST /daily-update/demandas { itemId, colaboradorId }.
+   itemId é o id do item/OS do molde já usado no front
+   (data-editar-os / data-excluir-os / PUT /daily-update/os/:id). */
+let demandaItemId = null;
+
+async function carregarColaboradoresBase() {
+  if (colaboradoresBase) return colaboradoresBase;
+  const { usuarios } = await chamarApi("/usuarios");
+  colaboradoresBase = (usuarios || [])
+    .filter((u) => u && u.id !== undefined && u.id !== null)
+    .sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || "")));
+  return colaboradoresBase;
+}
+
+async function abrirDirecionarDemanda(itemId) {
+  const bloco = naviosMolde.flatMap((n) =>
+    (n.os || []).map((o) => ({ navio: n.nome, ...o })))
+    .find((b) => String(b.id) === String(itemId));
+  if (!bloco) {
+    return mostrarMensagem("mensagem", "OS do molde não encontrada para direcionar.", "erro");
+  }
+  demandaItemId = bloco.id;
+  const modal = $("modalDirecionarDemanda");
+  const select = $("direcionarColaborador");
+  const erro = $("direcionarErro");
+  erro.textContent = "";
+  const pendente = demandasBase.find((d) =>
+    String(d.itemId) === String(bloco.id) && d.pendente);
+  $("direcionarInfo").textContent =
+    `MV ${bloco.navio} (${bloco.os})${bloco.servico ? ` — ${bloco.servico}` : ""}` +
+    `${bloco.etc ? ` · ETC ${bloco.etc}` : ""}. ` +
+    "A demanda cai no card Suas Demandas do colaborador, com aviso ao logar." +
+    (pendente
+      ? ` Atenção: já há demanda pendente desta OS para ${pendente.colaboradorNome || "um colaborador"}.`
+      : "");
+  select.innerHTML = '<option value="">Carregando colaboradores...</option>';
+  select.disabled = true;
+  modal.classList.remove("hidden");
+  try {
+    const colaboradores = await carregarColaboradoresBase();
+    if (!colaboradores.length) {
+      select.innerHTML = '<option value="">Nenhum colaborador na base</option>';
+      erro.textContent = "Cadastre um colaborador na Administração antes de direcionar.";
+      return;
+    }
+    select.innerHTML = '<option value="">Selecione o colaborador</option>' +
+      colaboradores.map((u) =>
+        `<option value="${escapeHTML(u.id)}">${escapeHTML(u.nome || "—")}` +
+        `${u.codigo ? ` (matrícula ${escapeHTML(u.codigo)})` : ""}` +
+        `${u.funcao ? ` — ${escapeHTML(u.funcao)}` : ""}</option>`).join("");
+    select.disabled = false;
+    select.focus();
+  } catch (err) {
+    select.innerHTML = '<option value="">Erro ao carregar</option>';
+    erro.textContent = "Não foi possível carregar os colaboradores da base: " + err.message;
+  }
+}
+
+function fecharDirecionarDemanda() {
+  $("modalDirecionarDemanda").classList.add("hidden");
+  demandaItemId = null;
+}
+
+async function confirmarDirecionarDemanda() {
+  const select = $("direcionarColaborador");
+  const erro = $("direcionarErro");
+  const colaboradorIdBruto = select.value;
+  if (!demandaItemId) return fecharDirecionarDemanda();
+  if (!colaboradorIdBruto) {
+    erro.textContent = "Selecione o colaborador que vai receber a demanda.";
+    select.focus();
+    return;
+  }
+  const colaboradorId = /^\d+$/.test(colaboradorIdBruto)
+    ? Number(colaboradorIdBruto) : colaboradorIdBruto;
+  const nomeColaborador = select.options[select.selectedIndex]?.textContent || "colaborador";
+  const btn = $("btnConfirmarDirecionar");
+  btn.disabled = true;
+  btn.textContent = "Direcionando...";
+  try {
+    await chamarApi("/daily-update/demandas", {
+      method: "POST",
+      body: JSON.stringify({ itemId: demandaItemId, colaboradorId }),
+    });
+    fecharDirecionarDemanda();
+    mostrarMensagem("mensagem",
+      `✅ Demanda direcionada para ${nomeColaborador}. Ela aparece em Suas Demandas dele(a), com aviso ao logar.`,
+      "sucesso");
+    await carregarMolde();
+  } catch (err) {
+    erro.textContent = "Não foi possível direcionar: " + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "👷🏻‍♂️ Direcionar";
   }
 }
 
@@ -554,7 +737,8 @@ function renderPendencias(pendencias = []) {
 async function gerar() {
   try {
     const res = await chamarApi("/daily-update/gerar", { method: "POST", body: "{}" });
-    $("saida").value = res.texto || "";
+    // ETA/ETB vencidos viram ATA/ATB sem AGW WP também no texto final.
+    $("saida").value = ajustarDatasVencidasTexto(res.texto || "");
     renderPendencias(res.pendencias || []);
     mostrarMensagem("mensagem",
       `✅ Update gerado com ${res.totalBlocos} OS.` +
@@ -582,6 +766,11 @@ window.addEventListener("DOMContentLoaded", async () => {
   } else {
     $("avatarInicial").textContent = (colaboradorAtual.nome || "?").trim().charAt(0).toUpperCase();
   }
+  $("btnCancelarDirecionar").addEventListener("click", fecharDirecionarDemanda);
+  $("btnConfirmarDirecionar").addEventListener("click", confirmarDirecionarDemanda);
+  $("modalDirecionarDemanda").addEventListener("click", (event) => {
+    if (event.target.id === "modalDirecionarDemanda") fecharDirecionarDemanda();
+  });
   $("btnSalvarOs").addEventListener("click", salvarOs);
   $("btnCancelarEdicaoOs").addEventListener("click", limparFormularioMolde);
   $("btnImportarLineup").addEventListener("click", importarLineup);

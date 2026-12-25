@@ -78,6 +78,9 @@ let colaboradorAtual = null;
 let jornadaAtual = null;
 let feriados = [];
 let lancamentos = [];
+/* Dia raiz em atualização: os dias gerados por ele podem ser
+   mantidos como destino do remanejamento ao salvar de novo. */
+let lancamentoRaizEditando = null; // { id, dataISO }
 
 window.addEventListener("DOMContentLoaded", async () => {
   colaboradorAtual = exigirLogin("../../index.html");
@@ -112,7 +115,12 @@ window.addEventListener("DOMContentLoaded", async () => {
   bind("btnVerEspelho", "click", abrirEspelho);
   bind("btnVerFreelance", "click", abrirFreelance);
   bind("lancAcaoExtra", "change", toggleRemanejar);
-  bind("lancData", "change", () => { popularRemanejar(); });
+  bind("lancData", "change", (evento) => {
+    if (lancamentoRaizEditando && evento.target.value !== lancamentoRaizEditando.dataISO) {
+      lancamentoRaizEditando = null;
+    }
+    popularRemanejar();
+  });
   bind("lancDataSaida", "change", () => { validarDataSaida(); atualizarResumoRemanejamento(); });
   bind("lancEntrada", "input", atualizarResumoRemanejamento);
   bind("lancSaida", "input", atualizarResumoRemanejamento);
@@ -407,6 +415,7 @@ function abrirModalLancamento() {
     return abrirModalJornada();
   }
 
+  lancamentoRaizEditando = null;
   const hoje = new Date();
   const hojeISO = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
   document.getElementById("lancData").value = hojeISO;
@@ -471,6 +480,7 @@ async function preencherModalComExistente(dataISO) {
     return;
   }
 
+  lancamentoRaizEditando = { id: existente.id, dataISO };
   document.getElementById("lancEntrada").value = existente.entrada1 || "";
   document.getElementById("lancSaida").value = existente.saida1 || "";
   document.getElementById("lancNaoIntervalo").checked = existente.naoIntervalo === "Sim";
@@ -505,6 +515,7 @@ async function preencherModalComExistente(dataISO) {
 }
 
 function fecharModalLancamento() {
+  lancamentoRaizEditando = null;
   document.getElementById("modalLancamento").classList.add("hidden");
 }
 
@@ -535,11 +546,41 @@ function obterPeriodoSelecionado() {
   return { inicio: paraISO(inicio), fim: paraISO(fim), referencia };
 }
 
-function dataJaRecebeuRemanejamento(dataBR) {
+function dataJaRecebeuRemanejamento(dataBR, ignorarOrigemId = null) {
   return lancamentos.some(l =>
     String(l.acaoExtra || "").trim().toLowerCase() === "remanejado" &&
-    String(l.data || "").trim() === dataBR
+    String(l.data || "").trim() === dataBR &&
+    !(ignorarOrigemId !== null && String(l.origemId) === String(ignorarOrigemId))
   );
+}
+
+/* Regra dos destinos do remanejamento:
+   - feriado NUNCA é destino;
+   - origem em fim de semana ou feriado só remaneja para fim de semana;
+   - origem em dia normal só remaneja para dia normal não-feriado. */
+function ehFeriadoISO(dataISO) {
+  const dataBR = isoParaBR(dataISO);
+  return feriados.some((f) => f.dataISO === dataISO || f.data === dataBR);
+}
+
+function tipoDiaRemanejamento(dataISO) {
+  if (ehFeriadoISO(dataISO)) return "feriado";
+  const diaSemana = new Date(`${dataISO}T12:00:00`).getDay();
+  return (diaSemana === 0 || diaSemana === 6) ? "fds" : "normal";
+}
+
+function destinoRemanejamentoPermitido(origemISO, destinoISO) {
+  const tipoDestino = tipoDiaRemanejamento(destinoISO);
+  if (tipoDestino === "feriado") return false;
+  const tipoOrigem = tipoDiaRemanejamento(origemISO);
+  return tipoOrigem === "normal"
+    ? tipoDestino === "normal"
+    : tipoDestino === "fds";
+}
+
+function rotuloTipoDia(dataISO) {
+  const tipo = tipoDiaRemanejamento(dataISO);
+  return tipo === "feriado" ? "feriado" : tipo === "fds" ? "fim de semana" : "dia normal";
 }
 
 function validarDatasDaJornada(dataInicioISO, dataFimISO) {
@@ -620,6 +661,50 @@ async function salvarLancamento() {
     }
   }
 
+  // Destino fora da regra não salva, mesmo se a lista estiver antiga
+  // (ex.: feriado cadastrado depois de abrir a tela).
+  if (acao === "Remanejar") {
+    const invalido = diasRemanejar.find((br) =>
+      !destinoRemanejamentoPermitido(dataISO, br.split("/").reverse().join("-")));
+    if (invalido) {
+      return mostrarMensagem("mensagemLancamento",
+        `O dia ${invalido} (${rotuloTipoDia(invalido.split("/").reverse().join("-"))}) não pode receber ` +
+        `remanejamento de ${isoParaBR(dataISO)} (${rotuloTipoDia(dataISO)}). ` +
+        "Feriado nunca é destino; fim de semana/feriado só remaneja para fim de semana; " +
+        "dia normal só para dia normal não-feriado. Desmarque esse dia e tente de novo.",
+        "erro");
+    }
+  }
+
+  /* Atualização de dia raiz com remanejamento: confirma mostrando
+     quantas horas vão para cada destino antes de salvar. */
+  const raizExistente = lancamentos.find((l) =>
+    l.data === isoParaBR(dataISO) && !l.origemId);
+  if (raizExistente && acao === "Remanejar") {
+    const previa = calcularPreviaRemanejamento();
+    const sobra = previa ? previa.sobra : 0;
+    let restante = sobra;
+    const linhas = diasRemanejar.map((br) => {
+      const minutos = Math.min(tetoRemanejarMin(), Math.max(0, restante));
+      restante -= minutos;
+      return `• ${br}: ${formatarMinutos(minutos)}`;
+    });
+    const enviarFreelance = Boolean(
+      document.getElementById("lancSobraFreela")?.checked);
+    if (restante > 0 && enviarFreelance) {
+      linhas.push(`• Freelance: ${formatarMinutos(restante)}`);
+      restante = 0;
+    }
+    const ok = await confirmarModal("Confirmar atualização do dia",
+      `Atualizar o lançamento de ${isoParaBR(dataISO)} com remanejamento?\n\n` +
+      `Sobra de HE para distribuir: ${formatarMinutos(sobra)}\n` +
+      (linhas.length ? linhas.join("\n") : "• Nenhum dia de destino selecionado") +
+      (restante > 0 ? `\n• Sobra não distribuída: ${formatarMinutos(restante)}` : "") +
+      "\n\nOs dias remanejados gerados antes por este lançamento serão refeitos com essa distribuição.",
+      "Salvar atualização");
+    if (!ok) return;
+  }
+
   const chkFreela = document.getElementById("lancSobraFreela");
 
   const payload = {
@@ -688,6 +773,9 @@ function popularRemanejar() {
   const dataISO = document.getElementById("lancData")?.value;
   const box = document.getElementById("listaDiasRemanejar");
   if (!box) return;
+  // Mantém os destinos já marcados que continuarem permitidos.
+  const selecionadosAntes = new Set(
+    [...box.querySelectorAll('input[type="checkbox"]:checked')].map((cb) => cb.value));
   box.innerHTML = "";
   if (!dataISO) {
     atualizarResumoRemanejamento();
@@ -709,32 +797,42 @@ function popularRemanejar() {
   }
 
   const origem = new Date(`${dataISO}T12:00:00`);
-  const tipoOrigem = (origem.getDay() === 0 || origem.getDay() === 6) ? "fds" : "normal";
   const inicio = new Date(`${periodo.inicio}T12:00:00`);
   const fim = new Date(`${periodo.fim}T12:00:00`);
   const nomes = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
   const candidatos = [];
+  // Ao atualizar o dia raiz, os dias gerados por ele voltam a ser
+  // destino possível (senão o remanejamento some ao reabrir o dia).
+  const origemEditandoId = lancamentoRaizEditando?.dataISO === dataISO
+    ? lancamentoRaizEditando.id : null;
 
   for (const d = new Date(inicio); d <= fim; d.setDate(d.getDate() + 1)) {
     if (d.getTime() === origem.getTime()) continue;
-    const dow = d.getDay();
-    const tipoDestino = (dow === 0 || dow === 6) ? "fds" : "normal";
-    if (tipoDestino !== tipoOrigem) continue;
-    const dataBR = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-    if (dataJaRecebeuRemanejamento(dataBR)) continue;
-    if ((lancamentos || []).some((l) => l.data === dataBR)) continue;
-    candidatos.push({ data: dataBR, diaSemana: nomes[dow] });
+    const destinoISO = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (!destinoRemanejamentoPermitido(dataISO, destinoISO)) continue;
+    const dataBR = isoParaBR(destinoISO);
+    if (dataJaRecebeuRemanejamento(dataBR, origemEditandoId)) continue;
+    const ocupante = (lancamentos || []).find((l) => l.data === dataBR);
+    if (ocupante && !(origemEditandoId !== null
+        && String(ocupante.origemId) === String(origemEditandoId))) continue;
+    candidatos.push({ data: dataBR, diaSemana: nomes[d.getDay()] });
   }
 
   if (candidatos.length === 0) {
-    box.innerHTML = '<p class="vazio">Não há dias disponíveis para remanejamento neste período do cartão.</p>';
+    const tipoOrigem = tipoDiaRemanejamento(dataISO);
+    box.innerHTML = '<p class="vazio">Não há dias disponíveis para remanejamento neste período do cartão. ' +
+      (tipoOrigem === "normal"
+        ? "Dia normal só remaneja para outro dia normal que não seja feriado."
+        : "Origem em fim de semana/feriado só remaneja para fim de semana, e feriado nunca recebe remanejamento.") +
+      "</p>";
     atualizarResumoRemanejamento();
     return;
   }
 
   box.innerHTML = candidatos.map((item, i) => `
     <label style="display:flex;align-items:center;gap:8px;padding:6px 2px;cursor:pointer;font-weight:500;border-bottom:1px solid #edf0f4;">
-      <input type="checkbox" id="chkDia_${i}" value="${escapeHTML(item.data)}" style="width:auto;">
+      <input type="checkbox" id="chkDia_${i}" value="${escapeHTML(item.data)}" style="width:auto;"
+        ${selecionadosAntes.has(item.data) ? "checked" : ""}>
       <span>${escapeHTML(item.diaSemana)} - ${escapeHTML(item.data)}</span>
     </label>
   `).join("");
