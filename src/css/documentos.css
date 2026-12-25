@@ -195,3 +195,14 @@ input[type="range"] { width: 100%; }
 .grade-editor-scanner .recorte-botoes,.grade-editor-scanner .ajuste-controles{justify-content:center;gap:.375rem}
 .grade-editor-scanner label,.grade-editor-scanner .ajuste-rotulo{font-size:.8rem}
 .grade-editor-scanner #ajusteModo{width:100%;padding:.375rem;font-size:.8rem;box-sizing:border-box}
+
+/* Celular: rotulos completos sem corte na grade */
+@media(max-width:40rem){
+.modal-editor{padding:.75rem}
+.modal-editor .grade-editor-scanner{gap:.25rem}
+.grade-editor-scanner .form-group,.grade-editor-scanner .ajuste-botoes{min-width:0;overflow:visible}
+.grade-editor-scanner label,.grade-editor-scanner .ajuste-rotulo,.grade-editor-scanner .recorte-rotulo{display:block;font-size:.68rem;line-height:1.15;letter-spacing:-.02em;white-space:nowrap;text-align:center;overflow:visible}
+.grade-editor-scanner .ajuste-rotulo output{display:inline;white-space:nowrap}
+.grade-editor-scanner .ajuste-modo label{text-align:left}
+.grade-editor-scanner #ajusteModo{font-size:.72rem;padding:.375rem .25rem}
+}
