@@ -637,3 +637,14 @@ html[data-tema="escuro"] .admin-card-icon{background:#1a2b4c}
 html[data-tema="escuro"] .admin-card.open .admin-card-icon{background:#22314f}
 html[data-tema="escuro"] .ajuda{color:#a8b6cc}
 @media print{html[data-tema="escuro"] .ponto-item.tipo-Domingo,html[data-tema="escuro"] .ponto-item.tipo-Sabado,html[data-tema="escuro"] .ponto-item.tipo-Feriado{background:#ffff00;color:#222}}
+/* Noturno: texto remanejado/servico do Ponto bem visivel */
+html[data-tema="escuro"] .ponto-horarios .servico-linha{color:#cfe0f7}
+html[data-tema="escuro"] .ponto-horarios .obs-linha{color:#b9c9e2}
+html[data-tema="escuro"] .ponto-item.tipo-Domingo .servico-linha,html[data-tema="escuro"] .ponto-item.tipo-Sabado .servico-linha,html[data-tema="escuro"] .ponto-item.tipo-Feriado .servico-linha{color:#ffe9a8}
+html[data-tema="escuro"] .ponto-item.tipo-Domingo .obs-linha,html[data-tema="escuro"] .ponto-item.tipo-Sabado .obs-linha,html[data-tema="escuro"] .ponto-item.tipo-Feriado .obs-linha{color:#f5d97e}
+html[data-tema="escuro"] .ponto-tag.remanejar{background:#1a2b4c;color:#8ab8ff}
+html[data-tema="escuro"] .ponto-tag.extra{background:#453610;color:#ffcf5c}
+html[data-tema="escuro"] .ponto-tag.freelance{background:#173a26;color:#4cc38a}
+html[data-tema="escuro"] .ponto-tag.ajuste{background:#4a1f1e;color:#ff8a80}
+html[data-tema="escuro"] .historico-tabela .historico-servico small{color:#b9c9e2}
+html[data-tema="escuro"] .historico-tabela tbody tr.historico-fds .historico-servico small{color:#f5d97e}
