@@ -611,3 +611,15 @@ html[data-tema="escuro"] .nav-item.ativo{background:#1a2b4c;color:#8ab8ff}
 html[data-tema="escuro"] .mensagem-item.nao-lida{background:#2a2410}
 html[data-tema="escuro"] .historico-tabela tbody tr.historico-fds{background:#2a2410}
 @media print{html[data-tema="escuro"] body{background:#fff;color:#222}}
+/* Noturno: contraste completo (identidade azul mantida) */
+html[data-tema="escuro"]{--azul-escuro:#dbe7fb;--azul:#5b9bff;--azul-hover:#7db1ff;--verde:#4cc38a;--vermelho:#ff8a80;--amarelo:#ffcf5c}
+html[data-tema="escuro"] #telaMenu .perfil-box,html[data-tema="escuro"] .perfil-box{background:#16233f;color:#e8eef8;border-color:#2a3a5c}
+html[data-tema="escuro"] .perfil-nome,html[data-tema="escuro"] summary,html[data-tema="escuro"] label,html[data-tema="escuro"] p,html[data-tema="escuro"] small,html[data-tema="escuro"] strong,html[data-tema="escuro"] .menu-card-titulo,html[data-tema="escuro"] .programacao-nome,html[data-tema="escuro"] .titulo-secao{color:#e8eef8}
+html[data-tema="escuro"] .perfil-matricula,html[data-tema="escuro"] .programacao-meta,html[data-tema="escuro"] .subtitulo,html[data-tema="escuro"] .ajuda,html[data-tema="escuro"] .card summary::after{color:#a8b6cc}
+html[data-tema="escuro"] .btn-area-desenvolvedor{background:#1a2b4c}
+html[data-tema="escuro"] .btn-ajuste{background:linear-gradient(180deg,#1a2b4c,#16233f);color:#dbe7fb}
+html[data-tema="escuro"] details,html[data-tema="escuro"] .form-group,html[data-tema="escuro"] .caixa-item,html[data-tema="escuro"] .historico-item,html[data-tema="escuro"] .resumo-item{background:#16233f;color:#e8eef8;border-color:#2a3a5c}
+html[data-tema="escuro"] a{color:#8ab8ff}
+html[data-tema="escuro"] ::placeholder{color:#7d8dab}
+html[data-tema="escuro"] .menu-label,html[data-tema="escuro"] .subtitle,html[data-tema="escuro"] .modal-sub,html[data-tema="escuro"] .auth-lider-label{color:#e8eef8}
+html[data-tema="escuro"] .perfil-codigo,html[data-tema="escuro"] .base-ajuda,html[data-tema="escuro"] .programacoes-estado{color:#a8b6cc}
