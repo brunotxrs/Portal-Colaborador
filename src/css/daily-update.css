@@ -62,7 +62,7 @@ textarea { font-family: monospace; }
 }
 
 /* Item 8: botoes ✅/❌/excluir do molde e historico */
-.os-acoes { display: flex; gap: 1.25rem; flex: none; flex-wrap: wrap; align-items: center; }
+.os-acoes { display: flex; gap: 1.25rem; flex: none; flex-wrap: wrap; align-items: center; width: 100%;}
 /* tamanho/espacamento do .btn-icone global (preview aprovado) */
 .os-acoes .btn-resultado.selecionado {
   border-color: var(--azul);
