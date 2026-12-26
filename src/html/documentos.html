@@ -93,40 +93,13 @@
           <div id="quadroPrevia" class="quadro-previa">
             <div id="zoomPrevia" class="zoom-previa">
               <canvas id="canvasPagina"></canvas>
-              <div id="camadaCantos" class="camada-cantos hidden">
-                <svg id="svgCantos" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                  <polygon id="poligonoCantos" points=""></polygon>
-                </svg>
-                <button type="button" class="canto-doc" data-canto="0" aria-label="Canto superior esquerdo do documento. Arraste ou use as setas do teclado"></button>
-                <button type="button" class="canto-doc" data-canto="1" aria-label="Canto superior direito do documento. Arraste ou use as setas do teclado"></button>
-                <button type="button" class="canto-doc" data-canto="2" aria-label="Canto inferior direito do documento. Arraste ou use as setas do teclado"></button>
-                <button type="button" class="canto-doc" data-canto="3" aria-label="Canto inferior esquerdo do documento. Arraste ou use as setas do teclado"></button>
-              </div>
             </div>
           </div>
           <p class="ajuda ajuda-zoom">Pinça com dois dedos amplia só a prévia; arraste para mover quando ampliada e toque duas vezes para voltar ao tamanho normal.</p>
-          <div class="acoes acoes-scanner-pro">
-            <button class="btn btn-secundario" id="btnDetectarDocumento" type="button">🧭 Detectar documento</button>
+          <div class="acoes acoes-melhorar">
             <button class="btn btn-secundario" id="btnMelhorarAutomatico" type="button">✨ Melhorar automaticamente</button>
-            <button class="btn btn-secundario" id="btnOcrPagina" type="button">🔤 OCR (texto)</button>
           </div>
-          <div class="acoes acoes-cantos hidden" id="acoesCantos">
-            <button class="btn" id="btnAplicarPerspectiva" type="button">✅ Aplicar perspectiva</button>
-            <button class="btn btn-secundario" id="btnCancelarCantos" type="button">Cancelar cantos</button>
-          </div>
-          <p class="ajuda status-scanner-pro" id="statusScannerPro" aria-live="polite"></p>
-          <section id="painelOcr" class="painel-ocr hidden" aria-label="Texto extraído por OCR">
-            <h4>Texto extraído (OCR em português)</h4>
-            <div class="ocr-progresso" aria-hidden="true"><div id="ocrProgressoBarra"></div></div>
-            <p class="ajuda" id="ocrStatus" aria-live="polite"></p>
-            <label class="ajuda" for="textoOcr">Confira e corrija se precisar antes de copiar:</label>
-            <textarea id="textoOcr" rows="6" placeholder="O texto reconhecido aparece aqui..."></textarea>
-            <div class="acoes acoes-ocr">
-              <button class="btn btn-secundario" id="btnCopiarOcr" type="button" disabled>📋 Copiar texto</button>
-              <button class="btn btn-secundario" id="btnBaixarOcr" type="button" disabled>⬇️ Baixar .txt</button>
-              <button class="btn btn-secundario" id="btnFecharOcr" type="button">Fechar OCR</button>
-            </div>
-          </section>
+          <p class="ajuda status-scanner" id="statusScanner" aria-live="polite"></p>
           <p class="ajuda" id="ajudaRecorteSetas">Recorte pelas setas: cada toque move a borda 1% na direção da seta e a prévia atualiza na hora. Segure o botão para repetir.</p>
           <div class="recorte-setas grade-editor-scanner" aria-describedby="ajudaRecorteSetas">
             <div class="recorte-borda" role="group" aria-label="Borda esquerda do recorte" data-posicao="esquerda">

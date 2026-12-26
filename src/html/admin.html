@@ -123,6 +123,73 @@
         </div>
       </section>
 
+      <section class="admin-card" data-card="jornadas">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">⏰</span>
+          <span class="admin-card-title"><strong>Jornadas da base</strong>
+          <small>Definir a jornada de cada colaborador (5x2 ou Outro)</small></span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
+          <p class="ajuda">A jornada é definida por você, líder, para cada colaborador da base (inclusive você). No Ponto, o colaborador só visualiza em “Minha Jornada”. Escolhendo 5x2 vale a regra atual; escolhendo Outro, descreva a nova jornada para ser aplicada.</p>
+          <div class="form-group">
+            <label for="jornadaColaborador">Colaborador *</label>
+            <select id="jornadaColaborador"><option value="">Carregando...</option></select>
+          </div>
+          <div class="form-group">
+            <label for="jornadaTipo">Tipo de jornada *</label>
+            <select id="jornadaTipo">
+              <option value="5X2">5x2 (Seg a Sex, regra atual)</option>
+              <option value="OUTRO">Outro (descrever a nova jornada)</option>
+            </select>
+          </div>
+          <div class="form-group hidden" id="jornadaDescricaoGrupo">
+            <label for="jornadaDescricao">Descrição da nova jornada *</label>
+            <textarea id="jornadaDescricao" rows="4" maxlength="2000" placeholder="Ex: Escala 12x36, das 07:00 às 19:00, com 1h de intervalo, trabalhando dia sim, dia não..."></textarea>
+          </div>
+          <div class="linha-dupla-jornada">
+            <div class="form-group">
+              <label for="jornadaEntrada">Entrada</label>
+              <input type="text" id="jornadaEntrada" placeholder="08:00" maxlength="5">
+            </div>
+            <div class="form-group">
+              <label for="jornadaSaida">Saída</label>
+              <input type="text" id="jornadaSaida" placeholder="18:00" maxlength="5">
+            </div>
+            <div class="form-group">
+              <label for="jornadaIntervalo">Intervalo (min)</label>
+              <input type="number" id="jornadaIntervalo" min="0" value="120">
+            </div>
+          </div>
+          <p class="ajuda">Parâmetros da base (valem para todos os colaboradores da base):</p>
+          <div class="linha-dupla-jornada">
+            <div class="form-group">
+              <label for="jornadaBaseDiaria">Base diária (min)</label>
+              <input type="number" id="jornadaBaseDiaria" min="1" value="480">
+            </div>
+            <div class="form-group">
+              <label for="jornadaLimiteExtra">Extra dia útil (min)</label>
+              <input type="number" id="jornadaLimiteExtra" min="0" value="120">
+            </div>
+            <div class="form-group">
+              <label for="jornadaLimiteFds">Limite FDS/feriado (min)</label>
+              <input type="number" id="jornadaLimiteFds" min="0" value="600">
+            </div>
+            <div class="form-group">
+              <label for="jornadaMaxDias">Máx. dias consecutivos</label>
+              <input type="number" id="jornadaMaxDias" min="1" value="5">
+            </div>
+            <div class="form-group">
+              <label for="jornadaDiasFolga">Dias de folga depois</label>
+              <input type="number" id="jornadaDiasFolga" min="0" value="2">
+            </div>
+          </div>
+          <button class="btn" id="btnSalvarJornadaAdmin" type="button">Salvar e aplicar jornada</button>
+          <div id="msgJornadaAdmin" class="mensagem"></div>
+          <div id="listaJornadasAdmin"></div>
+        </div>
+      </section>
+
       <section class="admin-card admin-grupo" data-card="grupo-epi">
         <button type="button" class="admin-card-header" aria-expanded="false">
           <span class="admin-card-icon">🦺</span>

@@ -66,8 +66,13 @@ window.addEventListener("DOMContentLoaded", async () => {
     imagem.src = URL.createObjectURL(arquivo);
   });
 
+  document.getElementById("jornadaColaborador")?.addEventListener("change", preencherFormularioJornada);
+  document.getElementById("jornadaTipo")?.addEventListener("change", alternarDescricaoJornada);
+  document.getElementById("btnSalvarJornadaAdmin")?.addEventListener("click", salvarJornadaAdmin);
+
   await carregarEpisParaSelect();
   await carregarColaboradores();
+  await carregarJornadasAdmin();
   await carregarEmailBase();
 });
 
@@ -308,6 +313,147 @@ document.getElementById("btnCancelarAdmin").addEventListener("click", () => fech
 document.getElementById("modalConfirmacaoAdmin").addEventListener("click", (event) => {
   if (event.target.id === "modalConfirmacaoAdmin") fecharConfirmacaoAdmin(false);
 });
+
+// ============================================
+// JORNADAS DA BASE (lider define por colaborador; Minha Jornada
+// do colaborador e somente leitura). Tipo 5X2 = regra atual;
+// OUTRO = descricao livre obrigatoria + parametros do calculo.
+// Base/tetos/max. dias sao da base (PUT /ponto/configuracao).
+// ============================================
+let jornadasAdmin = { colaboradores: [], configuracao: null };
+
+async function carregarJornadasAdmin() {
+  const select = document.getElementById("jornadaColaborador");
+  const lista = document.getElementById("listaJornadasAdmin");
+  if (!select) return;
+  try {
+    const dados = await chamarApi("/ponto/jornadas");
+    jornadasAdmin = {
+      colaboradores: dados.colaboradores || [],
+      configuracao: dados.configuracao || null,
+    };
+    const selecionado = select.value;
+    select.replaceChildren();
+    for (const c of jornadasAdmin.colaboradores) {
+      const opcao = document.createElement("option");
+      opcao.value = c.usuarioId;
+      opcao.textContent = `${c.nome} (${c.codigo})${c.ehVoce ? " — você" : ""}`
+        + (c.jornada ? "" : " — sem jornada");
+      select.appendChild(opcao);
+    }
+    if (selecionado && jornadasAdmin.colaboradores.some((c) => c.usuarioId === selecionado)) {
+      select.value = selecionado;
+    }
+    preencherFormularioJornada();
+    if (lista) {
+      lista.replaceChildren();
+      const titulo = document.createElement("h4");
+      titulo.textContent = "Jornadas atuais da base";
+      lista.appendChild(titulo);
+      for (const c of jornadasAdmin.colaboradores) {
+        const linha = document.createElement("div");
+        linha.className = "jornada-admin-linha";
+        const nome = document.createElement("strong");
+        nome.textContent = `${c.nome}${c.ehVoce ? " (você)" : ""}`;
+        const detalhe = document.createElement("span");
+        detalhe.textContent = !c.jornada
+          ? "⏳ aguardando definição"
+          : c.jornada.tipo === "OUTRO"
+            ? `Outro — ${c.jornada.descricao || ""}`
+            : `5x2 — ${c.jornada.segSexEntrada} às ${c.jornada.segSexSaida}, intervalo ${c.jornada.intervaloPadraoMin} min`;
+        linha.append(nome, detalhe);
+        lista.appendChild(linha);
+      }
+    }
+  } catch (err) {
+    select.replaceChildren();
+    const opcao = document.createElement("option");
+    opcao.value = "";
+    opcao.textContent = "Erro ao carregar colaboradores";
+    select.appendChild(opcao);
+    mostrarMensagem("msgJornadaAdmin", "❌ Erro ao carregar jornadas: " + err.message, "erro");
+  }
+}
+
+function alternarDescricaoJornada() {
+  const outro = document.getElementById("jornadaTipo")?.value === "OUTRO";
+  document.getElementById("jornadaDescricaoGrupo")?.classList.toggle("hidden", !outro);
+}
+
+function preencherFormularioJornada() {
+  const usuarioId = document.getElementById("jornadaColaborador")?.value;
+  const colaborador = jornadasAdmin.colaboradores.find((c) => c.usuarioId === usuarioId);
+  const j = colaborador?.jornada;
+  const cfg = jornadasAdmin.configuracao || {};
+  document.getElementById("jornadaTipo").value = j?.tipo === "OUTRO" ? "OUTRO" : "5X2";
+  document.getElementById("jornadaDescricao").value = j?.descricao || "";
+  document.getElementById("jornadaEntrada").value = j?.segSexEntrada || "08:00";
+  document.getElementById("jornadaSaida").value = j?.segSexSaida || "18:00";
+  document.getElementById("jornadaIntervalo").value = j?.intervaloPadraoMin ?? 120;
+  document.getElementById("jornadaBaseDiaria").value = cfg.jornadaBaseDiariaMin ?? 480;
+  document.getElementById("jornadaLimiteExtra").value = cfg.limiteExtraDiaUtilMin ?? 120;
+  document.getElementById("jornadaLimiteFds").value = cfg.limiteFdsFeriadoMin ?? 600;
+  document.getElementById("jornadaMaxDias").value = cfg.maxDiasConsecutivos ?? 5;
+  document.getElementById("jornadaDiasFolga").value = cfg.diasFolgaConsecutivos ?? 2;
+  alternarDescricaoJornada();
+}
+
+async function salvarJornadaAdmin() {
+  limparMensagem("msgJornadaAdmin");
+  const usuarioId = document.getElementById("jornadaColaborador").value;
+  const tipo = document.getElementById("jornadaTipo").value;
+  const descricao = document.getElementById("jornadaDescricao").value.trim();
+  const entrada = document.getElementById("jornadaEntrada").value.trim();
+  const saida = document.getElementById("jornadaSaida").value.trim();
+  if (!usuarioId) {
+    return mostrarMensagem("msgJornadaAdmin", "Selecione o colaborador para definir a jornada.", "erro");
+  }
+  if (tipo === "OUTRO" && descricao.length < 3) {
+    document.getElementById("jornadaDescricao").focus();
+    return mostrarMensagem("msgJornadaAdmin",
+      "Descreva a nova jornada para aplicar (campo obrigatório para jornada Outro).", "erro");
+  }
+  if (!/^\d{2}:\d{2}$/.test(entrada) || !/^\d{2}:\d{2}$/.test(saida)) {
+    return mostrarMensagem("msgJornadaAdmin", "Preencha entrada e saída no formato HH:mm.", "erro");
+  }
+  const numero = (id, padrao) => {
+    const v = Number(document.getElementById(id).value);
+    return Number.isFinite(v) && v >= 0 ? v : padrao;
+  };
+  const btn = document.getElementById("btnSalvarJornadaAdmin");
+  btn.disabled = true;
+  btn.textContent = "Salvando...";
+  try {
+    await chamarApi("/ponto/configuracao", {
+      method: "PUT",
+      body: JSON.stringify({
+        limiteExtraDiaUtilMin: numero("jornadaLimiteExtra", 120),
+        limiteFdsFeriadoMin: numero("jornadaLimiteFds", 600),
+        jornadaBaseDiariaMin: numero("jornadaBaseDiaria", 480) || 480,
+        maxDiasConsecutivos: numero("jornadaMaxDias", 5) || 5,
+        diasFolgaConsecutivos: numero("jornadaDiasFolga", 2),
+      }),
+    });
+    await chamarApi("/ponto/jornada", {
+      method: "PUT",
+      body: JSON.stringify({
+        usuarioId,
+        tipo,
+        descricao: tipo === "OUTRO" ? descricao : undefined,
+        segsexEntrada: entrada,
+        segsexSaida: saida,
+        intervaloPadraoMin: numero("jornadaIntervalo", 120),
+      }),
+    });
+    mostrarMensagem("msgJornadaAdmin", "✅ Jornada salva e aplicada.", "sucesso");
+    await carregarJornadasAdmin();
+  } catch (err) {
+    mostrarMensagem("msgJornadaAdmin", "❌ " + err.message, "erro");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Salvar e aplicar jornada";
+  }
+}
 
 async function carregarColaboradores() {
   const lista = document.getElementById("listaColaboradores");

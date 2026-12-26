@@ -316,3 +316,28 @@ body { padding: 1.25rem; }
 
 /* Confirmacao de atualizacao do dia raiz: horas por destino em linhas */
 #modalConfTexto { white-space: pre-line; }
+
+/* Minha Jornada (somente leitura): linhas rotulo/valor e descricao
+   da jornada Outro escrita pelo lider. */
+.jornada-linha {
+  display: flex; justify-content: space-between; gap: 1rem;
+  padding: 0.5rem 0; border-bottom: 1px solid var(--cinza-borda);
+  font-size: 0.875rem;
+}
+.jornada-rotulo { color: var(--cinza-texto); }
+.jornada-descricao {
+  background: var(--cinza-fundo); border: 1px solid var(--cinza-borda);
+  border-radius: 0.5rem; padding: 0.75rem; margin: 0.75rem 0;
+  white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5;
+  font-size: 0.875rem;
+}
+.jornada-aguardando {
+  background: var(--amarelo-fundo, #fef7e0); border-radius: 0.5rem;
+  padding: 0.75rem; line-height: 1.5; font-size: 0.875rem;
+}
+html[data-tema="escuro"] .jornada-linha { border-color: #2a3a5c; color: #e8eef8; }
+html[data-tema="escuro"] .jornada-rotulo { color: #a8b6cc; }
+html[data-tema="escuro"] .jornada-descricao {
+  background: #0d1526; border-color: #2a3a5c; color: #e8eef8;
+}
+html[data-tema="escuro"] .modal-sub { color: #a8b6cc; }

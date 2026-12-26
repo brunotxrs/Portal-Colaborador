@@ -20,6 +20,8 @@ function fmtMinutosPonto(min) {
 function mapearJornada(j) {
   if (!j) return null;
   return {
+    tipo: j.tipo === "OUTRO" ? "OUTRO" : "5X2",
+    descricao: j.descricao || "",
     escala: j.escala || "5x2",
     segSexEntrada: j.segSexEntrada || "08:00",
     segSexSaida: j.segSexSaida || "18:00",
@@ -109,8 +111,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   bind("btnFecharFeriados", "click", () => document.getElementById("modalFeriados").classList.add("hidden"));
   bind("btnCancelarEdicaoFeriado", "click", cancelarEdicaoFeriado);
   document.getElementById("formFeriado")?.addEventListener("submit", salvarFeriado);
-  bind("btnCancelarJornada", "click", fecharModalJornada);
-  bind("btnSalvarJornada", "click", salvarJornada);
+  bind("btnFecharJornada", "click", fecharModalJornada);
   bind("btnCancelarLancamento", "click", fecharModalLancamento);
   bind("btnSalvarLancamento", "click", salvarLancamento);
   bind("btnExcluirLancamento", "click", excluirLancamentoOrigem);
@@ -184,7 +185,9 @@ async function carregarTudo() {
 
     if (!jornadaAtual) {
       setTimeout(() => {
-        mostrarMensagem("mensagem", "⚠️ Configure sua jornada antes de lançar o ponto.", "erro");
+        mostrarMensagem("mensagem", colaboradorAtual.perfil === "LIDER"
+          ? "⚠️ Sua jornada ainda não foi definida. Defina na Administração, no card Jornadas da base."
+          : "⚠️ Sua jornada ainda não foi definida pelo líder. Aguarde o líder definir para lançar o ponto.", "erro");
         abrirModalJornada();
       }, 400);
     }
@@ -334,36 +337,57 @@ function calcularSobraExibir(l) {
   return "—";
 }
 
+/* Minha Jornada: SOMENTE LEITURA (colaborador e lider). Quem
+   define e o lider, na Administracao > Jornadas da base. */
 function abrirModalJornada() {
-  limparMensagem("mensagemJornada");
+  const conteudo = document.getElementById("jornadaConteudo");
+  const subtitulo = document.getElementById("jornadaSubtitulo");
+  conteudo.replaceChildren();
+  const linha = (rotulo, valor) => {
+    const div = document.createElement("div");
+    div.className = "jornada-linha";
+    const r = document.createElement("span");
+    r.className = "jornada-rotulo";
+    r.textContent = rotulo;
+    const v = document.createElement("strong");
+    v.textContent = valor;
+    div.append(r, v);
+    conteudo.appendChild(div);
+  };
+  const texto = (classe, conteudoTexto) => {
+    const p = document.createElement("p");
+    p.className = classe;
+    p.textContent = conteudoTexto;
+    conteudo.appendChild(p);
+  };
 
-  if (jornadaAtual) {
-    document.getElementById("jornEscala").value = jornadaAtual.escala || "5x2";
-    document.getElementById("jornSegEnt").value = jornadaAtual.segSexEntrada || "08:00";
-    document.getElementById("jornSegSai").value = jornadaAtual.segSexSaida || "18:00";
-    document.getElementById("jornIntervalo").value = jornadaAtual.intervaloPadraoMin || 120;
-    document.getElementById("jornBase").value = jornadaAtual.baseDiariaMin || 480;
-    document.getElementById("jornLimExtra").value = jornadaAtual.limiteExtraDiaUtilMin || 120;
-    document.getElementById("jornLimFds").value = jornadaAtual.limiteFdsFeriadoMin || 600;
+  if (!jornadaAtual) {
+    subtitulo.textContent = "Jornada definida pelo líder da base.";
+    texto("jornada-aguardando", colaboradorAtual.perfil === "LIDER"
+      ? "⏳ Sua jornada ainda não foi definida. Defina a sua (e a dos colaboradores) na Administração, no card Jornadas da base."
+      : "⏳ Aguardando o líder definir sua jornada. Assim que ele definir, ela aparece aqui.");
+  } else if (jornadaAtual.tipo === "OUTRO") {
+    subtitulo.textContent = "Jornada definida pelo líder da base.";
+    linha("Tipo de jornada", "Outro");
+    texto("jornada-descricao", jornadaAtual.descricao || "—");
+    texto("modal-sub", "Parâmetros aplicados no cálculo do ponto:");
+    linha("Entrada", jornadaAtual.segSexEntrada);
+    linha("Saída", jornadaAtual.segSexSaida);
+    linha("Intervalo padrão", `${jornadaAtual.intervaloPadraoMin} min`);
+    linha("Base diária", `${fmtMinutosPonto(jornadaAtual.baseDiariaMin)}h`);
+    linha("Limite extra dia útil", `${fmtMinutosPonto(jornadaAtual.limiteExtraDiaUtilMin)}h`);
+    linha("Limite FDS/feriado", `${fmtMinutosPonto(jornadaAtual.limiteFdsFeriadoMin)}h`);
   } else {
-    document.getElementById("jornEscala").value = "5x2";
-    document.getElementById("jornSegEnt").value = "08:00";
-    document.getElementById("jornSegSai").value = "18:00";
-    document.getElementById("jornIntervalo").value = 120;
-    document.getElementById("jornBase").value = 480;
-    document.getElementById("jornLimExtra").value = 120;
-    document.getElementById("jornLimFds").value = 600;
+    subtitulo.textContent = "Escala 5x2 — Segunda a Sexta são dias normais. Sábado, Domingo e Feriados, se trabalhados, entram como hora extra.";
+    linha("Tipo de jornada", "5x2 (Seg a Sex)");
+    linha("Seg–Sex entrada", jornadaAtual.segSexEntrada);
+    linha("Seg–Sex saída", jornadaAtual.segSexSaida);
+    linha("Intervalo padrão", `${jornadaAtual.intervaloPadraoMin} min`);
+    linha("Base diária", `${fmtMinutosPonto(jornadaAtual.baseDiariaMin)}h`);
+    linha("Limite extra dia útil", `${fmtMinutosPonto(jornadaAtual.limiteExtraDiaUtilMin)}h`);
+    linha("Limite FDS/feriado", `${fmtMinutosPonto(jornadaAtual.limiteFdsFeriadoMin)}h`);
+    linha("Máx. dias consecutivos", `${jornadaAtual.maxDiasConsecutivos} dias (depois ${jornadaAtual.diasFolgaConsecutivos} de folga)`);
   }
-
-  const ehLider = colaboradorAtual.perfil === "LIDER";
-  ["jornBase", "jornLimExtra", "jornLimFds"].forEach(id => {
-    const campo = document.getElementById(id);
-    campo.disabled = !ehLider;
-    campo.title = ehLider
-      ? "Configuração da base (vale para todos os colaboradores)"
-      : "Configuração da base, definida pelo líder";
-  });
-
   document.getElementById("modalJornada").classList.remove("hidden");
 }
 
@@ -371,52 +395,11 @@ function fecharModalJornada() {
   document.getElementById("modalJornada").classList.add("hidden");
 }
 
-async function salvarJornada() {
-  const segSexEntrada = document.getElementById("jornSegEnt").value.trim();
-  const segSexSaida = document.getElementById("jornSegSai").value.trim();
-  if (!/^\d{2}:\d{2}$/.test(segSexEntrada) || !/^\d{2}:\d{2}$/.test(segSexSaida)) {
-    return mostrarMensagem("mensagemJornada", "Preencha entrada e saída Seg–Sex no formato HH:mm.", "erro");
-  }
-
-  const btn = document.getElementById("btnSalvarJornada");
-  btn.disabled = true; btn.textContent = "Salvando...";
-
-  try {
-    if (colaboradorAtual.perfil === "LIDER") {
-      const { configuracao } = await chamarApi("/ponto/configuracao");
-      await chamarApi("/ponto/configuracao", {
-        method: "PUT",
-        body: JSON.stringify({
-          limiteExtraDiaUtilMin: Number(document.getElementById("jornLimExtra").value) || 120,
-          limiteFdsFeriadoMin: Number(document.getElementById("jornLimFds").value) || 600,
-          jornadaBaseDiariaMin: Number(document.getElementById("jornBase").value) || 480,
-          maxDiasConsecutivos: configuracao.maxDiasConsecutivos,
-          diasFolgaConsecutivos: configuracao.diasFolgaConsecutivos,
-        }),
-      });
-    }
-    await chamarApi("/ponto/jornada", {
-      method: "PUT",
-      body: JSON.stringify({
-        escala: document.getElementById("jornEscala").value,
-        segsexEntrada: segSexEntrada,
-        segsexSaida: segSexSaida,
-        intervaloPadraoMin: Number(document.getElementById("jornIntervalo").value) || 120,
-      }),
-    });
-    fecharModalJornada();
-    mostrarMensagem("mensagem", "✅ Jornada salva.", "sucesso");
-    await carregarTudo();
-  } catch (err) {
-    mostrarMensagem("mensagemJornada", "❌ " + err.message, "erro");
-  } finally {
-    btn.disabled = false; btn.textContent = "Salvar Jornada";
-  }
-}
-
 function abrirModalLancamento() {
   if (!jornadaAtual) {
-    mostrarMensagem("mensagem", "Configure sua jornada antes de lançar.", "erro");
+    mostrarMensagem("mensagem", colaboradorAtual.perfil === "LIDER"
+      ? "Sua jornada ainda não foi definida. Defina na Administração, no card Jornadas da base."
+      : "Aguardando o líder definir sua jornada para lançar o ponto.", "erro");
     return abrirModalJornada();
   }
 

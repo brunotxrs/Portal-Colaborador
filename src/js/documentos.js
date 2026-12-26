@@ -7,27 +7,12 @@ import { mostrarMensagem, escapeHTML, renderizarPerfil } from "./ui.js";
    (escolhe PDFs ou gera o PDF do scanner) — nenhuma outra
    tela do Portal baixa essa biblioteca. */
 const PDF_LIB_URL = "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";
-/* Scanner nível CamScanner: bibliotecas pesadas só baixam ao tocar
-   no botão de cada fase (mesmo padrão do pdf-lib), nunca ao abrir
-   a tela. OpenCV.js oficial 4.7.0 + jscanify (jsDelivr, caminho
-   documentado no README do projeto); Tesseract.js v5 (jsDelivr). */
-const OPENCV_URL = "https://docs.opencv.org/4.7.0/opencv.js";
-const JSCANIFY_URL = "https://cdn.jsdelivr.net/gh/ColonelParrot/jscanify@master/src/jscanify.min.js";
-const TESSERACT_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
 const LIMITE_TOTAL_BYTES = 100 * 1024 * 1024;
 const MAIOR_LADO_PAGINA = 2200;
 
 /* ===== FUNCOES PURAS (testaveis em node, sem DOM) INICIO ===== */
 export function limitarNumero(valor, minimo, maximo) {
   return Math.max(minimo, Math.min(maximo, valor));
-}
-
-/* Canto normalizado (0..1) sempre dentro da foto. */
-export function limitarCanto(ponto) {
-  return {
-    x: limitarNumero(Number(ponto?.x) || 0, 0, 1),
-    y: limitarNumero(Number(ponto?.y) || 0, 0, 1),
-  };
 }
 
 /* Valor (0..255) no percentil p de um histograma de luminância. */
@@ -60,91 +45,6 @@ export function calcularAjusteAutomatico(histograma, total) {
   const brilho = limitarNumero(
     Math.round((128 * fator - 128 - fator * pBaixo) / 5) * 5, -80, 70);
   return { contraste, brilho, pBaixo, pAlto, faixaEstreita: false };
-}
-
-/* Área (fração da foto) do quadrilátero TL,TR,BR,BL. */
-export function areaPoligono(cantos) {
-  let soma = 0;
-  for (let i = 0; i < cantos.length; i++) {
-    const atual = cantos[i];
-    const proximo = cantos[(i + 1) % cantos.length];
-    soma += atual.x * proximo.y - proximo.x * atual.y;
-  }
-  return Math.abs(soma) / 2;
-}
-
-/* Quadrilátero utilizável: 4 cantos dentro da foto, convexo,
-   área e lados mínimos (evita warp degenerado/cruzado). */
-export function cantosValidos(cantos) {
-  if (!Array.isArray(cantos) || cantos.length !== 4) return false;
-  if (cantos.some((c) => !Number.isFinite(c?.x) || !Number.isFinite(c?.y)
-    || c.x < 0 || c.x > 1 || c.y < 0 || c.y > 1)) return false;
-  if (areaPoligono(cantos) < 0.04) return false;
-  let sinal = 0;
-  for (let i = 0; i < 4; i++) {
-    const a = cantos[i];
-    const b = cantos[(i + 1) % 4];
-    const c = cantos[(i + 2) % 4];
-    if (Math.hypot(b.x - a.x, b.y - a.y) < 0.05) return false;
-    const cruz = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
-    if (Math.abs(cruz) < 1e-6) return false;
-    if (sinal && Math.sign(cruz) !== sinal) return false;
-    sinal = Math.sign(cruz);
-  }
-  return true;
-}
-
-/* Tamanho da página endireitada: maior lado de cada par de bordas,
-   limitado ao maior lado de página do scanner. */
-export function dimensoesPerspectiva(cantos, larguraFoto, alturaFoto) {
-  const px = cantos.map((c) => ({ x: c.x * larguraFoto, y: c.y * alturaFoto }));
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  let largura = Math.max(dist(px[0], px[1]), dist(px[3], px[2]));
-  let altura = Math.max(dist(px[0], px[3]), dist(px[1], px[2]));
-  const escala = Math.min(1, MAIOR_LADO_PAGINA / Math.max(largura, altura));
-  largura = Math.max(50, Math.round(largura * escala));
-  altura = Math.max(50, Math.round(altura * escala));
-  return { largura, altura };
-}
-
-/* Homografia (perspectiva) que leva 4 pontos de origem aos 4 de
-   destino, resolvida por eliminação de Gauss 8x8. Retorna 9
-   coeficientes [h0..h8] ou null se degenerada. É o warp de
-   reserva em canvas puro quando o OpenCV não está disponível:
-   mesma matemática do warpPerspective, só muda a interpolação
-   (bilinear aqui). */
-export function calcularHomografia(origem, destino) {
-  const matriz = [];
-  for (let i = 0; i < 4; i++) {
-    const { x, y } = origem[i];
-    const { x: u, y: v } = destino[i];
-    matriz.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u]);
-    matriz.push([0, 0, 0, x, y, 1, -v * x, -v * y, v]);
-  }
-  for (let coluna = 0; coluna < 8; coluna++) {
-    let pivo = coluna;
-    for (let linha = coluna + 1; linha < 8; linha++) {
-      if (Math.abs(matriz[linha][coluna]) > Math.abs(matriz[pivo][coluna])) pivo = linha;
-    }
-    if (Math.abs(matriz[pivo][coluna]) < 1e-12) return null;
-    [matriz[coluna], matriz[pivo]] = [matriz[pivo], matriz[coluna]];
-    const divisor = matriz[coluna][coluna];
-    for (let linha = 0; linha < 8; linha++) {
-      if (linha === coluna) continue;
-      const fator = matriz[linha][coluna] / divisor;
-      for (let j = coluna; j < 9; j++) matriz[linha][j] -= fator * matriz[coluna][j];
-    }
-  }
-  const h = matriz.map((linha, i) => linha[8] / linha[i]);
-  return [...h, 1];
-}
-
-export function aplicarHomografia(h, x, y) {
-  const denominador = h[6] * x + h[7] * y + h[8];
-  return {
-    x: (h[0] * x + h[1] * y + h[2]) / denominador,
-    y: (h[3] * x + h[4] * y + h[5]) / denominador,
-  };
 }
 
 /* Nitidez leve (kernel cruzado) direto nos pixels RGBA.
@@ -193,34 +93,6 @@ function carregarPdfLib() {
     });
   }
   return pdfLibPromise;
-}
-
-/* Carrega script de CDN sob demanda, com timeout. Em falha remove
-   a tag para uma nova tentativa ser possível. */
-function carregarScriptCdn(url, timeoutMs, nomeAmigavel) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = url;
-    script.async = true;
-    const timer = setTimeout(() => {
-      script.remove();
-      reject(new Error(`O download de ${nomeAmigavel} demorou demais e foi cancelado. Verifique a internet (Wi-Fi ajuda) e tente de novo.`));
-    }, timeoutMs);
-    script.onload = () => { clearTimeout(timer); resolve(); };
-    script.onerror = () => {
-      clearTimeout(timer);
-      script.remove();
-      reject(new Error(`Não foi possível baixar ${nomeAmigavel} (sem internet?). Conecte-se e tente novamente.`));
-    };
-    document.head.appendChild(script);
-  });
-}
-
-function comTimeout(promessa, timeoutMs, mensagem) {
-  return Promise.race([
-    promessa,
-    new Promise((_, reject) => setTimeout(() => reject(new Error(mensagem)), timeoutMs)),
-  ]);
 }
 
 /* Modal próprio de confirmação (nunca alert/confirm/prompt). */
@@ -423,15 +295,8 @@ let fluxoCamera = null;
 let capturaOriginal = null; // canvas com a foto crua
 let rotacaoPagina = 0; // 0, 90, 180, 270
 let paginasDigitalizadas = []; // { dataUrl, largura, altura }
-/* Scanner nível CamScanner */
-let cantosDocumento = null; // [{x,y} x4] normalizados TL,TR,BR,BL ou null
-let baseCantos = null; // foto inteira girada (sem recorte) p/ os cantos
 let nitidezAutomatica = false; // ligada pelo "Melhorar automaticamente"
 let zoomPrevia = { escala: 1, x: 0, y: 0 };
-let scannerProPromise = null;
-let ocrLibPromise = null;
-let ocrEmAndamento = false;
-let ocrAvisoAceito = false;
 
 function pararCamera() {
   if (fluxoCamera) {
@@ -502,10 +367,8 @@ function definirCaptura(canvas) {
   capturaOriginal = canvas;
   rotacaoPagina = 0;
   nitidezAutomatica = false;
-  fecharCantos();
   resetarZoomPrevia();
   definirStatusScanner("");
-  $("painelOcr").classList.add("hidden");
   ["recorteEsquerda", "recorteDireita", "recorteTopo", "recorteBase"]
     .forEach((id) => { $(id).value = 0; });
   $("modalEditorPagina").classList.add("hidden");
@@ -579,10 +442,6 @@ function atualizarRotulosRecorte() {
 function ajustarRecorte(id, delta) {
   const slider = $(id);
   if (!slider || !capturaOriginal) return;
-  if (cantosDocumento) {
-    definirStatusScanner("Cantos abertos: aplique a perspectiva ou cancele os cantos para voltar ao recorte pelas setas.", "erro");
-    return;
-  }
   const novo = Math.max(0, Math.min(45, Number(slider.value) + delta));
   if (novo === Number(slider.value)) return;
   slider.value = novo;
@@ -606,10 +465,6 @@ function ligarBotoesAjuste() {
     btn.addEventListener("click", () => {
       const campo = $(btn.dataset.ajuste);
       if (!campo || !capturaOriginal) return;
-      if (cantosDocumento) {
-        definirStatusScanner("Cantos abertos: aplique a perspectiva ou cancele os cantos para ajustar contraste/brilho.", "erro");
-        return;
-      }
       campo.value = Math.max(-100, Math.min(100,
         Number(campo.value) + Number(btn.dataset.delta)));
       atualizarRotulosAjuste();
@@ -681,20 +536,11 @@ function desenharBaseRecortada(destino) {
 }
 
 /* Recorte + giro + contraste/brilho + cinza/preto-e-branco (canvas).
-   Preto-e-branco usa limiar de Otsu sobre a própria página.
-   Com os cantos abertos, a prévia mostra a foto inteira girada
-   (sem recorte/modo) para os cantos casarem com a imagem. */
+   Preto-e-branco usa limiar de Otsu sobre a própria página. */
 function desenharPaginaAjustada() {
   if (!capturaOriginal) return null;
   atualizarRotulosRecorte();
   const destino = $("canvasPagina");
-  if (cantosDocumento && baseCantos) {
-    destino.width = baseCantos.width;
-    destino.height = baseCantos.height;
-    destino.getContext("2d").drawImage(baseCantos, 0, 0);
-    requestAnimationFrame(posicionarCamadaCantos);
-    return destino;
-  }
   const ctx = desenharBaseRecortada(destino);
 
   const modo = $("ajusteModo").value;
@@ -805,11 +651,6 @@ function renderizarPaginas() {
 }
 
 function adicionarPagina() {
-  if (cantosDocumento) {
-    definirStatusScanner("Cantos abertos: toque em Aplicar perspectiva (ou Cancelar cantos) antes de adicionar a página.", "erro");
-    $("modalEditorPagina").classList.remove("hidden");
-    return;
-  }
   const canvas = desenharPaginaAjustada();
   if (!canvas) {
     return mostrarMensagem("mensagem", "Capture ou escolha uma foto primeiro.", "erro");
@@ -821,7 +662,6 @@ function adicionarPagina() {
   });
   capturaOriginal = null;
   nitidezAutomatica = false;
-  fecharCantos();
   resetarZoomPrevia();
   $("modalEditorPagina").classList.add("hidden");
   $("capturaPagina").classList.add("hidden");
@@ -884,14 +724,14 @@ async function gerarPdfScanner() {
   }
 }
 
-/* ================= Scanner nível CamScanner ================= */
+/* ================= Scanner: status e pinch zoom ================= */
 /* Mensagem dentro do modal do editor (a #mensagem da página fica
    atrás do modal e o usuário não veria). */
 function definirStatusScanner(texto, tipo = "") {
-  const status = $("statusScannerPro");
+  const status = $("statusScanner");
   if (!status) return;
   status.textContent = texto;
-  status.className = "ajuda status-scanner-pro" + (tipo ? ` ${tipo}` : "");
+  status.className = "ajuda status-scanner" + (tipo ? ` ${tipo}` : "");
 }
 
 /* ---------- Pinch zoom só no quadro da prévia ---------- */
@@ -956,7 +796,6 @@ function ligarZoomPrevia() {
   };
 
   quadro.addEventListener("pointerdown", (event) => {
-    if (event.target.closest(".canto-doc")) return; // canto arrasta, não dá zoom
     if (event.pointerType === "mouse" && event.button !== 0) return;
     event.preventDefault();
     quadro.setPointerCapture?.(event.pointerId);
@@ -1016,310 +855,11 @@ function ligarZoomPrevia() {
   }, { passive: false });
 }
 
-/* ---------- Cantos do documento (detectar/arrastar) ---------- */
-function atualizarOverlayCantos() {
-  if (!cantosDocumento) return;
-  $("poligonoCantos").setAttribute("points",
-    cantosDocumento.map((c) => `${c.x * 100},${c.y * 100}`).join(" "));
-  document.querySelectorAll(".canto-doc").forEach((alca) => {
-    const canto = cantosDocumento[Number(alca.dataset.canto)];
-    alca.style.left = `${canto.x * 100}%`;
-    alca.style.top = `${canto.y * 100}%`;
-  });
-}
-
-/* Camada dos cantos exatamente sobre o canvas exibido. */
-function posicionarCamadaCantos() {
-  const camada = $("camadaCantos");
-  const canvas = $("canvasPagina");
-  if (!camada || !canvas || camada.classList.contains("hidden")) return;
-  camada.style.left = `${canvas.offsetLeft}px`;
-  camada.style.top = `${canvas.offsetTop}px`;
-  camada.style.width = `${canvas.offsetWidth}px`;
-  camada.style.height = `${canvas.offsetHeight}px`;
-  atualizarOverlayCantos();
-}
-
-function abrirCantos(cantos) {
-  cantosDocumento = cantos.map(limitarCanto);
-  $("camadaCantos").classList.remove("hidden");
-  $("acoesCantos").classList.remove("hidden");
-  document.querySelector(".modal-editor")?.classList.add("cantos-ativos");
-  resetarZoomPrevia();
-  desenharPaginaAjustada();
-  requestAnimationFrame(posicionarCamadaCantos);
-}
-
-function fecharCantos() {
-  cantosDocumento = null;
-  baseCantos = null;
-  $("camadaCantos")?.classList.add("hidden");
-  $("acoesCantos")?.classList.add("hidden");
-  document.querySelector(".modal-editor")?.classList.remove("cantos-ativos");
-}
-
-function ligarAlcasCantos() {
-  document.querySelectorAll(".canto-doc").forEach((alca) => {
-    const indice = Number(alca.dataset.canto);
-    let arrastando = false;
-    alca.addEventListener("pointerdown", (event) => {
-      if (!cantosDocumento) return;
-      if (event.pointerType === "mouse" && event.button !== 0) return;
-      event.preventDefault();
-      event.stopPropagation(); // não vira pan/pinça do quadro
-      alca.setPointerCapture?.(event.pointerId);
-      arrastando = true;
-    });
-    alca.addEventListener("pointermove", (event) => {
-      if (!arrastando || !cantosDocumento) return;
-      event.preventDefault();
-      const retangulo = $("camadaCantos").getBoundingClientRect();
-      if (!retangulo.width || !retangulo.height) return;
-      cantosDocumento[indice] = limitarCanto({
-        x: (event.clientX - retangulo.left) / retangulo.width,
-        y: (event.clientY - retangulo.top) / retangulo.height,
-      });
-      atualizarOverlayCantos();
-    });
-    ["pointerup", "pointercancel", "lostpointercapture"].forEach((tipo) =>
-      alca.addEventListener(tipo, () => { arrastando = false; }));
-    alca.addEventListener("keydown", (event) => {
-      if (!cantosDocumento) return;
-      const passo = event.shiftKey ? 0.05 : 0.01;
-      const movimentos = {
-        ArrowLeft: [-passo, 0], ArrowRight: [passo, 0],
-        ArrowUp: [0, -passo], ArrowDown: [0, passo],
-      };
-      const movimento = movimentos[event.key];
-      if (!movimento) return;
-      event.preventDefault();
-      const canto = cantosDocumento[indice];
-      cantosDocumento[indice] = limitarCanto({
-        x: canto.x + movimento[0], y: canto.y + movimento[1],
-      });
-      atualizarOverlayCantos();
-    });
-  });
-}
-
-/* OpenCV.js + jscanify sob demanda, com timeout total. O script do
-   OpenCV termina de baixar antes do runtime WASM inicializar, por
-   isso a espera é por cv.Mat/cv.imread existirem de verdade. */
-function carregarScannerPro() {
-  if (window.cv?.Mat && typeof window.jscanify === "function") {
-    return Promise.resolve();
-  }
-  if (!scannerProPromise) {
-    scannerProPromise = (async () => {
-      await carregarScriptCdn(OPENCV_URL, 30000, "o detector de documento (OpenCV)");
-      if (window.cv?.then) window.cv = await comTimeout(window.cv, 30000,
-        "O detector de documento (OpenCV) demorou demais para iniciar. Tente de novo com internet melhor.");
-      const inicio = Date.now();
-      while (!(window.cv?.Mat && window.cv?.imread)) {
-        if (Date.now() - inicio > 30000) {
-          throw new Error("O detector de documento (OpenCV) demorou demais para iniciar. Tente de novo com internet melhor.");
-        }
-        await new Promise((resolve) => setTimeout(resolve, 200));
-      }
-      await carregarScriptCdn(JSCANIFY_URL, 15000, "o detector de documento (jscanify)");
-      if (typeof window.jscanify !== "function") {
-        throw new Error("O detector de documento carregou incompleto. Recarregue a página e tente de novo.");
-      }
-    })().catch((err) => {
-      scannerProPromise = null; // permite tentar de novo
-      throw err;
-    });
-  }
-  return scannerProPromise;
-}
-
-/* Foto inteira com o giro atual, sem recorte: é sobre ela que os
-   cantos são marcados (o recorte das setas volta se cancelar). */
-function fotoInteiraGirada() {
-  if (!rotacaoPagina) return capturaOriginal;
-  const girada = rotacaoPagina % 180 !== 0;
-  const canvas = document.createElement("canvas");
-  canvas.width = girada ? capturaOriginal.height : capturaOriginal.width;
-  canvas.height = girada ? capturaOriginal.width : capturaOriginal.height;
-  const ctx = canvas.getContext("2d");
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate((rotacaoPagina * Math.PI) / 180);
-  ctx.drawImage(capturaOriginal,
-    -capturaOriginal.width / 2, -capturaOriginal.height / 2);
-  return canvas;
-}
-
-/* Detecção numa cópia reduzida (rápida no celular); os cantos
-   voltam normalizados 0..1. Retorna null se não achar documento. */
-function detectarCantosJscanify(base) {
-  const escala = Math.min(1, 1200 / Math.max(base.width, base.height));
-  const reduzida = document.createElement("canvas");
-  reduzida.width = Math.max(1, Math.round(base.width * escala));
-  reduzida.height = Math.max(1, Math.round(base.height * escala));
-  reduzida.getContext("2d").drawImage(base, 0, 0, reduzida.width, reduzida.height);
-  const scanner = new window.jscanify();
-  const mat = window.cv.imread(reduzida);
-  let contorno = null;
-  try {
-    contorno = scanner.findPaperContour(mat);
-    if (!contorno) return null;
-    const pontos = scanner.getCornerPoints(contorno);
-    const cantos = [
-      pontos?.topLeftCorner, pontos?.topRightCorner,
-      pontos?.bottomRightCorner, pontos?.bottomLeftCorner,
-    ].map((ponto) => limitarCanto({
-      x: (ponto?.x ?? NaN) / reduzida.width,
-      y: (ponto?.y ?? NaN) / reduzida.height,
-    }));
-    return cantosValidos(cantos) ? cantos : null;
-  } finally {
-    try { contorno?.delete?.(); } catch { /* já liberado pela biblioteca */ }
-    try { mat.delete(); } catch { /* idem */ }
-  }
-}
-
-const CANTOS_MANUAIS = [
-  { x: 0.06, y: 0.06 }, { x: 0.94, y: 0.06 },
-  { x: 0.94, y: 0.94 }, { x: 0.06, y: 0.94 },
-];
-
-async function detectarDocumento() {
-  if (!capturaOriginal) {
-    return definirStatusScanner("Capture ou escolha uma foto primeiro.", "erro");
-  }
-  if (cantosDocumento) {
-    return definirStatusScanner("Os cantos já estão abertos: arraste cada canto para a ponta do documento e toque em Aplicar perspectiva.");
-  }
-  const btn = $("btnDetectarDocumento");
-  btn.disabled = true;
-  const rotuloOriginal = btn.textContent;
-  btn.textContent = "🧭 Detectando...";
-  baseCantos = fotoInteiraGirada();
-  const base = baseCantos;
-  try {
-    definirStatusScanner("Baixando o detector de documento (só na primeira vez, alguns MB) e procurando as bordas...");
-    await carregarScannerPro();
-    if (!capturaOriginal || baseCantos !== base) return; // descartou no meio
-    const cantos = detectarCantosJscanify(baseCantos);
-    if (cantos) {
-      abrirCantos(cantos);
-      definirStatusScanner("Documento detectado. Arraste os cantos amarelos para as pontas exatas (pinça amplia a prévia) e toque em Aplicar perspectiva.", "sucesso");
-    } else {
-      abrirCantos(CANTOS_MANUAIS);
-      definirStatusScanner("Não consegui detectar o documento automaticamente (fundo parecido com o papel atrapalha). Ajuste os 4 cantos manualmente e toque em Aplicar perspectiva, ou cancele e use o recorte pelas setas.", "erro");
-    }
-  } catch (err) {
-    if (!capturaOriginal || baseCantos !== base) return; // descartou no meio
-    /* Sem CDN/internet o scanner manual continua: cantos manuais +
-       warp em canvas puro ao aplicar. */
-    abrirCantos(CANTOS_MANUAIS);
-    definirStatusScanner(`❌ ${err.message} Mostrei os cantos manuais: arraste cada um para a ponta do documento e aplique a perspectiva, ou cancele e use o recorte pelas setas.`, "erro");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = rotuloOriginal;
-  }
-}
-
-/* Warp de reserva em canvas puro: homografia inversa + bilinear. */
-function deformarPerspectivaCanvas(base, cantos, largura, altura) {
-  const cantosPx = cantos.map((c) => ({ x: c.x * base.width, y: c.y * base.height }));
-  const retangulo = [
-    { x: 0, y: 0 }, { x: largura - 1, y: 0 },
-    { x: largura - 1, y: altura - 1 }, { x: 0, y: altura - 1 },
-  ];
-  const homografia = calcularHomografia(retangulo, cantosPx);
-  if (!homografia) throw new Error("Cantos inválidos para endireitar. Ajuste os cantos sem cruzar as bordas.");
-  const origem = base.getContext("2d").getImageData(0, 0, base.width, base.height);
-  const destino = new ImageData(largura, altura);
-  const dadosOrigem = origem.data;
-  const dadosDestino = destino.data;
-  for (let y = 0; y < altura; y++) {
-    for (let x = 0; x < largura; x++) {
-      const ponto = aplicarHomografia(homografia, x, y);
-      const sx = limitarNumero(ponto.x, 0, base.width - 1);
-      const sy = limitarNumero(ponto.y, 0, base.height - 1);
-      const x0 = Math.floor(sx);
-      const y0 = Math.floor(sy);
-      const x1 = Math.min(base.width - 1, x0 + 1);
-      const y1 = Math.min(base.height - 1, y0 + 1);
-      const fx = sx - x0;
-      const fy = sy - y0;
-      const i = (y * largura + x) * 4;
-      for (let canal = 0; canal < 3; canal++) {
-        const topo = dadosOrigem[(y0 * base.width + x0) * 4 + canal] * (1 - fx)
-          + dadosOrigem[(y0 * base.width + x1) * 4 + canal] * fx;
-        const fundo = dadosOrigem[(y1 * base.width + x0) * 4 + canal] * (1 - fx)
-          + dadosOrigem[(y1 * base.width + x1) * 4 + canal] * fx;
-        dadosDestino[i + canal] = topo * (1 - fy) + fundo * fy;
-      }
-      dadosDestino[i + 3] = 255;
-    }
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = largura;
-  canvas.height = altura;
-  canvas.getContext("2d").putImageData(destino, 0, 0);
-  return canvas;
-}
-
-async function aplicarPerspectiva() {
-  if (!cantosDocumento || !baseCantos) return;
-  if (!cantosValidos(cantosDocumento)) {
-    return definirStatusScanner("Os cantos estão cruzados ou a área ficou pequena demais. Arraste cada canto para a sua ponta do documento, sem cruzar as bordas.", "erro");
-  }
-  const btn = $("btnAplicarPerspectiva");
-  btn.disabled = true;
-  btn.textContent = "Endireitando...";
-  /* Deixa o botão pintar antes do warp (síncrono) travar a tela. */
-  await new Promise((resolve) => setTimeout(resolve, 30));
-  try {
-    const { largura, altura } = dimensoesPerspectiva(
-      cantosDocumento, baseCantos.width, baseCantos.height);
-    let resultado = null;
-    if (window.cv?.Mat && typeof window.jscanify === "function") {
-      try {
-        const scanner = new window.jscanify();
-        resultado = scanner.extractPaper(baseCantos, largura, altura, {
-          topLeftCorner: { x: cantosDocumento[0].x * baseCantos.width, y: cantosDocumento[0].y * baseCantos.height },
-          topRightCorner: { x: cantosDocumento[1].x * baseCantos.width, y: cantosDocumento[1].y * baseCantos.height },
-          bottomRightCorner: { x: cantosDocumento[2].x * baseCantos.width, y: cantosDocumento[2].y * baseCantos.height },
-          bottomLeftCorner: { x: cantosDocumento[3].x * baseCantos.width, y: cantosDocumento[3].y * baseCantos.height },
-        });
-      } catch { resultado = null; }
-    }
-    if (!resultado?.width) {
-      resultado = deformarPerspectivaCanvas(baseCantos, cantosDocumento, largura, altura);
-    }
-    capturaOriginal = canvasLimitado(resultado, resultado.width, resultado.height);
-    rotacaoPagina = 0;
-    RECORTES.forEach((id) => { $(id).value = 0; });
-    fecharCantos();
-    resetarZoomPrevia();
-    desenharPaginaAjustada();
-    definirStatusScanner("✅ Perspectiva aplicada: documento endireitado. Modo, contraste e brilho continuam valendo; ajuste se precisar e adicione a página.", "sucesso");
-  } catch (err) {
-    definirStatusScanner("❌ " + err.message, "erro");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "✅ Aplicar perspectiva";
-  }
-}
-
-function cancelarCantos() {
-  fecharCantos();
-  resetarZoomPrevia();
-  desenharPaginaAjustada();
-  definirStatusScanner("Cantos cancelados. A página voltou ao recorte pelas setas e aos ajustes anteriores.");
-}
-
-/* Fase 2: histograma da página recortada (amostrado) -> percentis
+/* Melhorar automaticamente: histograma da página recortada (amostrado) -> percentis
    -> Contraste/Brilho dos controles existentes + nitidez leve. */
 function melhorarAutomaticamente() {
   if (!capturaOriginal) {
     return definirStatusScanner("Capture ou escolha uma foto primeiro.", "erro");
-  }
-  if (cantosDocumento) {
-    return definirStatusScanner("Cantos abertos: aplique a perspectiva ou cancele os cantos antes de melhorar automaticamente.", "erro");
   }
   const base = document.createElement("canvas");
   desenharBaseRecortada(base);
@@ -1343,142 +883,6 @@ function melhorarAutomaticamente() {
     ? "A foto já está com luz bem distribuída: mantive contraste/brilho neutros e liguei só a nitidez leve. Ajuste nos botões < > se quiser."
     : `✨ Melhorado automaticamente: Contraste ${ajuste.contraste}% e Brilho ${ajuste.brilho}% (pelos botões < > dá para refinar) + nitidez leve.`,
   "sucesso");
-}
-
-/* ---------- Fase 3: OCR em português (Tesseract.js) ---------- */
-function carregarTesseract() {
-  if (window.Tesseract?.createWorker) return Promise.resolve(window.Tesseract);
-  if (!ocrLibPromise) {
-    ocrLibPromise = carregarScriptCdn(TESSERACT_URL, 30000, "o OCR (Tesseract.js)")
-      .then(() => {
-        if (!window.Tesseract?.createWorker) {
-          throw new Error("O OCR carregou incompleto. Recarregue a página e tente de novo.");
-        }
-        return window.Tesseract;
-      })
-      .catch((err) => {
-        ocrLibPromise = null; // permite tentar de novo
-        throw err;
-      });
-  }
-  return ocrLibPromise;
-}
-
-const ETAPAS_OCR = {
-  "loading tesseract core": "Carregando o motor de OCR...",
-  "initializing tesseract": "Iniciando o motor de OCR...",
-  "loading language traineddata": "Baixando o idioma português...",
-  "initializing api": "Preparando o reconhecimento...",
-  "recognizing text": "Reconhecendo o texto...",
-};
-
-async function executarOcr() {
-  if (!capturaOriginal) {
-    return definirStatusScanner("Capture ou escolha uma foto primeiro.", "erro");
-  }
-  if (cantosDocumento) {
-    return definirStatusScanner("Cantos abertos: aplique a perspectiva ou cancele os cantos antes do OCR (o texto sai melhor com o documento endireitado).", "erro");
-  }
-  if (ocrEmAndamento) return;
-  if (!ocrAvisoAceito) {
-    const ok = await confirmar("OCR (texto) — download necessário",
-      "Na primeira vez, o OCR baixa alguns MB (motor de reconhecimento + idioma português) e pode demorar em internet móvel; Wi-Fi ajuda. O reconhecimento roda neste aparelho: a foto não é enviada para servidor. Baixar e reconhecer o texto desta página?",
-      "Baixar e reconhecer");
-    if (!ok) return;
-    ocrAvisoAceito = true;
-  }
-  const btn = $("btnOcrPagina");
-  const painel = $("painelOcr");
-  const barra = $("ocrProgressoBarra");
-  const statusOcr = $("ocrStatus");
-  ocrEmAndamento = true;
-  btn.disabled = true;
-  btn.textContent = "🔤 Reconhecendo...";
-  painel.classList.remove("hidden");
-  $("btnCopiarOcr").disabled = true;
-  $("btnBaixarOcr").disabled = true;
-  barra.style.width = "0%";
-  statusOcr.textContent = "Preparando o OCR...";
-  painel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  let worker = null;
-  try {
-    const canvas = desenharPaginaAjustada();
-    /* Preto-e-branco em PNG (sem artefato de JPEG no texto). */
-    const imagem = $("ajusteModo").value === "pb"
-      ? canvas.toDataURL("image/png")
-      : canvas.toDataURL("image/jpeg", 0.92);
-    const Tesseract = await carregarTesseract();
-    worker = await comTimeout(
-      Tesseract.createWorker("por", 1, {
-        logger: (mensagem) => {
-          const etapa = ETAPAS_OCR[mensagem.status] || "Reconhecendo o texto...";
-          const percentual = Math.round((mensagem.progress || 0) * 100);
-          statusOcr.textContent = mensagem.status === "recognizing text"
-            ? `${etapa} ${percentual}%` : etapa;
-          barra.style.width = `${percentual}%`;
-        },
-        errorHandler: () => {},
-      }),
-      120000,
-      "O OCR demorou demais para baixar/iniciar. Verifique a internet (Wi-Fi ajuda) e tente de novo.");
-    const resultado = await comTimeout(worker.recognize(imagem), 180000,
-      "O reconhecimento demorou demais nesta página. Tente uma foto mais nítida ou com menos texto.");
-    const texto = (resultado?.data?.text || "").trim();
-    barra.style.width = "100%";
-    if (!texto) {
-      $("textoOcr").value = "";
-      statusOcr.textContent = "Não reconheci texto nesta página. Tente endireitar com Detectar documento, melhorar automaticamente e fotografar mais de perto, sem sombra nem reflexo.";
-      definirStatusScanner("OCR terminou sem encontrar texto legível nesta página.", "erro");
-      return;
-    }
-    $("textoOcr").value = texto;
-    $("btnCopiarOcr").disabled = false;
-    $("btnBaixarOcr").disabled = false;
-    statusOcr.textContent = `✅ Texto reconhecido (${texto.length} caracteres). Confira e corrija se precisar antes de copiar.`;
-    definirStatusScanner("✅ OCR concluído: texto no painel abaixo da prévia.", "sucesso");
-  } catch (err) {
-    barra.style.width = "0%";
-    statusOcr.textContent = "❌ " + (err?.message || "Falha no OCR. Tente novamente.");
-    definirStatusScanner("❌ OCR não concluído. A página continua intacta; tente de novo quando houver internet.", "erro");
-  } finally {
-    if (worker) { try { await worker.terminate(); } catch { /* já encerrado */ } }
-    ocrEmAndamento = false;
-    btn.disabled = false;
-    btn.textContent = "🔤 OCR (texto)";
-  }
-}
-
-async function copiarTextoOcr() {
-  const texto = $("textoOcr").value;
-  if (!texto) return;
-  try {
-    await navigator.clipboard.writeText(texto);
-    $("ocrStatus").textContent = "✅ Texto copiado. Cole onde precisar.";
-  } catch {
-    const campo = $("textoOcr");
-    campo.focus();
-    campo.select();
-    const copiou = document.execCommand?.("copy");
-    $("ocrStatus").textContent = copiou
-      ? "✅ Texto copiado. Cole onde precisar."
-      : "Texto selecionado: use Copiar do teclado/menu do aparelho.";
-  }
-}
-
-function baixarTextoOcr() {
-  const texto = $("textoOcr").value;
-  if (!texto) return;
-  const nomeBase = ($("nomePdfScanner").value || "documento-digitalizado")
-    .replace(/\.pdf$/i, "").trim() || "documento-digitalizado";
-  const url = URL.createObjectURL(
-    new Blob([texto], { type: "text/plain;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${nomeBase}-ocr.txt`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 window.addEventListener("DOMContentLoaded", () => {
@@ -1508,48 +912,26 @@ window.addEventListener("DOMContentLoaded", () => {
     carregarFotoPagina(event.target.files[0]);
     event.target.value = "";
   });
-  $("ajusteModo").addEventListener("input", () => {
-    if (cantosDocumento) {
-      definirStatusScanner("Cantos abertos: aplique a perspectiva ou cancele os cantos para trocar o modo.", "erro");
-      return;
-    }
-    agendarDesenhoPagina();
-  });
+  $("ajusteModo").addEventListener("input", agendarDesenhoPagina);
   ligarSetasRecorte();
   ligarBotoesAjuste();
   ligarZoomPrevia();
-  ligarAlcasCantos();
   atualizarRotulosRecorte();
   atualizarRotulosAjuste();
-  $("btnDetectarDocumento").addEventListener("click", detectarDocumento);
-  $("btnAplicarPerspectiva").addEventListener("click", aplicarPerspectiva);
-  $("btnCancelarCantos").addEventListener("click", cancelarCantos);
   $("btnMelhorarAutomatico").addEventListener("click", melhorarAutomaticamente);
-  $("btnOcrPagina").addEventListener("click", executarOcr);
-  $("btnCopiarOcr").addEventListener("click", copiarTextoOcr);
-  $("btnBaixarOcr").addEventListener("click", baixarTextoOcr);
-  $("btnFecharOcr").addEventListener("click", () =>
-    $("painelOcr").classList.add("hidden"));
   window.addEventListener("resize", () => {
-    posicionarCamadaCantos();
     limitarTranslacaoZoom();
     aplicarZoomPrevia();
   });
   $("btnGirarPagina").addEventListener("click", () => {
-    if (cantosDocumento) {
-      definirStatusScanner("Cantos abertos: aplique a perspectiva ou cancele os cantos antes de girar.", "erro");
-      return;
-    }
     rotacaoPagina = (rotacaoPagina + 90) % 360;
     desenharPaginaAjustada();
   });
   const descartarCaptura = () => {
     capturaOriginal = null;
     nitidezAutomatica = false;
-    fecharCantos();
     resetarZoomPrevia();
     definirStatusScanner("");
-    $("painelOcr").classList.add("hidden");
     $("modalEditorPagina").classList.add("hidden");
     $("capturaPagina").classList.add("hidden");
   };
@@ -1560,7 +942,6 @@ window.addEventListener("DOMContentLoaded", () => {
     $("modalEditorPagina").classList.remove("hidden");
     desenharPaginaAjustada();
     requestAnimationFrame(() => {
-      posicionarCamadaCantos();
       limitarTranslacaoZoom();
       aplicarZoomPrevia();
     });

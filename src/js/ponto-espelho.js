@@ -20,6 +20,8 @@ function fmtMinutosPonto(min) {
 function mapearJornada(j) {
   if (!j) return null;
   return {
+    tipo: j.tipo === "OUTRO" ? "OUTRO" : "5X2",
+    descricao: j.descricao || "",
     escala: j.escala || "5x2",
     segSexEntrada: j.segSexEntrada || "08:00",
     segSexSaida: j.segSexSaida || "18:00",
@@ -130,7 +132,9 @@ function renderizarEspelho(ano, mes) {
 
   const periodoTexto = `26/${String(mesAnt).padStart(2,"0")}/${anoAnt} a 25/${String(mes).padStart(2,"0")}/${ano} (${mesAntNome}/${mesNome})`;
 
-  const horarioTexto = jornada
+  const horarioTexto = jornada?.tipo === "OUTRO"
+    ? escapeHTML(jornada.descricao || "Jornada definida pelo líder.")
+    : jornada
     ? `SEGUNDA A SEXTA: ${escapeHTML(jornada.segSexEntrada)}–${escapeHTML(jornada.segSexSaida)} COM ${Math.floor((jornada.intervaloPadraoMin||120)/60)}H DE INTERVALO DE ALMOÇO · SÁBADO, DOMINGO E FERIADOS: EXTRA 100% (TETO ${Math.floor((jornada.limiteFdsFeriadoMin || 600) / 60)}H/DIA)`
     : "—";
 

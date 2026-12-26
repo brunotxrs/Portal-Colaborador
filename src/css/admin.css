@@ -297,3 +297,19 @@ html[data-tema="escuro"] .colab-acoes .btn-compartilhar-whatsapp { color: #4cc38
 html[data-tema="escuro"] .tabela-colaboradores th { background: #1a2b4c; color: #fff; border-color: #2a3a5c; }
 html[data-tema="escuro"] .tabela-colaboradores td { border-color: #2a3a5c; color: #e8eef8; }
 html[data-tema="escuro"] .mensagem-item.nao-lida { background: #2a2410; }
+
+/* Card Jornadas da base (lider define; colaborador so visualiza) */
+.linha-dupla-jornada {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0 1rem;
+}
+#jornadaDescricao { width: 100%; box-sizing: border-box; resize: vertical; }
+.jornada-admin-linha {
+  display: flex; flex-direction: column; gap: 0.125rem;
+  padding: 0.5rem 0; border-bottom: 1px solid var(--cinza-borda, #e0e0e0);
+  font-size: 0.875rem; overflow-wrap: anywhere;
+}
+.jornada-admin-linha span { color: #666; white-space: pre-line; }
+html[data-tema="escuro"] .jornada-admin-linha { border-color: #2a3a5c; color: #e8eef8; }
+html[data-tema="escuro"] .jornada-admin-linha span { color: #a8b6cc; }
+html[data-tema="escuro"] .admin-card-body .ajuda { color: #a8b6cc; }

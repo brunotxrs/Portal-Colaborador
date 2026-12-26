@@ -392,7 +392,7 @@ const PASSOS_TOUR = [
   { titulo: "👷 Suas Demandas",
     texto: "Aqui chegam os atendimentos direcionados para você, com navio, OS e atividade. Confirme, conclua após o ETC ou recuse informando o motivo — o líder acompanha tudo." },
   { titulo: "🗂️ Documentos e scanner",
-    texto: "Em Documentos você escaneia e organiza os arquivos do atendimento pelo celular: enquadre a folha, ajuste os cantos e salve o PDF direto no Portal." },
+    texto: "Em Documentos você escaneia e organiza os arquivos do atendimento pelo celular: enquadre a folha, ajuste recorte, modo, contraste e brilho e salve o PDF direto no Portal." },
   { titulo: "⚙️ Configurações e Modo de uso",
     texto: "Em Configuração, no menu, você ativa as notificações e abre o 📖 Modo de uso, o manual em PDF do seu perfil, sempre que precisar rever como algo funciona." },
   { titulo: "🎨 Tema claro ou noturno",

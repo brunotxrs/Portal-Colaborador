@@ -66,57 +66,15 @@
 
   <portal-footer titulo="Controle de Ponto"></portal-footer>
 
-  <!-- Modal Jornada -->
+  <!-- Modal Jornada: SOMENTE LEITURA. Quem define a jornada e o
+       lider, na Administracao (card Jornadas da base). -->
   <div id="modalJornada" class="modal-overlay hidden">
     <div class="modal-box">
       <h3>⚙️ Minha Jornada</h3>
-      <p class="modal-sub">Escala 5x2 — Segunda a Sexta são dias normais. Sábado, Domingo e Feriados, se trabalhados, entram como hora extra (100%, teto 10h/dia).</p>
-
-      <div class="form-group">
-        <label for="jornEscala">Escala</label>
-        <select id="jornEscala">
-          <option value="5x2">5x2 (Seg a Sex)</option>
-        </select>
-      </div>
-
-      <div class="linha-dupla">
-        <div class="form-group">
-          <label for="jornSegEnt">Seg–Sex Entrada</label>
-          <input type="text" id="jornSegEnt" placeholder="08:00" maxlength="5">
-        </div>
-        <div class="form-group">
-          <label for="jornSegSai">Seg–Sex Saída</label>
-          <input type="text" id="jornSegSai" placeholder="18:00" maxlength="5">
-        </div>
-      </div>
-
-      <div class="linha-dupla">
-        <div class="form-group">
-          <label for="jornIntervalo">Intervalo (min)</label>
-          <input type="number" id="jornIntervalo" value="120">
-        </div>
-        <div class="form-group">
-          <label for="jornBase">Base Diária (min)</label>
-          <input type="number" id="jornBase" value="504">
-        </div>
-      </div>
-
-      <div class="linha-dupla">
-        <div class="form-group">
-          <label for="jornLimExtra">Extra Dia Útil (min)</label>
-          <input type="number" id="jornLimExtra" value="120">
-        </div>
-        <div class="form-group">
-          <label for="jornLimFds">Limite FDS/Feriado (min)</label>
-          <input type="number" id="jornLimFds" value="720">
-        </div>
-      </div>
-
-      <div id="mensagemJornada" class="mensagem"></div>
-
+      <p class="modal-sub" id="jornadaSubtitulo">Jornada definida pelo líder da base.</p>
+      <div id="jornadaConteudo"></div>
       <div class="modal-acoes">
-        <button type="button" class="btn btn-secundario" id="btnCancelarJornada">Cancelar</button>
-        <button type="button" class="btn" id="btnSalvarJornada">Salvar Jornada</button>
+        <button type="button" class="btn" id="btnFecharJornada">Fechar</button>
       </div>
     </div>
   </div>
