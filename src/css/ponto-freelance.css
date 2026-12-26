@@ -14,8 +14,8 @@ body {
 }
 .btn-acao {
   background: #1a73e8; color: #fff; border: none;
-  min-height: 3.25rem; padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.875rem;
-  font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block;
+  min-height: 1.25rem; padding: 0.5rem 0.75rem; border-radius: 0.75rem; font-size: 0.875rem;
+  font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; align-content: center;
 }
 .btn-acao:hover { background: #1557b0; }
 .btn-voltar { background: #5f6368; }
@@ -91,9 +91,9 @@ table.freela th {
 }
 table.freela td.horario { font-weight: bold; }
 table.freela .col-dia { width: 16%; }
-table.freela .col-horario { width: 20%; }
+table.freela .col-horario { width: 28%; }
 table.freela .col-local { width: 16%; }
-table.freela .col-servico { width: 48%; }
+table.freela .col-servico { width: 40%; }
 
 /* ============================================
    IMPRESSÃO/PDF — A4 retrato, uma folha por período,

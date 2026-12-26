@@ -62,6 +62,15 @@ body { padding: 1.25rem; }
   border-radius: 0.375rem; font-size: 0.8125rem; max-width: 100%;
 }
 
+.check-todas-extras {
+  display: flex; align-items: center; gap: 0.5rem;
+  cursor: pointer; font-weight: 600; color: var(--azul-escuro);
+}
+.check-todas-extras input { width: auto; }
+.ajuda-todas-extras {
+  font-size: 0.75rem; color: var(--cinza-texto); margin: 0.375rem 0 0;
+}
+
 /* Lista de lançamentos */
 .lista-ponto {
   display: flex; flex-direction: column; gap: 0.5rem;

@@ -88,7 +88,8 @@ async function carregarFreelance() {
 function periodosParaRenderizar() {
   const mapa = new Map();
   for (const f of freelances) {
-    const periodo = (f.periodoInicio && f.periodoFim)
+    const periodo = (f.periodoInicio && f.periodoFim
+      && f.periodoInicio !== f.periodoFim)
       ? { inicio: f.periodoInicio, fim: f.periodoFim }
       : periodoDaData(new Date(`${f.dataRef}T12:00:00`));
     const chave = `${periodo.inicio}_${periodo.fim}`;
@@ -104,6 +105,20 @@ function periodosParaRenderizar() {
   return [...mapa.values()].sort((a, b) => a.inicio.localeCompare(b.inicio));
 }
 
+/* Linha antiga: periodo gravado inicio=fim=data e horario
+   "Sábado - 3:00". A folha e sempre o periodo 26-25 da data, com
+   o dia da semana abreviado na linha do dia. */
+function normalizarHorario(horario, dataRef) {
+  const texto = String(horario || "").trim();
+  const antigo = /^(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado)\s*-\s*(.+)$/.exec(texto);
+  if (antigo) {
+    const abrev = { Domingo: "Dom.", Segunda: "Seg.", "Terça": "Ter.",
+      Quarta: "Qua.", Quinta: "Qui.", Sexta: "Sex.", "Sábado": "Sáb." }[antigo[1]];
+    return `${abrev} ${antigo[2]}`;
+  }
+  return texto;
+}
+
 function celula(valores) {
   return valores.map((v) => escapeHTML(v || "")).join("<br>");
 }
@@ -115,7 +130,7 @@ function renderizar() {
       const doDia = periodo.porDia.get(diaISO) || [];
       return `<tr>
         <td class="col-dia">${escapeHTML(isoParaBR(diaISO))}</td>
-        <td class="col-horario horario">${celula(doDia.map((f) => f.horario))}</td>
+        <td class="col-horario horario">${celula(doDia.map((f) => normalizarHorario(f.horario, diaISO)))}</td>
         <td class="col-local">${celula(doDia.map((f) => f.local))}</td>
         <td class="col-servico">${celula(doDia.map((f) => f.servicoNavio))}</td>
       </tr>`;

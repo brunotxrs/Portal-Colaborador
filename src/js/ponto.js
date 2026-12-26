@@ -55,6 +55,9 @@ function mapearLancamento(l) {
     hDiaria: fmtMinutosPonto(l.h_diaria_min),
     extras: fmtMinutosPonto(l.extras_min),
     acaoExtra: l.acao_extra || "Nenhuma",
+    todasExtrasFreelance: Boolean(l.todas_extras_freelance),
+    entradaOriginal: l.entrada_original ? String(l.entrada_original).slice(0, 5) : "",
+    saidaOriginal: l.saida_original ? String(l.saida_original).slice(0, 5) : "",
     remanejarPara: destinos.join(", "),
     observacao: l.observacao || "",
     origemId: l.origem_id || null,
@@ -115,10 +118,12 @@ window.addEventListener("DOMContentLoaded", async () => {
   bind("btnVerEspelho", "click", abrirEspelho);
   bind("btnVerFreelance", "click", abrirFreelance);
   bind("lancAcaoExtra", "change", toggleRemanejar);
+  bind("lancTodasExtrasFreelance", "change", aoAlternarTodasExtrasFreelance);
   bind("lancData", "change", (evento) => {
     if (lancamentoRaizEditando && evento.target.value !== lancamentoRaizEditando.dataISO) {
       lancamentoRaizEditando = null;
     }
+    atualizarAjudaTodasExtras();
     popularRemanejar();
   });
   bind("lancDataSaida", "change", () => { validarDataSaida(); atualizarResumoRemanejamento(); });
@@ -431,6 +436,8 @@ function abrirModalLancamento() {
   document.getElementById("lancNaoIntervalo").checked = false;
   document.getElementById("lancServico").value = "";
   document.getElementById("lancAcaoExtra").value = "Nenhuma";
+  const chkTodas = document.getElementById("lancTodasExtrasFreelance");
+  if (chkTodas) chkTodas.checked = false;
   document.getElementById("lancObservacao").value = "";
   document.getElementById("grupoRemanejar").classList.add("hidden");
 
@@ -481,8 +488,10 @@ async function preencherModalComExistente(dataISO) {
   }
 
   lancamentoRaizEditando = { id: existente.id, dataISO };
-  document.getElementById("lancEntrada").value = existente.entrada1 || "";
-  document.getElementById("lancSaida").value = existente.saida1 || "";
+  document.getElementById("lancEntrada").value =
+    existente.entradaOriginal || existente.entrada1 || "";
+  document.getElementById("lancSaida").value =
+    existente.saidaOriginal || existente.saida1 || "";
   document.getElementById("lancNaoIntervalo").checked = existente.naoIntervalo === "Sim";
   document.getElementById("lancServico").value = existente.servicoNavio || "";
   document.getElementById("lancObservacao").value = existente.observacao || "";
@@ -494,6 +503,10 @@ async function preencherModalComExistente(dataISO) {
   } else {
     acaoEl.value = "Nenhuma";
   }
+  const chkTodas = document.getElementById("lancTodasExtrasFreelance");
+  if (chkTodas) chkTodas.checked = Boolean(existente.todasExtrasFreelance);
+  if (existente.todasExtrasFreelance) acaoEl.value = "Freelance";
+  atualizarAjudaTodasExtras();
 
   const dataSaidaEl = document.getElementById("lancDataSaida");
   if (dataSaidaEl && existente.dataSaida && existente.dataSaida !== existente.data) {
@@ -623,8 +636,17 @@ async function salvarLancamento() {
     return mostrarMensagem("mensagemLancamento", "Informe entrada e saída.", "erro");
   }
 
-  const acao = document.getElementById("lancAcaoExtra").value;
+  const todasExtrasFreelance = Boolean(
+    document.getElementById("lancTodasExtrasFreelance")?.checked);
+  const acao = todasExtrasFreelance
+    ? "Freelance" : document.getElementById("lancAcaoExtra").value;
   const previaGeral = calcularPreviaRemanejamento();
+  if (todasExtrasFreelance && (!previaGeral || previaGeral.totalHE <= 0)) {
+    return mostrarMensagem("mensagemLancamento",
+      "Não há horas extras neste dia para enviar para freelance. " +
+      "Desmarque \"Enviar todas as horas extras para freelance\" e salve normalmente.",
+      "erro");
+  }
   if (previaGeral && previaGeral.sobra > 0 && acao === "Nenhuma") {
     mostrarAvisoOperador(
       `Ei amigo! Você tem ${formatarMinutos(previaGeral.sobra)} de horas extras para distribuir ou remanejar. 👷`);
@@ -705,6 +727,18 @@ async function salvarLancamento() {
     if (!ok) return;
   }
 
+  if (todasExtrasFreelance) {
+    const tipo = tipoDiaRemanejamento(dataISO);
+    const ok = await confirmarModal("Enviar todas as extras para freelance",
+      `Enviar todas as ${formatarMinutos(previaGeral.totalHE)} de horas extras de ` +
+      `${isoParaBR(dataISO)} para a folha freelance?\n\n` +
+      (tipo === "normal"
+        ? "No cartão fica só a jornada base, sem horas extras neste dia."
+        : "O dia fica limpo no cartão, sem precisar remanejar para outro dia."),
+      "Enviar para freelance");
+    if (!ok) return;
+  }
+
   const chkFreela = document.getElementById("lancSobraFreela");
 
   const payload = {
@@ -717,7 +751,8 @@ async function salvarLancamento() {
     servicoNavio: document.getElementById("lancServico").value.trim(),
     acaoExtra: acao,
     diasRemanejar: diasRemanejar.map(br => br.split("/").reverse().join("-")),
-    sobraFreela: chkFreela ? chkFreela.checked : false,
+    sobraFreela: !todasExtrasFreelance && chkFreela ? chkFreela.checked : false,
+    todasExtrasFreelance,
     observacao: document.getElementById("lancObservacao").value.trim()
   };
 
@@ -754,8 +789,35 @@ async function salvarLancamento() {
   }
 }
 
+function atualizarAjudaTodasExtras() {
+  const ajuda = document.getElementById("ajudaTodasExtras");
+  const dataISO = document.getElementById("lancData")?.value;
+  if (!ajuda) return;
+  if (dataISO && tipoDiaRemanejamento(dataISO) !== "normal") {
+    ajuda.textContent = "Fim de semana/feriado: marcando, todas as horas extras " +
+      "vão para a folha freelance e o dia fica limpo no cartão, sem precisar remanejar.";
+  } else {
+    ajuda.textContent = "Dia normal: é opcional. Marcando, todas as horas extras " +
+      "vão para a folha freelance e no cartão fica só a base. Sem marcar, vale a " +
+      "regra atual (extras até o teto no cartão e sobra remanejada/freelance).";
+  }
+}
+
+function aoAlternarTodasExtrasFreelance(evento) {
+  if (evento.target.checked) {
+    document.getElementById("lancAcaoExtra").value = "Freelance";
+  }
+  toggleRemanejar();
+  atualizarAjudaTodasExtras();
+}
+
 function toggleRemanejar() {
   const acao = document.getElementById("lancAcaoExtra").value;
+  if (acao !== "Freelance") {
+    const chkTodas = document.getElementById("lancTodasExtrasFreelance");
+    if (chkTodas) chkTodas.checked = false;
+  }
+  atualizarAjudaTodasExtras();
   const grupo = document.getElementById("grupoRemanejar");
   if (acao === "Remanejar") {
     grupo.classList.remove("hidden");
@@ -926,6 +988,7 @@ function calcularPreviaRemanejamento() {
 }
 
 function atualizarResumoRemanejamento() {
+  atualizarAjudaTodasExtras();
   const previa = calcularPreviaRemanejamento();
   const totalEl = document.getElementById("resumoTotalHE");
   const sobraEl = document.getElementById("resumoSobraHE");
