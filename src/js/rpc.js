@@ -103,37 +103,29 @@ async function carregarServicos() {
           <button type="button" class="btn-icone btn-expandir-servico" aria-expanded="false"
             title="Expandir detalhes do serviço" aria-label="Expandir detalhes de ${escapeHTML(srv.embarcacao)}">🔽</button>
         </div>
-        <div class="servico-detalhes hidden">
-          <div class="serv-sub">Relatório ${escapeHTML(srv.numeroRelatorio || srv.idServico)} · ${escapeHTML(srv.status)}${srv.arquivado ? " · Arquivado" : ""} · Início: ${escapeHTML(formatarDataPt(srv.dataInicio))}${srv.dataFim ? " · Fim: " + escapeHTML(formatarDataPt(srv.dataFim)) : ""}</div>
-          <div class="servico-detalhes-acoes">
-            <button class="btn-relatorio" title="Ver relatório">📄 Relatório</button>
-            <button class="btn-icone btn-arquivar" title="${srv.arquivado ? "Desarquivar" : "Arquivar"}">${srv.arquivado ? "📤" : "🗄️"}</button>
-            ${colaboradorAtual.perfil === "LIDER" ? '<button class="btn-icone btn-excluir-servico" title="Excluir serviço">🗑️</button>' : ""}
-          </div>
+        <div class="servico-detalhes-acoes">
+          <button class="btn-relatorio" title="Ver relatório">📄 Relatório</button>
+          <button class="btn-icone btn-arquivar" title="${srv.arquivado ? "Desarquivar" : "Arquivar"}">${srv.arquivado ? "📤" : "🗄️"}</button>
+          ${colaboradorAtual.perfil === "LIDER" ? '<button class="btn-icone btn-excluir-servico" title="Excluir serviço">🗑️</button>' : ""}
         </div>
       `;
 
-      div.querySelector(".servico-resumo").addEventListener("click", () => selecionarServico(srv));
+      div.dataset.idServico = srv.idServico;
+      // 🔽/🔼 e titulo controlam O MESMO detalhe: o painel
+      // do servico (#areaServico). Recolher fecha SO esse
+      // painel; o card continua na lista com titulo, status,
+      // relatorio/inicio e botoes. Um expandido por vez.
+      const alternarServico = () => {
+        const area = document.getElementById("areaServico");
+        const jaAberto = servicoAtual?.idServico === srv.idServico
+          && !area.classList.contains("hidden");
+        if (jaAberto) recolherServico();
+        else selecionarServico(srv);
+      };
+      div.querySelector(".servico-resumo").addEventListener("click", alternarServico);
       div.querySelector(".btn-expandir-servico").addEventListener("click", (e) => {
         e.stopPropagation();
-        const btn = e.currentTarget;
-        const detalhes = div.querySelector(".servico-detalhes");
-        const abrir = detalhes.classList.contains("hidden");
-        // Um servico expandido por vez (mesmo nivel da lista)
-        container.querySelectorAll(".servico-item").forEach((outro) => {
-          if (outro === div) return;
-          outro.querySelector(".servico-detalhes")?.classList.add("hidden");
-          const btnOutro = outro.querySelector(".btn-expandir-servico");
-          if (btnOutro) {
-            btnOutro.textContent = "🔽";
-            btnOutro.setAttribute("aria-expanded", "false");
-            btnOutro.title = "Expandir detalhes do serviço";
-          }
-        });
-        detalhes.classList.toggle("hidden", !abrir);
-        btn.textContent = abrir ? "🔼" : "🔽";
-        btn.setAttribute("aria-expanded", String(abrir));
-        btn.title = abrir ? "Contrair detalhes do serviço" : "Expandir detalhes do serviço";
+        alternarServico();
       });
       div.querySelector(".btn-relatorio").addEventListener("click", (e) => {
         e.stopPropagation();
@@ -167,6 +159,11 @@ async function carregarServicos() {
       }
       container.appendChild(div);
     });
+    // Servico aberto saiu da lista (arquivado/excluido/filtro):
+    // recolhe o painel orfao, sem tocar nos cards restantes.
+    if (servicoAtual && !servicos.some(
+      (srv) => srv.idServico === servicoAtual.idServico)) recolherServico();
+    else sincronizarBotoesExpandir();
   } catch (err) {
     container.innerHTML = `<p class="vazio">Erro de conexão: ${escapeHTML(err.message)}</p>`;
   }
@@ -222,6 +219,33 @@ function confirmarRessarcido() {
   );
 }
 
+/* Recolhe SO o painel de detalhe do servico aberto.
+   A lista e os cards (titulo, status, relatorio/inicio,
+   botoes Relatorio/arquivar/excluir) continuam visiveis. */
+function recolherServico() {
+  document.getElementById("areaServico").classList.add("hidden");
+  document.querySelectorAll(".servico-item.selecionado")
+    .forEach(el => el.classList.remove("selecionado"));
+  servicoAtual = null;
+  sincronizarBotoesExpandir();
+}
+
+function sincronizarBotoesExpandir() {
+  const areaAberta = !document.getElementById("areaServico")
+    .classList.contains("hidden");
+  document.querySelectorAll(".servico-item").forEach((item) => {
+    const aberto = areaAberta
+      && String(servicoAtual?.idServico) === item.dataset.idServico;
+    const btn = item.querySelector(".btn-expandir-servico");
+    if (!btn) return;
+    btn.textContent = aberto ? "🔼" : "🔽";
+    btn.setAttribute("aria-expanded", String(aberto));
+    btn.title = aberto
+      ? "Recolher detalhes do serviço"
+      : "Expandir detalhes do serviço";
+  });
+}
+
 function selecionarServico(srv) {
   servicoAtual = srv;
 
@@ -243,6 +267,7 @@ function selecionarServico(srv) {
   document.getElementById("btnLancarAdiantamento").style.display = fechado ? "none" : "";
   document.getElementById("btnLancarDespesa").style.display = fechado ? "none" : "";
 
+  sincronizarBotoesExpandir();
   atualizarResumo();
   carregarLancamentos();
 }

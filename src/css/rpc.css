@@ -317,3 +317,17 @@ body { padding: 1.25rem; }
 html[data-tema="escuro"] .servico-item.selecionado { background: #1a2b4c; }
 html[data-tema="escuro"] .status-Fechado { background: #2a3a5c; color: #dbe7fb; }
 html[data-tema="escuro"] .btn-ressarcido { background: #1e8e3e; color: #fff; }
+
+/* Recolher/expandir servico: acoes do card sempre visiveis;
+   🔽/🔼 abre/recolhe so o painel de detalhe do servico. */
+.servico-detalhes-acoes { margin-top: 0.625rem; }
+.btn-expandir-servico {
+  background: #e8f0fe; color: #174ea6;
+  border: 0.0625rem solid #b6cdf5; border-radius: 0.75rem;
+  min-width: 3.25rem; min-height: 3.25rem; font-size: 1.25rem;
+}
+.btn-expandir-servico:hover { background: #d3e3fd; }
+html[data-tema="escuro"] .btn-expandir-servico {
+  background: #1a2b4c; color: #dbe7fb; border-color: #35507e;
+}
+html[data-tema="escuro"] .btn-expandir-servico:hover { background: #233a63; }
