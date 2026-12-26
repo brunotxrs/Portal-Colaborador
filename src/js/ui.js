@@ -221,7 +221,13 @@ window.addEventListener("pageshow", () => {
    ============================================ */
 document.addEventListener("toggle", (event) => {
   const detalhes = event.target;
-  if (!(detalhes instanceof HTMLDetailsElement) || !detalhes.open) return;
+  if (!(detalhes instanceof HTMLDetailsElement)) return;
+  if (!detalhes.open) {
+    // Fechou o pai: filhos voltam fechados (so abrem por acao do user).
+    detalhes.querySelectorAll("details[open]")
+      .forEach((filho) => { filho.open = false; });
+    return;
+  }
   detalhes.parentElement
     ?.querySelectorAll(":scope > details[open]")
     .forEach((irmao) => { if (irmao !== detalhes) irmao.open = false; });
@@ -234,11 +240,20 @@ document.addEventListener("click", (event) => {
   const card = header.closest(".admin-card, .card-expansivel");
   if (!card) return;
   const abrir = !card.classList.contains("open");
+  const fecharFilhos = (pai) => pai
+    .querySelectorAll(".admin-card.open, .card-expansivel.open")
+    .forEach((filho) => {
+      filho.classList.remove("open");
+      filho.querySelector(":scope > .admin-card-header, :scope > .card-expansivel-header")
+        ?.setAttribute("aria-expanded", "false");
+    });
+  if (!abrir) fecharFilhos(card); // fechou o pai: filhos voltam fechados
   if (abrir) {
     card.parentElement
       ?.querySelectorAll(":scope > .admin-card.open, :scope > .card-expansivel.open")
       .forEach((irmao) => {
         if (irmao === card) return;
+        fecharFilhos(irmao);
         irmao.classList.remove("open");
         irmao.querySelector(":scope > .admin-card-header, :scope > .card-expansivel-header")
           ?.setAttribute("aria-expanded", "false");
@@ -373,13 +388,13 @@ const PASSOS_TOUR = [
   { titulo: "🏠 Home — Programações da base",
     texto: "Ao entrar, você cai na Home: os navios e OS programados da sua base, com status, ETA/ETB/ETC e quem foi direcionado para cada atendimento." },
   { titulo: "🧩 Ações — os módulos",
-    texto: "No rodapé, em Ações ficam os módulos do Portal: Controle de EPI, Prestação de Contas (RPC), Controle de Ponto, Daily Update (líder), Suas Demandas e Documentos." },
+    texto: "No menu, em Ações ficam os módulos do Portal: Controle de EPI, Prestação de Contas (RPC), Controle de Ponto, Daily Update (líder), Suas Demandas, Documentos e Mensagens." },
   { titulo: "👷 Suas Demandas",
     texto: "Aqui chegam os atendimentos direcionados para você, com navio, OS e atividade. Confirme, conclua após o ETC ou recuse informando o motivo — o líder acompanha tudo." },
   { titulo: "🗂️ Documentos e scanner",
     texto: "Em Documentos você escaneia e organiza os arquivos do atendimento pelo celular: enquadre a folha, ajuste os cantos e salve o PDF direto no Portal." },
   { titulo: "⚙️ Configurações e Modo de uso",
-    texto: "Em Configuração (rodapé) você ativa as notificações e abre o 📖 Modo de uso, o manual em PDF do seu perfil, sempre que precisar rever como algo funciona." },
+    texto: "Em Configuração, no menu, você ativa as notificações e abre o 📖 Modo de uso, o manual em PDF do seu perfil, sempre que precisar rever como algo funciona." },
   { titulo: "🎨 Tema claro ou noturno",
     texto: "Ainda em Configuração, escolha o tema Claro, Noturno ou Sistema (segue o aparelho). A identidade azul do Portal fica nos dois modos. Bom trabalho! 🚢" },
 ];

@@ -104,7 +104,7 @@ body { padding: 20px; }
   flex-shrink: 0;
   transition: background 0.2s;
 }
-.admin-card.open .admin-card-icon {
+.admin-card.open > .admin-card-header .admin-card-icon {
   background: #e8f0fe;
 }
 
@@ -131,7 +131,7 @@ body { padding: 20px; }
   transition: transform 0.25s;
   flex-shrink: 0;
 }
-.admin-card.open .admin-card-chevron {
+.admin-card.open > .admin-card-header .admin-card-chevron {
   transform: rotate(180deg);
   color: var(--azul);
 }
@@ -144,7 +144,7 @@ body { padding: 20px; }
   opacity: 0;
   transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.2s ease;
 }
-.admin-card.open .admin-card-body {
+.admin-card.open > .admin-card-body {
   max-height: 900px; /* suficiente para os formulários */
   padding: 4px 18px 20px;
   opacity: 1;
@@ -171,13 +171,13 @@ body { padding: 20px; }
   .admin-card-title strong { font-size: 14px; }
   .admin-card-title small { font-size: 11px; }
   .admin-card-body { padding: 0 14px; }
-  .admin-card.open .admin-card-body { padding: 4px 14px 18px; }
+  .admin-card.open > .admin-card-body { padding: 4px 14px 18px; }
 }
 .cc-linha { display: flex; gap: 1.25rem; align-items: center; margin-bottom: 0.5rem; }
 .cc-linha input { flex: 1; }
 
 /* Tabela de colaboradores criados */
-.admin-card[data-card="colaboradores"].open .admin-card-body { max-height: none; }
+.admin-card[data-card="colaboradores"].open > .admin-card-body { max-height: none; }
 .tabela-colaboradores {
   width: 100%;
   border-collapse: collapse;
@@ -284,3 +284,16 @@ body { padding: 20px; }
 .tabela-estoque-epi th { background: #1677ff; color: #fff; }
 html[data-tema="escuro"] .tabela-estoque-epi td { border-color: #2a3a5c; color: #e8eef8; }
 html[data-tema="escuro"] .admin-grupo > .admin-card-body > .admin-card { background: #111c33; }
+
+/* Noturno ADM: botoes de acao da tabela legiveis (fundo claro
+   com texto claro herdado sumia) + tabela/bordas no tema. */
+html[data-tema="escuro"] .colab-acoes button {
+  background: #1a2b4c; color: #dbe7fb; border-color: #5b9bff;
+}
+html[data-tema="escuro"] .colab-acoes button:hover {
+  background: #22314f; border-color: #8ab8ff;
+}
+html[data-tema="escuro"] .colab-acoes .btn-compartilhar-whatsapp { color: #4cc38a; }
+html[data-tema="escuro"] .tabela-colaboradores th { background: #1a2b4c; color: #fff; border-color: #2a3a5c; }
+html[data-tema="escuro"] .tabela-colaboradores td { border-color: #2a3a5c; color: #e8eef8; }
+html[data-tema="escuro"] .mensagem-item.nao-lida { background: #2a2410; }

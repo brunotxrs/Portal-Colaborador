@@ -171,7 +171,7 @@ document.querySelectorAll("#navInferior .nav-item").forEach((item) => {
     } else if (destino === "configuracao") {
       abrirConfiguracoes(); // modal da engrenagem, p/ líder e colaborador
     } else if (destino === "sair") {
-      sair(); // mesmo sair de antes
+      confirmarSair(); // modal proprio antes de sair
     }
   });
 });
@@ -323,6 +323,8 @@ function configurarBotaoAdmin(colab) {
   const cardDaily = document.getElementById("cardDailyUpdate");
   const isLider = String((colab && colab.perfil) || "").toUpperCase() === "LIDER";
   if (cardDaily) cardDaily.classList.toggle("hidden", !isLider);
+  // Mensagens: colaborador envia ao lider (API barra o lider).
+  document.getElementById("cardMensagens")?.classList.toggle("hidden", isLider);
   document.querySelector(".menu-cards")?.classList.toggle("menu-cards-lider", isLider);
   mostrarAvisosEta();
   mostrarAvisoDemandas();
@@ -443,6 +445,12 @@ function fecharPrimeiroAcesso() {
 // ============================================
 // SAIR
 // ============================================
+async function confirmarSair() {
+  const ok = await confirmarIndex("Sair do Portal",
+    "Você quer sair da sua conta neste aparelho?", "Sair");
+  if (ok) sair();
+}
+
 async function sair() {
   await encerrarSessao("colaborador");
   limparAvisosAutenticados();

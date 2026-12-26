@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon/favicon-16x16.png">
+  <link rel="shortcut icon" href="../assets/favicon/favicon-login.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" sizes="180x180" href="../assets/favicon/apple-touch-icon.png">
+  <link rel="manifest" href="../../manifest.json">
+  <meta name="theme-color" content="#1a2b4c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Portal do Colaborador">
+  <title>Mensagens</title>
+  <link rel="stylesheet" href="../css/mensagens.css">
+</head>
+<body>
+  <div class="wrapper">
+    <div class="container">
+      <div class="topo-modulo">
+        <a href="../../index.html#acoes" class="btn-voltar">⬅ Voltar ao Menu</a>
+        <h1>✉️ Mensagens</h1>
+        <p class="subtitle">Envie uma mensagem ao líder da sua base</p>
+      </div>
+
+      <div class="form-group">
+        <label>Colaborador <span class="badge-valido">✅ Ativo</span></label>
+        <div class="perfil-box">
+          <div class="avatar-inicial" id="avatarInicial">?</div>
+          <img class="avatar hidden" id="avatarFoto" alt="Foto do colaborador">
+          <div class="perfil-info">
+            <div class="perfil-nome" id="perfilNome">—</div>
+            <div class="perfil-codigo" id="perfilCodigo">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="mensagem" class="mensagem"></div>
+
+      <details class="card">
+        <summary>✉️ Nova mensagem para o líder</summary>
+        <p class="ajuda">Escolha o assunto principal e descreva o que você precisa. O líder recebe no Portal, em Mensagens dos colaboradores, e avalia o pedido.</p>
+        <div class="form-group">
+          <label for="msgAssunto">Assunto principal *</label>
+          <select id="msgAssunto">
+            <option value="">Selecione o assunto</option>
+            <option value="EPI">🦺 EPI</option>
+            <option value="RPC">💰 RPC</option>
+            <option value="PONTO">⏰ PONTO</option>
+            <option value="DEMANDAS">👷 DEMANDAS</option>
+            <option value="Outros">✉️ Outros</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="msgCorpo">Mensagem *</label>
+          <textarea id="msgCorpo" rows="6" maxlength="2000"
+            placeholder="Descreva o que precisa, com data e detalhes..."></textarea>
+        </div>
+        <div class="acoes">
+          <button class="btn" id="btnEnviarMensagem" type="button">✉️ Enviar ao líder</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <portal-footer titulo="Mensagens"></portal-footer>
+  <script type="module" src="../js/mensagens.js"></script>
+</body>
+</html>

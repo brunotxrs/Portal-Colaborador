@@ -6,7 +6,7 @@
      entram no cache: requisição cross-origin não é interceptada.
    - Push: mostra a notificação e abre a tela indicada ao tocar. */
 
-const CACHE = "portal-shell-v4";
+const CACHE = "portal-shell-v5";
 
 /* Arquivos do app shell, relativos à raiz (escopo do SW).
    Ao adicionar tela nova, inclua html/css/js aqui e suba a
@@ -22,6 +22,7 @@ const APP_SHELL = [
   "./src/html/epi.html",
   "./src/html/estoque-publico.html",
   "./src/html/master.html",
+  "./src/html/mensagens.html",
   "./src/html/ponto.html",
   "./src/html/ponto-espelho.html",
   "./src/html/ponto-freelance.html",
@@ -35,6 +36,7 @@ const APP_SHELL = [
   "./src/css/estoque-publico.css",
   "./src/css/global.css",
   "./src/css/index.css",
+  "./src/css/mensagens.css",
   "./src/css/ponto.css",
   "./src/css/ponto-espelho.css",
   "./src/css/ponto-freelance.css",
@@ -52,6 +54,7 @@ const APP_SHELL = [
   "./src/js/estoque-publico.js",
   "./src/js/index.js",
   "./src/js/master.js",
+  "./src/js/mensagens.js",
   "./src/js/notificacoes-card.js",
   "./src/js/ponto.js",
   "./src/js/ponto-espelho.js",

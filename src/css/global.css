@@ -634,7 +634,7 @@ html[data-tema="escuro"] .admin-card-header:hover{background:#1a2b4c}
 html[data-tema="escuro"] .admin-card-title strong{color:#e8eef8}
 html[data-tema="escuro"] .admin-card-title small,html[data-tema="escuro"] .admin-card-chevron,html[data-tema="escuro"] .admin-card-body .ajuda{color:#a8b6cc}
 html[data-tema="escuro"] .admin-card-icon{background:#1a2b4c}
-html[data-tema="escuro"] .admin-card.open .admin-card-icon{background:#22314f}
+html[data-tema="escuro"] .admin-card.open > .admin-card-header .admin-card-icon{background:#22314f}
 html[data-tema="escuro"] .ajuda{color:#a8b6cc}
 @media print{html[data-tema="escuro"] .ponto-item.tipo-Domingo,html[data-tema="escuro"] .ponto-item.tipo-Sabado,html[data-tema="escuro"] .ponto-item.tipo-Feriado{background:#ffff00;color:#222}}
 /* Noturno: texto remanejado/servico do Ponto bem visivel */
@@ -758,4 +758,32 @@ html[data-tema="escuro"] .btn-modo-uso {
 }
 @media print {
   .modal-tour, #avisoOperador { display: none !important; }
+}
+
+/* Correcoes 26/12 pos-lista (prints do Bruno) */
+/* Tour: fechar dentro do card, sem cortar no canto nem gerar rolagem */
+.modal-tour .modal-box { position: relative; overflow-x: hidden; }
+.modal-tour .alerta-fechar { top: 0.625rem; right: 0.625rem; }
+.modal-tour .tour-progresso { padding-right: 2.75rem; }
+/* Modo de uso / Refazer tour: menores, lado a lado com gap */
+.acoes-ajuda { display: flex; flex-wrap: wrap; gap: 0.625rem; margin: 0.25rem 0 0.5rem; }
+.acoes-ajuda .btn-modo-uso {
+  flex: 1 1 0; justify-content: center; margin: 0;
+  padding: 0.5rem 0.75rem; min-height: 2.625rem; font-size: 0.875rem;
+  white-space: nowrap;
+}
+/* Menu inferior no noturno: hover/toque nao clareia o item */
+html[data-tema="escuro"] .nav-item:hover { background: #1a2b4c; color: #dbe7fb; }
+html[data-tema="escuro"] .nav-item.ativo:hover { background: #22314f; color: #8ab8ff; }
+/* Barras de rolagem personalizadas (desktop): finas, azuis do Portal */
+@media (min-width: 48rem) {
+  * { scrollbar-width: thin; scrollbar-color: #1677ff transparent; }
+  *::-webkit-scrollbar { width: 0.5rem; height: 0.5rem; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb { background: #1677ff; border-radius: 999px; }
+  *::-webkit-scrollbar-thumb:hover { background: #1557b0; }
+  html[data-tema="escuro"] * { scrollbar-color: #5b9bff #0d1526; }
+  html[data-tema="escuro"] *::-webkit-scrollbar-track { background: #0d1526; }
+  html[data-tema="escuro"] *::-webkit-scrollbar-thumb { background: #2a4a7f; }
+  html[data-tema="escuro"] *::-webkit-scrollbar-thumb:hover { background: #5b9bff; }
 }
