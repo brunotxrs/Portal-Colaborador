@@ -62,6 +62,7 @@ function mapearLancamento(l) {
     saidaOriginal: l.saida_original ? String(l.saida_original).slice(0, 5) : "",
     remanejarPara: destinos.join(", "),
     observacao: l.observacao || "",
+    localFreelance: l.local_freelance || "",
     origemId: l.origem_id || null,
   };
 }
@@ -132,7 +133,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   bind("lancSaida", "input", atualizarResumoRemanejamento);
   bind("lancNaoIntervalo", "change", atualizarResumoRemanejamento);
   bind("listaDiasRemanejar", "change", (evento) => atualizarResumoSelecaoRemanejamento(evento));
-  bind("lancSobraFreela", "change", () => atualizarResumoSelecaoRemanejamento());
+  bind("lancSobraFreela", "change", () => { atualizarResumoSelecaoRemanejamento(); atualizarVisibilidadeLocalFreelance(); });
 
   await carregarTudo();
 });
@@ -421,7 +422,8 @@ function abrirModalLancamento() {
   document.getElementById("lancAcaoExtra").value = "Nenhuma";
   const chkTodas = document.getElementById("lancTodasExtrasFreelance");
   if (chkTodas) chkTodas.checked = false;
-  document.getElementById("lancObservacao").value = "";
+  document.getElementById("lancLocalFreelance").value = "";
+  atualizarVisibilidadeLocalFreelance();
   document.getElementById("grupoRemanejar").classList.add("hidden");
 
   const chkFreela = document.getElementById("lancSobraFreela");
@@ -477,7 +479,7 @@ async function preencherModalComExistente(dataISO) {
     existente.saidaOriginal || existente.saida1 || "";
   document.getElementById("lancNaoIntervalo").checked = existente.naoIntervalo === "Sim";
   document.getElementById("lancServico").value = existente.servicoNavio || "";
-  document.getElementById("lancObservacao").value = existente.observacao || "";
+  document.getElementById("lancLocalFreelance").value = existente.localFreelance || "";
 
   const acao = existente.acaoExtra || "Nenhuma";
   const acaoEl = document.getElementById("lancAcaoExtra");
@@ -489,7 +491,12 @@ async function preencherModalComExistente(dataISO) {
   const chkTodas = document.getElementById("lancTodasExtrasFreelance");
   if (chkTodas) chkTodas.checked = Boolean(existente.todasExtrasFreelance);
   if (existente.todasExtrasFreelance) acaoEl.value = "Freelance";
+  const chkSobraExistente = document.getElementById("lancSobraFreela");
+  if (chkSobraExistente && acaoEl.value === "Remanejar" && existente.localFreelance) {
+    chkSobraExistente.checked = true;
+  }
   atualizarAjudaTodasExtras();
+  atualizarVisibilidadeLocalFreelance();
 
   const dataSaidaEl = document.getElementById("lancDataSaida");
   if (dataSaidaEl && existente.dataSaida && existente.dataSaida !== existente.data) {
@@ -710,6 +717,21 @@ async function salvarLancamento() {
     if (!ok) return;
   }
 
+  const localFreelance = document.getElementById("lancLocalFreelance")?.value.trim() || "";
+  const sobraFreelaMarcada = Boolean(document.getElementById("lancSobraFreela")?.checked);
+  const restanteFreelance = previaGeral
+    ? Math.max(0, previaGeral.sobra - diasRemanejar.length * tetoRemanejarMin()) : 0;
+  const vaiGerarFreelance = todasExtrasFreelance
+    || (acao === "Freelance" && previaGeral && previaGeral.sobra > 0)
+    || (acao === "Remanejar" && sobraFreelaMarcada && restanteFreelance > 0);
+  if (vaiGerarFreelance && !localFreelance) {
+    atualizarVisibilidadeLocalFreelance();
+    document.getElementById("lancLocalFreelance")?.focus();
+    return mostrarMensagem("mensagemLancamento",
+      "Informe o Local do serviço freelance para salvar. Ele aparece na coluna LOCAL da folha freelance.",
+      "erro");
+  }
+
   if (todasExtrasFreelance) {
     const tipo = tipoDiaRemanejamento(dataISO);
     const ok = await confirmarModal("Enviar todas as extras para freelance",
@@ -736,7 +758,7 @@ async function salvarLancamento() {
     diasRemanejar: diasRemanejar.map(br => br.split("/").reverse().join("-")),
     sobraFreela: !todasExtrasFreelance && chkFreela ? chkFreela.checked : false,
     todasExtrasFreelance,
-    observacao: document.getElementById("lancObservacao").value.trim()
+    localFreelance: vaiGerarFreelance ? localFreelance : ""
   };
 
   const btn = document.getElementById("btnSalvarLancamento");
@@ -786,12 +808,26 @@ function atualizarAjudaTodasExtras() {
   }
 }
 
+/* Campo Local: aparece so quando freelance esta selecionado (acao
+   Freelance, todas as extras ou sobra do remanejamento p/ freelance). */
+function atualizarVisibilidadeLocalFreelance() {
+  const grupo = document.getElementById("grupoLocalFreelance");
+  if (!grupo) return;
+  const acao = document.getElementById("lancAcaoExtra")?.value;
+  const mostrar = acao === "Freelance"
+    || Boolean(document.getElementById("lancTodasExtrasFreelance")?.checked)
+    || (acao === "Remanejar"
+      && Boolean(document.getElementById("lancSobraFreela")?.checked));
+  grupo.classList.toggle("hidden", !mostrar);
+}
+
 function aoAlternarTodasExtrasFreelance(evento) {
   if (evento.target.checked) {
     document.getElementById("lancAcaoExtra").value = "Freelance";
   }
   toggleRemanejar();
   atualizarAjudaTodasExtras();
+  atualizarVisibilidadeLocalFreelance();
 }
 
 function toggleRemanejar() {
@@ -812,6 +848,7 @@ function toggleRemanejar() {
     const chkFreela = document.getElementById("lancSobraFreela");
     if (chkFreela) chkFreela.checked = false;
   }
+  atualizarVisibilidadeLocalFreelance();
 }
 
 function popularRemanejar() {

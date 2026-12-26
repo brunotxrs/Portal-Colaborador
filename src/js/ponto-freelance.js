@@ -67,6 +67,7 @@ async function carregarFreelance() {
       periodoFim: isoValido(f.periodo_fim_iso || f.periodoFimIso || f.periodo_fim),
       dataRef: isoValido(f.data_ref_iso || f.dataRefIso || f.data_iso || f.data),
       horario: f.horario_formatado || f.horario || "",
+      minutos: Number.isFinite(f.minutos) ? f.minutos : null,
       local: f.local || "",
       servicoNavio: f.servico_navio || f.servicoNavio || "",
     })).filter((f) => f.dataRef);
@@ -105,17 +106,19 @@ function periodosParaRenderizar() {
   return [...mapa.values()].sort((a, b) => a.inicio.localeCompare(b.inicio));
 }
 
-/* Linha antiga: periodo gravado inicio=fim=data e horario
-   "Sábado - 3:00". A folha e sempre o periodo 26-25 da data, com
-   o dia da semana abreviado na linha do dia. */
-function normalizarHorario(horario, dataRef) {
-  const texto = String(horario || "").trim();
-  const antigo = /^(Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado)\s*-\s*(.+)$/.exec(texto);
-  if (antigo) {
-    const abrev = { Domingo: "Dom.", Segunda: "Seg.", "Terça": "Ter.",
-      Quarta: "Qua.", Quinta: "Qui.", Sexta: "Sex.", "Sábado": "Sáb." }[antigo[1]];
-    return `${abrev} ${antigo[2]}`;
+/* Coluna HORARIO: SO o total de hora extra freelance do dia
+   (ex. "15:00"), sem intervalo entrada-saida nem dia abreviado.
+   Linha antiga "Sábado - 3:00" vira "3:00"; com minutos da API,
+   o total vem dos minutos. */
+function normalizarHorario(f) {
+  if (Number.isFinite(f?.minutos)) {
+    const m = Math.max(0, Math.round(f.minutos));
+    return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
   }
+  const texto = String(f?.horario || "").trim();
+  if (/^\d+:\d{2}$/.test(texto)) return texto;
+  const antigo = /^(?:Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado)\s*-\s*(\d+:\d{2})$/.exec(texto);
+  if (antigo) return antigo[1];
   return texto;
 }
 
@@ -130,7 +133,7 @@ function renderizar() {
       const doDia = periodo.porDia.get(diaISO) || [];
       return `<tr>
         <td class="col-dia">${escapeHTML(isoParaBR(diaISO))}</td>
-        <td class="col-horario horario">${celula(doDia.map((f) => normalizarHorario(f.horario, diaISO)))}</td>
+        <td class="col-horario horario">${celula(doDia.map((f) => normalizarHorario(f)))}</td>
         <td class="col-local">${celula(doDia.map((f) => f.local))}</td>
         <td class="col-servico">${celula(doDia.map((f) => f.servicoNavio))}</td>
       </tr>`;
