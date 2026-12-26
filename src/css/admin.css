@@ -256,3 +256,31 @@ body { padding: 20px; }
 
 .admin-card-body .ajuda{color:#666;font-size:.9rem;margin:.5rem 0}
 .admin-card-body #btnAtivarPush,.admin-card-body #btnDesativarPush,.admin-card-body #btnInstalarApp{margin:.25rem 0}
+
+/* ADM agrupado: grupo expansivel contendo sub-cards.
+   Filho aberto nao fecha o pai (acordeao por nivel, ui.js). */
+.admin-grupo.open > .admin-card-body {
+  max-height: none;
+  overflow: visible;
+}
+.admin-grupo > .admin-card-body > .admin-card { margin-bottom: 0.875rem; }
+.admin-grupo > .admin-card-body > .admin-card:first-child { margin-top: 0.875rem; }
+.admin-card[data-card="mensagens"].open > .admin-card-body,
+.admin-card[data-card="estoque"].open > .admin-card-body { max-height: none; }
+.tabela-wrap { overflow-x: auto; }
+.tabela-estoque-epi {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: center;
+}
+.tabela-estoque-epi th, .tabela-estoque-epi td {
+  border: 1px solid var(--cinza-borda);
+  padding: 0.5rem;
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.tabela-estoque-epi th { background: #1677ff; color: #fff; }
+html[data-tema="escuro"] .tabela-estoque-epi td { border-color: #2a3a5c; color: #e8eef8; }
+html[data-tema="escuro"] .admin-grupo > .admin-card-body > .admin-card { background: #111c33; }

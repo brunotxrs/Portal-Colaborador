@@ -40,8 +40,13 @@
       <div class="form-group">
         <div class="linha-titulo">
           <label>Meus Serviços / Operações</label>
-          <button class="btn-mini" id="btnNovoServico">+ Novo Serviço</button>
+          <div class="acoes-titulo-servicos">
+            <button class="btn-mini" id="btnNovoServico" type="button">+ Novo Serviço</button>
+            <button class="btn-mini btn-ressarcido" id="btnRessarcido" type="button" disabled
+              title="Verificando o saldo em caixa...">Ressarcido ✓</button>
+          </div>
         </div>
+        <div id="mensagemRpc" class="mensagem"></div>
         <div class="form-group">
           <label for="filtroServicos">Filtrar serviços</label>
           <select id="filtroServicos">

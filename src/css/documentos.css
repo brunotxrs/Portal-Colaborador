@@ -206,3 +206,58 @@ input[type="range"] { width: 100%; }
 .grade-editor-scanner .ajuste-modo label{text-align:left}
 .grade-editor-scanner #ajusteModo{font-size:.72rem;padding:.375rem .25rem}
 }
+
+/* Scanner nivel CamScanner: quadro da previa com pinch zoom,
+   cantos arrastaveis, botoes pro e painel OCR. Variaveis do
+   tema (claro/noturno) vem do global.css. */
+.quadro-previa{
+  position:relative;overflow:hidden;border-radius:.625rem;
+  border:.0625rem solid var(--cinza-borda,#e6e9ef);
+  background:var(--cinza-fundo);
+  touch-action:none; /* pinch/pan so neste quadro, sem zoom da pagina */
+  container-type:inline-size;
+  -webkit-tap-highlight-color:transparent;
+}
+.zoom-previa{position:relative;width:fit-content;margin:0 auto;transform-origin:0 0;will-change:transform}
+.modal-editor .quadro-previa #canvasPagina{
+  width:auto;height:auto;max-width:100%;max-width:100cqw;max-height:34vh;
+  border:0;border-radius:0;margin:0 auto;background:#fff;
+}
+@media(min-width:40.0625rem){.modal-editor .quadro-previa #canvasPagina{max-height:50vh}}
+.ajuda-zoom{font-size:.72rem;margin:.25rem 0}
+.camada-cantos{position:absolute;inset:0;pointer-events:none}
+.camada-cantos svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#poligonoCantos{fill:rgba(26,115,232,.18);stroke:var(--amarelo);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.canto-doc{
+  position:absolute;width:2rem;height:2rem;padding:0;border-radius:50%;
+  transform:translate(-50%,-50%);pointer-events:auto;cursor:grab;
+  border:.1875rem solid #fff;background:var(--azul);
+  box-shadow:0 .125rem .5rem rgba(0,0,0,.45);
+  touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+}
+.canto-doc:active{cursor:grabbing;background:var(--amarelo)}
+.canto-doc:focus-visible{outline:.1875rem solid var(--amarelo);outline-offset:.125rem}
+.modal-editor .acoes-scanner-pro,.modal-editor .acoes-cantos,.modal-editor .acoes-ocr{gap:.5rem;margin-top:.5rem}
+.modal-editor .acoes-scanner-pro .btn{flex:1 1 30%;min-width:0;min-height:2.75rem;padding:.5rem .25rem;font-size:.78rem;line-height:1.2}
+.modal-editor .acoes-cantos .btn,.modal-editor .acoes-ocr .btn{flex:1 1 30%;min-width:0;min-height:2.75rem;padding:.5rem .25rem;font-size:.8rem}
+.status-scanner-pro{min-height:1rem;margin:.375rem 0 0;color:var(--cinza-texto)}
+.status-scanner-pro.sucesso{color:var(--verde);font-weight:600}
+.status-scanner-pro.erro{color:var(--vermelho);font-weight:600}
+.status-scanner-pro:empty{display:none}
+/* Com os cantos abertos, recorte/modo/contraste aguardam aplicar/cancelar */
+.modal-editor.cantos-ativos .grade-editor-scanner{opacity:.45;pointer-events:none}
+.painel-ocr{
+  margin-top:.625rem;padding:.75rem;border-radius:.625rem;
+  background:var(--cinza-fundo);border:.0625rem solid var(--cinza-borda,#e6e9ef);
+}
+.painel-ocr h4{margin:0 0 .5rem;font-size:.9rem;color:var(--azul-escuro,#16324f)}
+.painel-ocr textarea{
+  width:100%;box-sizing:border-box;resize:vertical;min-height:6rem;
+  padding:.5rem;border-radius:.5rem;font:inherit;font-size:.85rem;line-height:1.4;
+  color:var(--azul-escuro,#16324f);background:var(--cinza-fundo);
+  border:.0625rem solid var(--cinza-borda,#e6e9ef);
+}
+.painel-ocr textarea:focus-visible{outline:.1875rem solid var(--amarelo);outline-offset:.0625rem}
+.ocr-progresso{height:.5rem;border-radius:999px;background:var(--cinza-borda,#e6e9ef);overflow:hidden}
+#ocrProgressoBarra{height:100%;width:0;background:var(--azul);border-radius:999px;transition:width .2s}

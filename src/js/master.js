@@ -1,6 +1,6 @@
 import { apiFetch, obterTokenMaster, limparTokenMaster,
   loginMaster, logoutTodos, consumirMensagemSessao, temSessaoMaster, restaurarSessaoLembrada, encerrarSessao } from "./auth.js";
-import { mostrarMensagem, escapeHTML } from "./ui.js"; // registra o <portal-footer>
+import { mostrarMensagem, escapeHTML, fecharAlertaPorId } from "./ui.js"; // registra o <portal-footer>
 import { compartilharPrimeiroAcesso } from "./primeiro-acesso-link.js";
 
 let token = obterTokenMaster();
@@ -534,7 +534,7 @@ async function abrirMensagemMaster(item) {
         contador.textContent = restantes ? String(restantes) : "";
         contador.classList.toggle("hidden", !restantes);
       }
-      document.getElementById("avisoMensagensLider")?.remove();
+      fecharAlertaPorId("mensagens");
     } catch (err) {
       mensagem("msgMensagensMaster",
         "❌ Não foi possível marcar como lida: " + mensagemErro(err));

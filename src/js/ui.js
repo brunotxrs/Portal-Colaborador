@@ -152,6 +152,14 @@ let avisosEtaBuscando = false;
 let notificacaoBuscando = false;
 let avisoDemandasBuscando = false;
 let avisoDemandasTimer = null;
+/* Fila de alertas + tour (ver bloco TOUR + FILA DE ALERTAS abaixo) */
+let filaAlertas = [];
+let alertaAtual = null;
+let timerAlerta = null;
+let etaEnfileirado = false;
+let tourEstado = "desconhecido"; // desconhecido | pendente | liberado
+let tourVerificando = false;
+let tourAberto = false;
 function loginVisivel() {
   return ["telaLogin", "telaLoginMaster"].some((id) => {
     const el = document.getElementById(id);
@@ -167,6 +175,11 @@ function podeMostrarAvisoAutenticado(geracao) {
 }
 export function limparAvisosAutenticados() {
   geracaoAvisos += 1;
+  limparFilaAlertas();
+  document.getElementById("modalTour")?.remove();
+  tourAberto = false;
+  tourEstado = "desconhecido";
+  etaEnfileirado = false;
   ["avisoOperador", "avisoOperadorCarregando", "avisoEta",
    "avisoMensagensLider", "modalMensagemLider"].forEach((id) => {
     const el = document.getElementById(id);
@@ -190,9 +203,291 @@ window.addEventListener("pageshow", () => {
   }
 });
 
+
+/* ============================================
+   ACORDEAO DO APP TODO (regra)
+   Abrir um card expansivel fecha o anterior DO MESMO NIVEL
+   (irmaos diretos no mesmo pai). Filho nao fecha o pai:
+   no ADM agrupado, abrir um sub-card fecha so os sub-cards
+   irmaos e o grupo pai continua aberto; abrir um grupo
+   fecha os outros cards de primeiro nivel (sessao,
+   notificacoes e demais grupos), sem apagar o estado dos
+   filhos. Vale para <details> (Daily, Demandas, Documentos,
+   Master, menus de performance) e para .admin-card /
+   .card-expansivel (header .admin-card-header /
+   .card-expansivel-header). ui.js e importado por todas as
+   telas (direto ou via modulo da tela), entao a regra liga
+   sozinha em todo o app.
+   ============================================ */
+document.addEventListener("toggle", (event) => {
+  const detalhes = event.target;
+  if (!(detalhes instanceof HTMLDetailsElement) || !detalhes.open) return;
+  detalhes.parentElement
+    ?.querySelectorAll(":scope > details[open]")
+    .forEach((irmao) => { if (irmao !== detalhes) irmao.open = false; });
+}, true);
+
+document.addEventListener("click", (event) => {
+  const header = event.target.closest?.(
+    ".admin-card-header, .card-expansivel-header");
+  if (!header) return;
+  const card = header.closest(".admin-card, .card-expansivel");
+  if (!card) return;
+  const abrir = !card.classList.contains("open");
+  if (abrir) {
+    card.parentElement
+      ?.querySelectorAll(":scope > .admin-card.open, :scope > .card-expansivel.open")
+      .forEach((irmao) => {
+        if (irmao === card) return;
+        irmao.classList.remove("open");
+        irmao.querySelector(":scope > .admin-card-header, :scope > .card-expansivel-header")
+          ?.setAttribute("aria-expanded", "false");
+      });
+  }
+  card.classList.toggle("open", abrir);
+  header.setAttribute("aria-expanded", String(abrir));
+});
+
+/* ============================================
+   TOUR DE PRIMEIRO ACESSO + MODO DE USO + FILA DE ALERTAS
+   Contratos API: GET /tour {concluido, concluidoEm},
+   POST /tour/concluir, POST /tour/refazer.
+   Alertas (ETA, demandas, operador, mensagens) so aparecem
+   depois do tour concluido/fechado, UM POR VEZ em fila:
+   mostra 15s, some 30s e reexibe em loop ate fechar no ❌
+   bem visivel. Mensagens de resposta (.mensagem, 5s no
+   centro da tela) NAO sao alertas e nao entram na fila.
+   Nenhum alerta na tela de login; sair limpa fila/timers.
+   Se GET /tour falhar (API antiga/offline), nao trava a
+   tela nem os alertas: libera e tenta de novo no proximo
+   login. Fechar/concluir o tour sempre libera os alertas,
+   mesmo se o POST falhar (o tour volta no proximo login).
+   ============================================ */
+const ALERTA_VISIVEL_MS = 15000;
+const ALERTA_OCULTO_MS = 30000;
+
+function enfileirarAlerta({ id, elemento, aoFechar, aoExibir }) {
+  return new Promise((resolve) => {
+    if (filaAlertas.some((a) => a.id === id)) { resolve(false); return; }
+    const entry = {
+      id, elemento, aoFechar, aoExibir,
+      resolveExibicao: resolve, exibido: false, geracao: geracaoAvisos,
+    };
+    elemento.querySelectorAll("[data-fechar-alerta]").forEach((btn) => {
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        fecharAlerta(entry, true);
+      });
+    });
+    filaAlertas.push(entry);
+    processarFilaAlertas();
+  });
+}
+
+export function fecharAlertaPorId(id) {
+  const entry = filaAlertas.find((a) => a.id === id);
+  if (entry) fecharAlerta(entry, false);
+}
+
+function fecharAlerta(entry, peloX) {
+  if (!filaAlertas.includes(entry)) return;
+  clearTimeout(timerAlerta);
+  timerAlerta = null;
+  entry.elemento.remove();
+  filaAlertas = filaAlertas.filter((a) => a !== entry);
+  if (alertaAtual === entry) alertaAtual = null;
+  if (!entry.exibido) entry.resolveExibicao(false);
+  try { entry.aoFechar?.(peloX); } catch { /* fechar nunca quebra a tela */ }
+  processarFilaAlertas();
+}
+
+function processarFilaAlertas() {
+  if (alertaAtual || tourEstado !== "liberado" || tourAberto) return;
+  const entry = filaAlertas[0];
+  if (!entry) return;
+  if (entry.geracao !== geracaoAvisos) {
+    filaAlertas.shift();
+    entry.resolveExibicao(false);
+    processarFilaAlertas();
+    return;
+  }
+  if (!podeMostrarAvisoAutenticado(entry.geracao)) return; // login/sem sessao
+  alertaAtual = entry;
+  exibirAlerta(entry);
+}
+
+function exibirAlerta(entry) {
+  if (alertaAtual !== entry || tourEstado !== "liberado" || tourAberto) return;
+  if (!podeMostrarAvisoAutenticado(entry.geracao)) {
+    limparFilaAlertas(); // saiu ou voltou ao login: nada de alerta
+    return;
+  }
+  document.body.appendChild(entry.elemento);
+  if (!entry.exibido) {
+    entry.exibido = true;
+    try { entry.aoExibir?.(); } catch { /* idem */ }
+    entry.resolveExibicao(true);
+  }
+  clearTimeout(timerAlerta);
+  timerAlerta = setTimeout(() => {
+    entry.elemento.remove(); // some 30s e reexibe, ate o ❌
+    timerAlerta = setTimeout(() => exibirAlerta(entry), ALERTA_OCULTO_MS);
+  }, ALERTA_VISIVEL_MS);
+}
+
+function pausarAlertas() {
+  clearTimeout(timerAlerta);
+  timerAlerta = null;
+  alertaAtual?.elemento.remove();
+}
+
+function retomarAlertas() {
+  if (alertaAtual) exibirAlerta(alertaAtual);
+  else processarFilaAlertas();
+}
+
+function limparFilaAlertas() {
+  clearTimeout(timerAlerta);
+  timerAlerta = null;
+  filaAlertas.forEach((entry) => {
+    entry.elemento.remove();
+    if (!entry.exibido) entry.resolveExibicao(false);
+  });
+  filaAlertas = [];
+  alertaAtual = null;
+}
+
+function prefixoDoc() {
+  return window.location.pathname.includes("/src/html/")
+    ? "../assets/doc/" : "./src/assets/doc/";
+}
+
+/* Badge/botao "Modo de uso": manual em PDF conforme o perfil. */
+export function abrirModoDeUso() {
+  const ehLider = String(obterSessao()?.perfil || "").toUpperCase() === "LIDER";
+  const arquivo = ehLider ? "manual-lider.pdf" : "manual-operador.pdf";
+  window.open(prefixoDoc() + arquivo, "_blank", "noopener");
+}
+
+const PASSOS_TOUR = [
+  { titulo: "🏠 Home — Programações da base",
+    texto: "Ao entrar, você cai na Home: os navios e OS programados da sua base, com status, ETA/ETB/ETC e quem foi direcionado para cada atendimento." },
+  { titulo: "🧩 Ações — os módulos",
+    texto: "No rodapé, em Ações ficam os módulos do Portal: Controle de EPI, Prestação de Contas (RPC), Controle de Ponto, Daily Update (líder), Suas Demandas e Documentos." },
+  { titulo: "👷 Suas Demandas",
+    texto: "Aqui chegam os atendimentos direcionados para você, com navio, OS e atividade. Confirme, conclua após o ETC ou recuse informando o motivo — o líder acompanha tudo." },
+  { titulo: "🗂️ Documentos e scanner",
+    texto: "Em Documentos você escaneia e organiza os arquivos do atendimento pelo celular: enquadre a folha, ajuste os cantos e salve o PDF direto no Portal." },
+  { titulo: "⚙️ Configurações e Modo de uso",
+    texto: "Em Configuração (rodapé) você ativa as notificações e abre o 📖 Modo de uso, o manual em PDF do seu perfil, sempre que precisar rever como algo funciona." },
+  { titulo: "🎨 Tema claro ou noturno",
+    texto: "Ainda em Configuração, escolha o tema Claro, Noturno ou Sistema (segue o aparelho). A identidade azul do Portal fica nos dois modos. Bom trabalho! 🚢" },
+];
+
+export async function iniciarTourSeNecessario() {
+  if (ehPaginaMaster()) {
+    tourEstado = "liberado"; // Master nao faz tour; alertas liberados
+    retomarAlertas();
+    return;
+  }
+  if (!temSessaoColaborador() || tourVerificando || tourAberto
+      || tourEstado === "liberado") return;
+  tourVerificando = true;
+  const geracao = geracaoAvisos;
+  try {
+    const dados = await apiFetch("/tour", { semSpinner: true });
+    if (geracao !== geracaoAvisos || !temSessaoColaborador() || loginVisivel()) return;
+    if (dados?.concluido) {
+      tourEstado = "liberado";
+      retomarAlertas();
+    } else {
+      tourEstado = "pendente";
+      abrirTour();
+    }
+  } catch {
+    if (geracao === geracaoAvisos) {
+      tourEstado = "liberado";
+      retomarAlertas();
+    }
+  } finally {
+    tourVerificando = false;
+  }
+}
+
+export async function refazerTour(aoErro) {
+  try {
+    await apiFetch("/tour/refazer", { method: "POST", body: "{}", semRetry: true });
+  } catch (err) {
+    aoErro?.(err);
+    return false;
+  }
+  tourEstado = "pendente";
+  abrirTour();
+  return true;
+}
+
+function abrirTour() {
+  if (document.getElementById("modalTour")) return;
+  tourAberto = true;
+  pausarAlertas(); // alerta so depois do tour concluido/fechado
+  let passo = 0;
+  const modal = document.createElement("div");
+  modal.id = "modalTour";
+  modal.className = "modal-overlay modal-tour";
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-label", "Tour de primeiro acesso");
+  modal.innerHTML = `<div class="modal-box" style="position:relative">
+    <button type="button" class="alerta-fechar" data-tour-fechar
+      aria-label="Fechar o tour" title="Fechar o tour">❌</button>
+    <div class="tour-progresso"></div>
+    <h3 class="tour-titulo"></h3>
+    <p class="tour-texto"></p>
+    <div class="tour-pontos" aria-hidden="true"></div>
+    <div class="modal-acoes">
+      <button class="btn btn-secundario" type="button" data-tour-voltar>⬅ Voltar</button>
+      <button class="btn" type="button" data-tour-proximo>Próximo ➡</button>
+    </div></div>`;
+  document.body.appendChild(modal);
+  const btnVoltar = modal.querySelector("[data-tour-voltar]");
+  const btnProximo = modal.querySelector("[data-tour-proximo]");
+  const renderizar = () => {
+    modal.querySelector(".tour-progresso").textContent =
+      `👋 Tour do Portal · Passo ${passo + 1} de ${PASSOS_TOUR.length}`;
+    modal.querySelector(".tour-titulo").textContent = PASSOS_TOUR[passo].titulo;
+    modal.querySelector(".tour-texto").textContent = PASSOS_TOUR[passo].texto;
+    modal.querySelector(".tour-pontos").innerHTML = PASSOS_TOUR
+      .map((_, i) => `<span class="tour-ponto${i === passo ? " ativo" : ""}"></span>`)
+      .join("");
+    btnVoltar.disabled = passo === 0;
+    btnVoltar.style.visibility = passo === 0 ? "hidden" : "visible";
+    btnProximo.textContent = passo === PASSOS_TOUR.length - 1
+      ? "Concluir ✓" : "Próximo ➡";
+  };
+  const concluir = () => {
+    modal.remove();
+    tourAberto = false;
+    tourEstado = "liberado";
+    retomarAlertas();
+    // Fechar no ❌ tambem conclui; se o POST falhar, o tour
+    // volta no proximo login, sem travar alertas nem a tela.
+    apiFetch("/tour/concluir", { method: "POST", body: "{}", semRetry: true, semSpinner: true })
+      .catch(() => {});
+  };
+  btnVoltar.addEventListener("click", () => { if (passo > 0) { passo -= 1; renderizar(); } });
+  btnProximo.addEventListener("click", () => {
+    if (passo < PASSOS_TOUR.length - 1) { passo += 1; renderizar(); }
+    else concluir();
+  });
+  modal.querySelector("[data-tour-fechar]").addEventListener("click", concluir);
+  renderizar();
+  btnProximo.focus();
+}
+
 export async function mostrarAvisoOperador(mensagem, opcoes = {}) {
-  if (ehPaginaMaster() || !temSessaoColaborador()) return;
-  if (document.getElementById("avisoOperador")) return;
+  if (ehPaginaMaster() || !temSessaoColaborador()) return false;
+  const id = opcoes.id || ("operador:" + mensagem);
+  if (filaAlertas.some((a) => a.id === id)) return false;
   const geracao = geracaoAvisos;
   const marcador = document.createElement("span");
   marcador.id = "avisoOperadorCarregando"; marcador.hidden = true;
@@ -200,61 +495,31 @@ export async function mostrarAvisoOperador(mensagem, opcoes = {}) {
   let sessaoAtual = obterSessao();
   if (sessaoAtual && !sessaoAtual.sexo) sessaoAtual = await atualizarSessao();
   marcador.remove();
-  if (!podeMostrarAvisoAutenticado(geracao)) return;
-  if (document.getElementById("avisoOperador")) return;
-  const style = document.createElement("style");
-  style.textContent = `
-    @keyframes operadorEntra {
-      from { transform: translateY(120%); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-    @keyframes operadorBalanca {
-      0%, 100% { transform: rotate(-4deg); }
-      50% { transform: rotate(4deg); }
-    }
-    #avisoOperador {
-      position: fixed; right: 16px; bottom: 16px; z-index: 9999;
-      display: flex; align-items: flex-end; gap: 8px;
-      animation: operadorEntra .5s ease-out;
-      font-family: Arial, sans-serif;
-    }
-    #avisoOperador .balao {
-      background: #fff; color: #222; border: 2px solid #1677ff;
-      border-radius: 14px; padding: 10px 12px; max-width: 240px;
-      box-shadow: 0 4px 16px rgba(0,0,0,.25); font-size: 14px;
-    }
-    #avisoOperador .bonequinho {
-      font-size: 52px; line-height: 1;
-      animation: operadorBalanca 1.6s ease-in-out infinite;
-      transform-origin: bottom center;
-    }
-    #avisoOperador button {
-      border: none; background: transparent; cursor: pointer;
-      font-size: 16px; color: #666; padding: 0 0 0 6px;
-    }`;
-  document.head.appendChild(style);
+  if (!podeMostrarAvisoAutenticado(geracao)) return false;
   const aviso = document.createElement("div");
   aviso.id = "avisoOperador";
   const sessao = sessaoAtual || obterSessao();
   const ehColaborador = sessao && String(sessao.perfil || "").toUpperCase() === "COLABORADOR";
-  aviso.innerHTML = `<div class="balao">${mensagem}
-      <button type="button" title="Fechar aviso">✖</button>
+  aviso.innerHTML = `<div class="balao">
+      <button type="button" class="alerta-fechar" data-fechar-alerta
+        aria-label="Fechar aviso" title="Fechar aviso">❌</button>
+      ${mensagem}
       ${opcoes.acao
-        ? `<br><button type="button" data-acao-aviso style="background:#1677ff;color:#fff;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:13px">${escapeHTML(opcoes.acao.rotulo)}</button>`
+        ? `<br><button type="button" class="btn-aviso-operador" data-acao-aviso>${escapeHTML(opcoes.acao.rotulo)}</button>`
         : ehColaborador && !opcoes.semBotao
-        ? '<br><button type="button" data-msg-lider style="background:#1677ff;color:#fff;border-radius:8px;padding:6px 10px;margin-top:8px;font-size:13px">✉️ Enviar mensagem ao líder</button>'
+        ? '<br><button type="button" class="btn-aviso-operador" data-msg-lider>✉️ Enviar mensagem ao líder</button>'
         : ""}</div>
     <div class="bonequinho"><img src="${prefixoAssets()}operador${String(sessao?.sexo || "").toUpperCase() === "FEMININO" ? "a" : ""}-mao-levantada.webp" alt="Operador(a) avisando" width="84" height="84" style="object-fit:contain;display:block;background:transparent"></div>`;
-  document.body.appendChild(aviso);
-  aviso.querySelector("button").addEventListener("click", () => aviso.remove());
   aviso.querySelector("[data-acao-aviso]")?.addEventListener("click", () => {
-    aviso.remove(); opcoes.acao?.executar?.();
+    fecharAlertaPorId(id); opcoes.acao?.executar?.();
   });
   aviso.querySelector("[data-msg-lider]")?.addEventListener("click", () => {
-    aviso.remove();
+    fecharAlertaPorId(id);
     abrirModalMensagemLider(opcoes.modulo || document.title || "");
   });
-  aviso._avisoTimer = setTimeout(() => aviso.remove(), 20000);
+  // Resolve true quando o alerta aparece de fato (pode esperar
+  // o tour e os alertas anteriores da fila).
+  return enfileirarAlerta({ id, elemento: aviso, aoExibir: opcoes.aoExibir });
 }
 
 /* ============================================
@@ -496,7 +761,7 @@ export async function mostrarAvisosEta() {
   if (!temSessaoColaborador() || avisosEtaBuscando) return; // token normal ou cookie lembrado
   const geracao = geracaoAvisos;
   if (sessionStorage.getItem("portal_eta_fechado")) return;
-  if (document.getElementById("avisoEta")) return;
+  if (etaEnfileirado) return;
   avisosEtaBuscando = true;
   let avisos = [];
   try {
@@ -526,27 +791,34 @@ export async function mostrarAvisosEta() {
     </div>`;
   }).join("");
   caixa.innerHTML = `
-    <button type="button" class="aviso-eta-fechar" aria-label="Fechar aviso de ETA">✖</button>
+    <button type="button" class="alerta-fechar" data-fechar-alerta aria-label="Fechar aviso de ETA" title="Fechar aviso de ETA">❌</button>
     <div class="aviso-eta-titulo">⚓ ETA próximo</div>
     ${linhas}
     ${ehLider ? '<div class="aviso-eta-ajuda">Toque para abrir o Daily Update</div>' : ""}`;
-  caixa.querySelector(".aviso-eta-fechar").addEventListener("click", (event) => {
-    event.stopPropagation();
-    sessionStorage.setItem("portal_eta_fechado", "1");
-    caixa.remove();
-  });
+  // O ❌ (data-fechar-alerta) fecha pela fila e grava o
+  // "fechado nesta sessao" no aoFechar abaixo.
   if (ehLider) {
     caixa.classList.add("aviso-eta-clicavel");
     caixa.setAttribute("role", "button");
     caixa.setAttribute("tabindex", "0");
     caixa.title = "Abrir o Daily Update";
-    const abrir = () => { window.location.href = prefixoTelas() + "daily-update.html"; };
+    const abrir = () => {
+      fecharAlertaPorId("eta");
+      window.location.href = prefixoTelas() + "daily-update.html";
+    };
     caixa.addEventListener("click", abrir);
     caixa.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") { event.preventDefault(); abrir(); }
     });
   }
-  document.body.appendChild(caixa);
+  etaEnfileirado = true;
+  enfileirarAlerta({
+    id: "eta",
+    elemento: caixa,
+    aoFechar: (peloX) => {
+      if (peloX) sessionStorage.setItem("portal_eta_fechado", "1");
+    },
+  });
 }
 
 /* ============================================
@@ -582,7 +854,7 @@ export async function mostrarNotificacaoMensagens(destino = "") {
   } finally {
     notificacaoBuscando = false;
   }
-  document.getElementById("avisoMensagensLider")?.remove();
+  fecharAlertaPorId("mensagens");
   if (!total || !podeMostrarAvisoAutenticado(geracao)) return;
 
   const destinoBase = destino
@@ -597,6 +869,8 @@ export async function mostrarNotificacaoMensagens(destino = "") {
   aviso.className = "aviso-mensagens";
   aviso.innerHTML = `
     <div class="aviso-mensagens-balao">
+      <button type="button" class="alerta-fechar" data-fechar-alerta
+        aria-label="Fechar aviso de mensagens" title="Fechar aviso">❌</button>
       <button type="button" class="aviso-mensagens-texto" aria-expanded="false">
         ✋ Mensagem de ${escapeHTML(nome)}${total > 1 ? ` e mais ${total - 1}` : ""}
         <span class="aviso-mensagens-contador" aria-label="${total} não lida(s)">${total}</span>
@@ -613,8 +887,11 @@ export async function mostrarNotificacaoMensagens(destino = "") {
     btnTexto.setAttribute("aria-expanded", String(abrir));
     if (abrir) btnIr.focus();
   });
-  btnIr.addEventListener("click", () => { window.location.href = destinoFinal; });
-  document.body.appendChild(aviso);
+  btnIr.addEventListener("click", () => {
+    fecharAlertaPorId("mensagens");
+    window.location.href = destinoFinal;
+  });
+  enfileirarAlerta({ id: "mensagens", elemento: aviso });
 }
 
 /* ============================================
@@ -631,7 +908,7 @@ function demandasVistas() {
   } catch { return new Set(); }
 }
 
-export async function mostrarAvisoDemandas(tentativa = 0) {
+export async function mostrarAvisoDemandas() {
   if (ehPaginaMaster() || !temSessaoColaborador() || avisoDemandasBuscando) return;
   if (window.location.pathname.endsWith("/demandas.html")) return;
   // Sem checar a tela de login aqui: no login, a chamada acontece
@@ -653,14 +930,8 @@ export async function mostrarAvisoDemandas(tentativa = 0) {
   const vistas = demandasVistas();
   const novas = pendentes.filter((d) => !vistas.has(String(d.id)));
   if (!novas.length) return;
-  // Outro aviso do operador na tela (ex.: foto de perfil): espera
-  // um pouco e tenta de novo, sem marcar a demanda como vista.
-  if (document.getElementById("avisoOperador")) {
-    if (tentativa < 6) {
-      avisoDemandasTimer = setTimeout(() => mostrarAvisoDemandas(tentativa + 1), 5000);
-    }
-    return;
-  }
+  // Um alerta por vez: a fila segura este ate o tour acabar
+  // e os alertas anteriores serem fechados no ❌.
   const primeira = novas[0];
   const navio = String(primeira.navio || "").replace(/^\s*(MV|MT)\s+/i, "");
   const linhas = [
@@ -670,18 +941,19 @@ export async function mostrarAvisoDemandas(tentativa = 0) {
   ].filter(Boolean).join("<br>");
   const extras = novas.length > 1
     ? `<br>…e mais ${novas.length - 1} demanda(s) pendente(s).` : "";
-  await mostrarAvisoOperador(
+  mostrarAvisoOperador(
     `👷🏻‍♂️ Você tem demanda nova direcionada para você!<br>${linhas}${extras}`,
     {
+      id: "demandas:" + novas.map((d) => d.id).join(","),
       acao: {
         rotulo: "📋 Abrir Suas Demandas",
         executar: () => { window.location.href = prefixoTelas() + "demandas.html"; },
       },
+      aoExibir: () => {
+        novas.forEach((d) => vistas.add(String(d.id)));
+        sessionStorage.setItem("portal_demandas_vistas", JSON.stringify([...vistas]));
+      },
     });
-  if (document.getElementById("avisoOperador")) {
-    novas.forEach((d) => vistas.add(String(d.id)));
-    sessionStorage.setItem("portal_demandas_vistas", JSON.stringify([...vistas]));
-  }
 }
 
 /* Telas logadas: aviso de ETA + notificação de mensagens
@@ -695,6 +967,7 @@ function iniciarAvisosLogado() {
   // mostrarAvisosEta/mostrarNotificacaoMensagens apos entrar.
   const naLogin = pagina.endsWith("/") || pagina.endsWith("/index.html");
   if (naLogin && !temSessaoColaborador()) return;
+  iniciarTourSeNecessario();
   if (!ehPaginaMaster()) {
     mostrarAvisosEta();
     mostrarAvisoDemandas();

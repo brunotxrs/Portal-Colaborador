@@ -33,6 +33,7 @@ let modoLancamento = null;
 let lancamentoEditando = null;
 let lancamentosAtuais = { adiantamentos: [], despesas: [] };
 let acaoConfirmada = null;
+let caixaRpc = null; // GET /rpc/caixa {saldoCaixaCentavos,podeRessarcir,ultimoRessarcimento}
 
 window.addEventListener("DOMContentLoaded", () => {
   colaboradorAtual = exigirLogin("../../index.html");
@@ -46,6 +47,8 @@ window.addEventListener("DOMContentLoaded", () => {
   carregarServicos();
 
   document.getElementById("btnNovoServico").addEventListener("click", abrirModalNovoServico);
+  document.getElementById("btnRessarcido").addEventListener("click", confirmarRessarcido);
+  carregarCaixaRpc();
   document.getElementById("btnCancelarNovoServico").addEventListener("click", fecharModalNovoServico);
   document.getElementById("btnSalvarNovoServico").addEventListener("click", salvarNovoServico);
 
@@ -90,18 +93,48 @@ async function carregarServicos() {
       div.className = "servico-item" + (fechado ? " fechado" : "");
 
       div.innerHTML = `
-        <div style="flex:1; cursor:pointer;">
-          <div class="serv-titulo">${escapeHTML(srv.embarcacao)} — ${escapeHTML(srv.local)}</div>
-          <div class="serv-sub">${escapeHTML(srv.numeroRelatorio || srv.idServico)} · Início: ${escapeHTML(formatarDataPt(srv.dataInicio))}${srv.dataFim ? " · Fim: " + escapeHTML(formatarDataPt(srv.dataFim)) : ""}</div>
+        <div class="servico-linha">
+          <div class="servico-resumo" style="flex:1; cursor:pointer;" title="Abrir serviço">
+            <div class="serv-titulo">${escapeHTML(srv.embarcacao)} — ${escapeHTML(srv.local)}</div>
+            <div class="serv-sub">${escapeHTML(srv.numeroRelatorio || srv.idServico)} · Início: ${escapeHTML(formatarDataPt(srv.dataInicio))}${srv.dataFim ? " · Fim: " + escapeHTML(formatarDataPt(srv.dataFim)) : ""}</div>
+          </div>
+          <span class="status-servico status-${escapeHTML(String(srv.status || "").replace(/[^a-zA-Z0-9-]/g, ""))}">${escapeHTML(srv.status)}</span>
+          ${srv.arquivado ? '<span class="status-servico">Arquivado</span>' : ""}
+          <button type="button" class="btn-icone btn-expandir-servico" aria-expanded="false"
+            title="Expandir detalhes do serviço" aria-label="Expandir detalhes de ${escapeHTML(srv.embarcacao)}">🔽</button>
         </div>
-        <span class="status-servico status-${escapeHTML(String(srv.status || "").replace(/[^a-zA-Z0-9-]/g, ""))}">${escapeHTML(srv.status)}</span>
-        ${srv.arquivado ? '<span class="status-servico">Arquivado</span>' : ""}
-        <button class="btn-relatorio" title="Ver relatório">📄 Relatório</button>
-        <button class="btn-icone btn-arquivar" title="${srv.arquivado ? "Desarquivar" : "Arquivar"}">${srv.arquivado ? "📤" : "🗄️"}</button>
-        ${colaboradorAtual.perfil === "LIDER" ? '<button class="btn-icone btn-excluir-servico" title="Excluir serviço">🗑️</button>' : ""}
+        <div class="servico-detalhes hidden">
+          <div class="serv-sub">Relatório ${escapeHTML(srv.numeroRelatorio || srv.idServico)} · ${escapeHTML(srv.status)}${srv.arquivado ? " · Arquivado" : ""} · Início: ${escapeHTML(formatarDataPt(srv.dataInicio))}${srv.dataFim ? " · Fim: " + escapeHTML(formatarDataPt(srv.dataFim)) : ""}</div>
+          <div class="servico-detalhes-acoes">
+            <button class="btn-relatorio" title="Ver relatório">📄 Relatório</button>
+            <button class="btn-icone btn-arquivar" title="${srv.arquivado ? "Desarquivar" : "Arquivar"}">${srv.arquivado ? "📤" : "🗄️"}</button>
+            ${colaboradorAtual.perfil === "LIDER" ? '<button class="btn-icone btn-excluir-servico" title="Excluir serviço">🗑️</button>' : ""}
+          </div>
+        </div>
       `;
 
-      div.querySelector("div").addEventListener("click", () => selecionarServico(srv));
+      div.querySelector(".servico-resumo").addEventListener("click", () => selecionarServico(srv));
+      div.querySelector(".btn-expandir-servico").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const btn = e.currentTarget;
+        const detalhes = div.querySelector(".servico-detalhes");
+        const abrir = detalhes.classList.contains("hidden");
+        // Um servico expandido por vez (mesmo nivel da lista)
+        container.querySelectorAll(".servico-item").forEach((outro) => {
+          if (outro === div) return;
+          outro.querySelector(".servico-detalhes")?.classList.add("hidden");
+          const btnOutro = outro.querySelector(".btn-expandir-servico");
+          if (btnOutro) {
+            btnOutro.textContent = "🔽";
+            btnOutro.setAttribute("aria-expanded", "false");
+            btnOutro.title = "Expandir detalhes do serviço";
+          }
+        });
+        detalhes.classList.toggle("hidden", !abrir);
+        btn.textContent = abrir ? "🔼" : "🔽";
+        btn.setAttribute("aria-expanded", String(abrir));
+        btn.title = abrir ? "Contrair detalhes do serviço" : "Expandir detalhes do serviço";
+      });
       div.querySelector(".btn-relatorio").addEventListener("click", (e) => {
         e.stopPropagation();
         window.location.href = `./rpc-relatorio.html?idServico=${encodeURIComponent(srv.idServico)}`;
@@ -137,6 +170,56 @@ async function carregarServicos() {
   } catch (err) {
     container.innerHTML = `<p class="vazio">Erro de conexão: ${escapeHTML(err.message)}</p>`;
   }
+}
+
+/* Caixa do RPC: botao Ressarcido so habilita com saldo a
+   ressarcir (GET /rpc/caixa). Confirmacao em modal proprio
+   com o valor; POST /rpc/ressarcido; sucesso 5s e recarrega
+   lista + caixa. Erro claro (409 SEM_SALDO_A_RESSARCIR etc). */
+async function carregarCaixaRpc() {
+  const btn = document.getElementById("btnRessarcido");
+  if (!btn) return;
+  try {
+    caixaRpc = await chamarApi("/rpc/caixa", { semSpinner: true });
+    const saldo = (Number(caixaRpc.saldoCaixaCentavos) || 0) / 100;
+    btn.disabled = !caixaRpc.podeRessarcir;
+    btn.title = caixaRpc.podeRessarcir
+      ? `Marcar ${formatarMoeda(saldo)} como ressarcido`
+      : "Sem saldo a ressarcir no momento";
+  } catch (err) {
+    caixaRpc = null;
+    btn.disabled = true;
+    btn.title = "Não foi possível verificar o saldo em caixa: " + err.message;
+  }
+}
+
+function confirmarRessarcido() {
+  if (!caixaRpc?.podeRessarcir) return;
+  const saldo = (Number(caixaRpc.saldoCaixaCentavos) || 0) / 100;
+  abrirConfirmacao(
+    "Confirmar ressarcimento",
+    `Marcar ${formatarMoeda(saldo)} como ressarcido? O saldo em caixa atual será zerado como ressarcido.`,
+    async () => {
+      const btn = document.getElementById("btnRessarcido");
+      btn.disabled = true;
+      try {
+        await chamarApi("/rpc/ressarcido", { method: "POST", body: "{}", semRetry: true });
+        mostrarMensagem("mensagemRpc",
+          `✅ Ressarcimento de ${formatarMoeda(saldo)} registrado.`, "sucesso");
+        await carregarServicos();
+        await carregarCaixaRpc();
+      } catch (err) {
+        const codigo = err?.dados?.codigo || err?.dados?.erro || err?.message;
+        mostrarMensagem("mensagemRpc",
+          codigo === "SEM_SALDO_A_RESSARCIR"
+            ? "❌ Não há saldo a ressarcir no momento. O caixa foi atualizado."
+            : "❌ Não foi possível registrar o ressarcimento: " + err.message,
+          "erro");
+        await carregarCaixaRpc();
+      }
+    },
+    "Ressarcido ✓"
+  );
 }
 
 function selecionarServico(srv) {
@@ -181,6 +264,7 @@ async function atualizarResumo() {
     caixaResultado.classList.remove("devolver", "extorno");
     caixaResultado.classList.add(statusSaldo === "EXTORNO" ? "extorno" : "devolver");
 
+    carregarCaixaRpc();
     const labelEl = caixaResultado.querySelector("span");
     if (labelEl) {
       labelEl.textContent = (Number(saldoAnterior) || 0) !== 0

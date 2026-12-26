@@ -335,7 +335,9 @@ async function carregarMolde() {
     <div class="os-item">
       <div class="info"><strong>MV ${escapeHTML(b.navio)}</strong> — ${escapeHTML(b.os)}
         <div class="ajuda">${escapeHTML(b.servico || "")} · ${escapeHTML(b.cliente || "—")} ·
-        ${escapeHTML(b.status || "")} · ${eta.rotulo} ${escapeHTML(eta.valor)} ·
+        ${/^(LOADING|DISCHARGING)$/i.test(String(b.status || "").trim())
+          ? `<span class="badge-status-operacao">${escapeHTML(b.status)}</span>`
+          : escapeHTML(b.status || "")} · ${eta.rotulo} ${escapeHTML(eta.valor)} ·
         ${etb.rotulo} ${escapeHTML(etb.valor)} · ETC ${escapeHTML(b.etc || "—")}</div>
         ${rotuloDemanda}
         ${resultado ? `<div class="resultado-molde ${resultado}">
@@ -1332,27 +1334,169 @@ function tabelaPerformanceHTML(linhas) {
   </table>` };
 }
 
+
+/* Grafico leve (CSS, sem lib) + Surveyors atuantes.
+   Fonte: itens do GET /daily-update/historico (mesmo filtro),
+   que trazem navio, os, executor_nome e data de conclusao;
+   a performance agregada nao traz OS/navio por colaborador.
+   Filtro mes -> barras por semana do mes + surveyor -> navios/OS
+   atendidos. Filtro ano (ou todos) -> barras por mes +
+   colaborador -> atendidos e nao atendidos com OS/navio. */
+function dataItemHistorico(i) {
+  const quando = i.concluido_em || i.concluidoEm || i.excluido_em || i.criado_em || "";
+  const data = quando ? new Date(quando) : null;
+  return data && !Number.isNaN(data.getTime()) ? data : null;
+}
+function executorItemHistorico(i) {
+  return String(i.executor_nome || i.executorNome || i.executor || "").trim()
+    || "Sem executor informado";
+}
+function barrasPerformanceHTML(grupos, titulo) {
+  const maximo = Math.max(1, ...grupos.map((g) => g.atendidos + g.naoAtendidos));
+  const colunas = grupos.map((g) => {
+    const total = g.atendidos + g.naoAtendidos;
+    const pct = total ? Math.round((g.atendidos / total) * 100) : 0;
+    const altura = (n) => Math.round((n / maximo) * 100);
+    return `<div class="grafico-coluna">
+      <div class="grafico-valor">${total ? `${pct}%<small>${g.atendidos}/${total}</small>` : "—"}</div>
+      <div class="grafico-barra" role="img"
+        aria-label="${escapeHTML(g.rotulo)}: ${g.atendidos} atendida(s), ${g.naoAtendidos} não atendida(s)">
+        <div class="grafico-nao" style="height:${altura(g.naoAtendidos)}%"></div>
+        <div class="grafico-atendido" style="height:${altura(g.atendidos)}%"></div>
+      </div>
+      <div class="grafico-rotulo">${escapeHTML(g.rotulo)}</div>
+    </div>`;
+  }).join("");
+  return `<h4 class="grafico-titulo">${escapeHTML(titulo)}</h4>
+    <div class="grafico-barras">${colunas}</div>
+    <p class="grafico-legenda"><span class="legenda-atendido"></span> Atendidos
+      <span class="legenda-nao"></span> Não atendidos · % = nível de atendimento</p>`;
+}
+function listaOsSurveyorHTML(itens, vazio) {
+  if (!itens.length) return `<p class="ajuda">${escapeHTML(vazio)}</p>`;
+  return `<ul class="surveyor-os">${itens.map((i) =>
+    `<li>🚢 MV ${escapeHTML(String(i.navio || "—").replace(/^\s*(MV|MT)\s+/i, ""))} — OS ${escapeHTML(i.os || "—")}</li>`
+  ).join("")}</ul>`;
+}
+function graficoESurveyorsHTML(itens, paraImpressao = false) {
+  const mes = $("histMes").value;
+  const modoMes = /^\d{4}-\d{2}$/.test(mes);
+  const comData = [];
+  let semData = 0;
+  for (const i of itens) {
+    const data = dataItemHistorico(i);
+    if (data) comData.push({ item: i, data });
+    else semData += 1;
+  }
+  let grupos;
+  let tituloGrafico;
+  if (modoMes) {
+    const [ano, mesNum] = mes.split("-").map(Number);
+    const ultimoDia = new Date(ano, mesNum, 0).getDate();
+    const semanas = Math.ceil(ultimoDia / 7);
+    grupos = Array.from({ length: semanas }, (_, idx) => ({
+      rotulo: `Sem ${idx + 1}`, atendidos: 0, naoAtendidos: 0,
+    }));
+    for (const { item, data } of comData) {
+      const grupo = grupos[Math.min(semanas - 1, Math.floor((data.getDate() - 1) / 7))];
+      if (resultadoMolde(item) === "atendido") grupo.atendidos += 1;
+      else if (resultadoMolde(item) === "nao_atendido") grupo.naoAtendidos += 1;
+    }
+    tituloGrafico = `📈 Atendimento por semana — ${rotuloFiltroHistorico()}`;
+  } else {
+    const porMes = new Map();
+    for (const { item, data } of comData) {
+      const chave = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
+      if (!porMes.has(chave)) {
+        porMes.set(chave, {
+          rotulo: data.toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }),
+          atendidos: 0, naoAtendidos: 0,
+        });
+      }
+      const grupo = porMes.get(chave);
+      if (resultadoMolde(item) === "atendido") grupo.atendidos += 1;
+      else if (resultadoMolde(item) === "nao_atendido") grupo.naoAtendidos += 1;
+    }
+    grupos = [...porMes.entries()].sort(([a], [b]) => a.localeCompare(b))
+      .map(([, grupo]) => grupo);
+    tituloGrafico = `📈 Atendimento por mês — ${rotuloFiltroHistorico()}`;
+  }
+  const porExecutor = new Map();
+  for (const i of itens) {
+    const nome = executorItemHistorico(i);
+    if (!porExecutor.has(nome)) porExecutor.set(nome, { atendidos: [], naoAtendidos: [] });
+    const registro = porExecutor.get(nome);
+    if (resultadoMolde(i) === "atendido") registro.atendidos.push(i);
+    else if (resultadoMolde(i) === "nao_atendido") registro.naoAtendidos.push(i);
+  }
+  const surveyors = [...porExecutor.entries()]
+    .sort((a, b) => (b[1].atendidos.length + b[1].naoAtendidos.length)
+      - (a[1].atendidos.length + a[1].naoAtendidos.length)
+      || a[0].localeCompare(b[0]));
+  const surveyorsHTML = surveyors.length
+    ? `<h4 class="grafico-titulo">👷 Surveyors atuantes (${surveyors.length})</h4>` +
+      surveyors.map(([nome, registro]) => {
+        const total = registro.atendidos.length + registro.naoAtendidos.length;
+        const corpo = modoMes
+          ? `<p class="ajuda">✅ Navios/OS atendidos:</p>` +
+            listaOsSurveyorHTML(registro.atendidos, "Nenhum atendimento concluído neste mês.")
+          : `<p class="ajuda">✅ Atendidos:</p>` +
+            listaOsSurveyorHTML(registro.atendidos, "Nenhum atendido.") +
+            `<p class="ajuda">❌ Não atendidos:</p>` +
+            listaOsSurveyorHTML(registro.naoAtendidos, "Nenhum não atendido.");
+        return `<details class="surveyor-item"${paraImpressao ? " open" : ""}>
+          <summary>👷 ${escapeHTML(nome)} — ${total} OS · ✅ ${registro.atendidos.length} · ❌ ${registro.naoAtendidos.length}</summary>
+          ${corpo}</details>`;
+      }).join("")
+    : '<p class="ajuda">Nenhum surveyor atuante neste filtro.</p>';
+  const avisoSemData = semData
+    ? `<p class="ajuda">⚠️ ${semData} OS sem data de conclusão ficaram fora das barras (seguem na tabela e nos surveyors).</p>`
+    : "";
+  return {
+    grafico: (grupos.length ? barrasPerformanceHTML(grupos, tituloGrafico)
+      : '<p class="ajuda">Sem OS com data para montar o gráfico neste filtro.</p>') + avisoSemData,
+    surveyors: surveyorsHTML,
+  };
+}
+
 async function buscarPerformanceDaily() {
   const secao = $("performanceDailySecao");
   const resumo = $("performanceDailyResumo");
   const tabela = $("performanceDailyTabela");
+  const grafico = $("performanceDailyGrafico");
+  const surveyors = $("performanceDailySurveyors");
   secao.classList.remove("hidden");
   resumo.textContent = "Buscando performance...";
   tabela.innerHTML = "";
+  grafico.innerHTML = "";
+  surveyors.innerHTML = "";
   try {
     const params = filtroHistoricoDaily();
-    const dados = await chamarApi(
-      `/daily-update/performance${params.toString() ? "?" + params : ""}`);
+    const sufixo = params.toString() ? "?" + params : "";
+    const [dados, historico] = await Promise.all([
+      chamarApi(`/daily-update/performance${sufixo}`),
+      // Grafico/surveyors precisam de navio/OS/data/executor:
+      // vem do historico; se ele falhar, a tabela segue sozinha.
+      chamarApi(`/daily-update/historico${sufixo}`).catch(() => null),
+    ]);
     const linhas = normalizarPerformance(dados);
-    performanceDailyAtual = linhas;
+    const itens = historico?.itens || [];
+    performanceDailyAtual = { linhas, itens, historicoOk: Boolean(historico) };
     performanceDailyFiltro = params.toString();
     const { soma, pctGeral, html } = tabelaPerformanceHTML(linhas);
     resumo.innerHTML = `<strong>${escapeHTML(rotuloFiltroHistorico())}:</strong> ` +
       `${soma.total} OS · ✅ ${soma.atendidos} atendida(s) · ` +
       `❌ ${soma.naoAtendidos} não atendida(s) · ` +
       `<strong>${String(pctGeral).replace(".", ",")}% atendido</strong>`;
+    if (historico) {
+      const partes = graficoESurveyorsHTML(itens);
+      grafico.innerHTML = partes.grafico;
+      surveyors.innerHTML = partes.surveyors;
+    } else {
+      grafico.innerHTML = '<p class="ajuda">⚠️ Gráfico indisponível: não foi possível buscar o histórico deste filtro.</p>';
+    }
     tabela.innerHTML = html;
-    return linhas;
+    return performanceDailyAtual;
   } catch (err) {
     performanceDailyAtual = null;
     resumo.textContent = "";
@@ -1363,12 +1507,14 @@ async function buscarPerformanceDaily() {
 }
 
 async function imprimirPerformanceDaily() {
-  const linhas = (performanceDailyAtual
+  const atual = (performanceDailyAtual
       && performanceDailyFiltro === filtroHistoricoDaily().toString())
     ? performanceDailyAtual
     : await buscarPerformanceDaily();
-  if (!linhas) return;
-  const { soma, pctGeral, html } = tabelaPerformanceHTML(linhas);
+  if (!atual) return;
+  const { soma, pctGeral, html } = tabelaPerformanceHTML(atual.linhas);
+  const partes = atual.historicoOk
+    ? graficoESurveyorsHTML(atual.itens, true) : null;
   $("historicoPrint").innerHTML = `
     <h1>🚢 Daily Update — Performance por colaborador</h1>
     <p>Período: ${escapeHTML(rotuloFiltroHistorico())} ·
@@ -1377,6 +1523,7 @@ async function imprimirPerformanceDaily() {
     <p><strong>Total: ${soma.total} OS · ✅ ${soma.atendidos} atendida(s) ·
        ❌ ${soma.naoAtendidos} não atendida(s) ·
        ${String(pctGeral).replace(".", ",")}% atendido</strong></p>
+    ${partes ? partes.grafico + partes.surveyors : ""}
     ${html}`;
   window.print();
 }

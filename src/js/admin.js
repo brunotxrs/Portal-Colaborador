@@ -1,6 +1,6 @@
 import { ligarSeletorTema } from "./tema.js";
 import { exigirLogin, apiFetch, logoutTodos } from "./auth.js";
-import { mostrarMensagem, limparMensagem, escapeHTML, comEnvioNavio } from "./ui.js";
+import { mostrarMensagem, limparMensagem, escapeHTML, comEnvioNavio, fecharAlertaPorId, abrirModoDeUso, refazerTour } from "./ui.js";
 import { compartilharPrimeiroAcesso } from "./primeiro-acesso-link.js";
 import { ligarCardNotificacoes } from "./notificacoes-card.js";
 
@@ -17,31 +17,8 @@ window.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  // ============================================
-  // ACCORDION — abrir/fechar cards
-  // ============================================
-  const cards = document.querySelectorAll(".admin-card");
-  cards.forEach(card => {
-    const header = card.querySelector(".admin-card-header");
-    if (!header) return;
-
-    header.addEventListener("click", () => {
-      const jaAberto = card.classList.contains("open");
-
-      // Fecha todos os cards (comportamento accordion)
-      cards.forEach(c => {
-        c.classList.remove("open");
-        const h = c.querySelector(".admin-card-header");
-        if (h) h.setAttribute("aria-expanded", "false");
-      });
-
-      // Se o clicado estava fechado, abre
-      if (!jaAberto) {
-        card.classList.add("open");
-        header.setAttribute("aria-expanded", "true");
-      }
-    });
-  });
+  // Acordeao: generico do ui.js (abrir fecha o irmao do mesmo
+  // nivel; sub-card do grupo nao fecha o grupo pai).
 
   // Eventos dos formulários
   document.getElementById("btnSairTodosAdmin").addEventListener("click", async () => {
@@ -60,6 +37,11 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
   });
   ligarCardNotificacoes("msgNotificacoesAdmin");
+  document.getElementById("btnModoUsoAdmin")?.addEventListener("click", abrirModoDeUso);
+  document.getElementById("btnRefazerTourAdmin")?.addEventListener("click", async () => {
+    await refazerTour((err) => mostrarMensagem("msgSessaoAdmin",
+      "❌ Não foi possível refazer o tour: " + err.message, "erro"));
+  });
   document.getElementById("btnAddColab").addEventListener("click", cadastrarColaborador);
   document.getElementById("btnAddEpi").addEventListener("click", cadastrarEpi);
   document.getElementById("btnEntradaEstoque").addEventListener("click", registrarEntrada);
@@ -259,13 +241,30 @@ async function registrarEntrada() {
 // ============================================
 // CARREGA EPIs NO SELECT (GET ?acao=epis)
 // ============================================
+function renderizarEstoqueEpi(epis) {
+  const lista = document.getElementById("listaEstoqueEpi");
+  if (!lista) return;
+  if (!epis.length) {
+    lista.innerHTML = '<p class="ajuda">Nenhum EPI cadastrado na base.</p>';
+    return;
+  }
+  lista.innerHTML = `<div class="tabela-wrap"><table class="tabela-estoque-epi">
+    <thead><tr><th>Código</th><th>EPI</th><th>Estoque</th><th>Status</th></tr></thead>
+    <tbody>${epis.map((e) => {
+      const estoque = Number(e.estoqueAtual) || 0;
+      const status = e.status || (estoque > 0 ? "Disponível" : "Sem estoque");
+      return `<tr><td>${escapeHTML(e.codigo)}</td><td>${escapeHTML(e.nome)}</td>` +
+        `<td>${estoque}</td><td>${escapeHTML(status)}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+}
+
 async function carregarEpisParaSelect() {
   const selects = [document.getElementById("entradaCodigo"), document.getElementById("deletarEpiCodigo")]
     .filter(Boolean);
-  if (!selects.length) return;
   try {
     const res = await chamarApi("/epi");
     const epis = res.epis || [];
+    renderizarEstoqueEpi(epis);
     for (const select of selects) {
       select.innerHTML = epis.length
         ? epis.map(e => `<option value="${escapeHTML(e.codigo)}">${escapeHTML(e.codigo)} — ${escapeHTML(e.nome)} (Estoque: ${escapeHTML(e.estoqueAtual)})</option>`).join("")
@@ -274,6 +273,8 @@ async function carregarEpisParaSelect() {
   } catch (err) {
     console.error("Erro ao carregar EPIs:", err);
     for (const select of selects) select.innerHTML = '<option value="">Erro ao carregar EPIs</option>';
+    const lista = document.getElementById("listaEstoqueEpi");
+    if (lista) lista.innerHTML = `<p class="ajuda">❌ Erro ao carregar o estoque: ${escapeHTML(err.message)}</p>`;
   }
 }
 
@@ -706,8 +707,14 @@ async function carregarMensagens() {
       const item = lista.querySelector(`.mensagem-item[data-id="${CSS.escape(idDestaque)}"]`);
       if (item) {
         const card = document.querySelector('[data-card="mensagens"]');
-        card?.classList.add("open");
-        card?.querySelector(".admin-card-header")?.setAttribute("aria-expanded", "true");
+        // Abre o grupo E-mails (pai) e o card Mensagens (filho)
+        let ancestral = card;
+        while (ancestral) {
+          ancestral.classList.add("open");
+          ancestral.querySelector(":scope > .admin-card-header")
+            ?.setAttribute("aria-expanded", "true");
+          ancestral = ancestral.parentElement?.closest(".admin-card");
+        }
         item.classList.add("destacada");
         item.scrollIntoView({ behavior: "smooth", block: "center" });
         await abrirMensagemAdmin(item);
@@ -736,7 +743,7 @@ async function abrirMensagemAdmin(item) {
         contador.textContent = restantes ? String(restantes) : "";
         contador.classList.toggle("hidden", !restantes);
       }
-      document.getElementById("avisoMensagensLider")?.remove();
+      fecharAlertaPorId("mensagens");
     } catch (err) {
       mostrarMensagem("msgMensagens", "❌ Não foi possível marcar como lida: " + err.message, "erro");
     }

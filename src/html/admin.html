@@ -29,6 +29,9 @@
           <span class="admin-card-chevron" aria-hidden="true">▾</span>
         </button>
         <div class="admin-card-body">
+          <p class="ajuda">Manual do líder em PDF e tour de primeiro acesso:</p>
+          <button class="btn-modo-uso" id="btnModoUsoAdmin" type="button">📖 Modo de uso</button>
+          <button class="btn-modo-uso" id="btnRefazerTourAdmin" type="button">🔁 Refazer tour</button>
           <button class="btn btn-secundario" id="btnSairTodosAdmin" type="button">Sair de todos os dispositivos</button>
           <div id="msgSessaoAdmin" class="mensagem"></div>
         </div>
@@ -57,7 +60,14 @@
         </div>
       </section>
 
-      <!-- CARD 1 — NOVO COLABORADOR -->
+      <section class="admin-card admin-grupo" data-card="grupo-colaboradores">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">👥</span>
+          <span class="admin-card-title"><strong>Colaboradores</strong>
+          <small>Novo colaborador e colaboradores criados</small></span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
       <section class="admin-card" data-card="colab">
         <button type="button" class="admin-card-header" aria-expanded="false">
           <span class="admin-card-icon">👤</span>
@@ -99,7 +109,6 @@
           <div id="msgColab" class="mensagem"></div>
         </div>
       </section>
-
       <section class="admin-card" data-card="colaboradores">
         <button type="button" class="admin-card-header" aria-expanded="false">
           <span class="admin-card-icon">👥</span>
@@ -109,8 +118,17 @@
         </button>
         <div class="admin-card-body"><div id="listaColaboradores"></div></div>
       </section>
+        </div>
+      </section>
 
-      <!-- CARD 2 — NOVO EPI -->
+      <section class="admin-card admin-grupo" data-card="grupo-epi">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">🦺</span>
+          <span class="admin-card-title"><strong>EPI</strong>
+          <small>Cadastro, entrada, estoque, exclusão e relatório semanal</small></span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
       <section class="admin-card" data-card="epi">
         <button type="button" class="admin-card-header" aria-expanded="false">
           <span class="admin-card-icon">🦺</span>
@@ -145,8 +163,6 @@
           <div id="msgEpi" class="mensagem"></div>
         </div>
       </section>
-
-      <!-- CARD 3 — ENTRADA DE ESTOQUE -->
       <section class="admin-card" data-card="entrada">
         <button type="button" class="admin-card-header" aria-expanded="false">
           <span class="admin-card-icon">📦</span>
@@ -173,6 +189,18 @@
           <div id="msgEntrada" class="mensagem"></div>
         </div>
       </section>
+      <section class="admin-card" data-card="estoque">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">📊</span>
+          <span class="admin-card-title"><strong>Estoque</strong>
+          <small>Estoque atual de EPIs da base</small></span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
+          <div id="listaEstoqueEpi"><p class="ajuda">Carregando estoque...</p></div>
+          <div id="msgEstoqueEpi" class="mensagem"></div>
+        </div>
+      </section>
       <section class="admin-card" data-card="deletar-epi">
         <button type="button" class="admin-card-header" aria-expanded="false">
           <span class="admin-card-icon">🗑️</span>
@@ -189,6 +217,33 @@
           <div id="msgDeletarEpi" class="mensagem"></div>
         </div>
       </section>
+      <section class="admin-card" data-card="estoque-publico">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">🦺</span>
+          <span class="admin-card-title"><strong>Relatório semanal e estoque público</strong>
+          <small>E-mail de sexta à TST e link de estoque sem login</small></span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
+          <p>Toda sexta às 08:00 o relatório semanal de EPI é enviado ao destinatário de EPI configurado acima, com o link do estoque.</p>
+          <button class="btn" id="btnEnviarSemanal" type="button">📧 Enviar relatório semanal agora</button>
+          <button class="btn btn-secundario" id="btnRegenerarEstoque" type="button">🔗 Gerar novo link de estoque público</button>
+          <div class="form-group"><label for="linkEstoquePublico">Link vigente (gerado agora)</label>
+            <input type="text" id="linkEstoquePublico" readonly placeholder="Clique em gerar para ver o link"></div>
+          <div id="msgEstoquePublico" class="mensagem"></div>
+        </div>
+      </section>
+        </div>
+      </section>
+
+      <section class="admin-card admin-grupo" data-card="grupo-emails">
+        <button type="button" class="admin-card-header" aria-expanded="false">
+          <span class="admin-card-icon">📧</span>
+          <span class="admin-card-title"><strong>E-mails</strong>
+          <small>E-mail da base e mensagens dos colaboradores</small></span>
+          <span class="admin-card-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="admin-card-body">
       <section class="admin-card" data-card="email">
         <button type="button" class="admin-card-header" aria-expanded="false">
           <span class="admin-card-icon">📧</span>
@@ -228,20 +283,6 @@
           <div id="msgMensagens" class="mensagem"></div>
         </div>
       </section>
-      <section class="admin-card" data-card="estoque-publico">
-        <button type="button" class="admin-card-header" aria-expanded="false">
-          <span class="admin-card-icon">🦺</span>
-          <span class="admin-card-title"><strong>Relatório semanal e estoque público</strong>
-          <small>E-mail de sexta à TST e link de estoque sem login</small></span>
-          <span class="admin-card-chevron" aria-hidden="true">▾</span>
-        </button>
-        <div class="admin-card-body">
-          <p>Toda sexta às 08:00 o relatório semanal de EPI é enviado ao destinatário de EPI configurado acima, com o link do estoque.</p>
-          <button class="btn" id="btnEnviarSemanal" type="button">📧 Enviar relatório semanal agora</button>
-          <button class="btn btn-secundario" id="btnRegenerarEstoque" type="button">🔗 Gerar novo link de estoque público</button>
-          <div class="form-group"><label for="linkEstoquePublico">Link vigente (gerado agora)</label>
-            <input type="text" id="linkEstoquePublico" readonly placeholder="Clique em gerar para ver o link"></div>
-          <div id="msgEstoquePublico" class="mensagem"></div>
         </div>
       </section>
     </div>

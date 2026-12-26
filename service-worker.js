@@ -6,7 +6,7 @@
      entram no cache: requisição cross-origin não é interceptada.
    - Push: mostra a notificação e abre a tela indicada ao tocar. */
 
-const CACHE = "portal-shell-v3";
+const CACHE = "portal-shell-v4";
 
 /* Arquivos do app shell, relativos à raiz (escopo do SW).
    Ao adicionar tela nova, inclua html/css/js aqui e suba a
@@ -67,6 +67,8 @@ const APP_SHELL = [
   "./src/assets/favicon/apple-touch-icon.png",
   "./src/assets/img/operador-mao-levantada.webp",
   "./src/assets/img/operadora-mao-levantada.webp",
+  "./src/assets/doc/manual-lider.pdf",
+  "./src/assets/doc/manual-operador.pdf",
 ];
 
 self.addEventListener("install", (event) => {

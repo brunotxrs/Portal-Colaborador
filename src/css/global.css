@@ -648,3 +648,114 @@ html[data-tema="escuro"] .ponto-tag.freelance{background:#173a26;color:#4cc38a}
 html[data-tema="escuro"] .ponto-tag.ajuste{background:#4a1f1e;color:#ff8a80}
 html[data-tema="escuro"] .historico-tabela .historico-servico small{color:#b9c9e2}
 html[data-tema="escuro"] .historico-tabela tbody tr.historico-fds .historico-servico small{color:#f5d97e}
+
+/* ============================================
+   BADGE DE STATUS EM OPERACAO (LOADING/DISCHARGING)
+   Verde SOMENTE no badge; cabecalho do card nao muda.
+   ============================================ */
+.badge-status-operacao {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+  letter-spacing: 0.03em;
+}
+.badge-status-operacao,
+.programacao-status.status-operacao {
+  background: #137333;
+  border: 0.0625rem solid #0d652d;
+  color: #fff;
+  font-weight: 800;
+}
+html[data-tema="escuro"] .badge-status-operacao,
+html[data-tema="escuro"] .programacao-status.status-operacao {
+  background: #1e8e3e;
+  border-color: #34a853;
+  color: #fff;
+}
+
+/* ============================================
+   ALERTAS UM POR VEZ EM LOOP (ETA/demandas/operador/mensagens)
+   Fila no ui.js: mostra 15s, some 30s, reexibe ate o ❌.
+   O ❌ e bem visivel (circulo vermelho solido).
+   Mensagens de resposta (5s, .mensagem) NAO sao alertas.
+   ============================================ */
+.alerta-fechar {
+  position: absolute;
+  top: -0.625rem;
+  right: -0.625rem;
+  z-index: 2;
+  width: 2.375rem;
+  height: 2.375rem;
+  min-width: 2.375rem;
+  border: 0.125rem solid #fff;
+  border-radius: 50%;
+  background: #c5221f;
+  color: #fff;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 0.25rem 0.75rem rgba(0,0,0,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.alerta-fechar:hover { background: #a50e0e; }
+.alerta-fechar:focus-visible { outline: 0.1875rem solid var(--amarelo); outline-offset: 0.125rem; }
+.aviso-mensagens-balao { position: relative; }
+.aviso-eta { overflow: visible; }
+#avisoOperador {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 9999;
+  display: flex; align-items: flex-end; gap: 0.5rem;
+  font-family: Arial, sans-serif;
+}
+#avisoOperador .balao {
+  position: relative;
+  background: #fff; color: #222; border: 2px solid #1677ff;
+  border-radius: 0.875rem; padding: 0.625rem 0.75rem; max-width: 15rem;
+  box-shadow: 0 0.25rem 1rem rgba(0,0,0,.25); font-size: 0.875rem;
+}
+#avisoOperador .bonequinho { line-height: 1; }
+#avisoOperador .btn-aviso-operador {
+  background: #1677ff; color: #fff; border: none; border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem; margin-top: 0.5rem; font-size: 0.8125rem;
+  font-weight: 700; cursor: pointer; min-height: 2.75rem;
+}
+html[data-tema="escuro"] #avisoOperador .balao {
+  background: #16233f; color: #e8eef8; border-color: #5b9bff;
+}
+html[data-tema="escuro"] .aviso-eta,
+html[data-tema="escuro"] .aviso-mensagens-balao { color: #e8eef8; }
+html[data-tema="escuro"] .aviso-mensagens-texto { color: #e8eef8; }
+
+/* ============================================
+   TOUR DE PRIMEIRO ACESSO + MODO DE USO
+   ============================================ */
+.modal-tour { z-index: 10002; }
+.modal-tour .tour-progresso {
+  font-size: 0.8125rem; font-weight: 700; color: var(--cinza-texto);
+  margin-bottom: 0.5rem;
+}
+.modal-tour .tour-pontos {
+  display: flex; gap: 0.375rem; justify-content: center; margin: 1rem 0 0.25rem;
+}
+.modal-tour .tour-ponto {
+  width: 0.625rem; height: 0.625rem; border-radius: 50%;
+  background: var(--cinza-borda);
+}
+.modal-tour .tour-ponto.ativo { background: var(--azul); }
+.modal-tour .tour-texto { font-size: 0.9375rem; line-height: 1.55; }
+.btn-modo-uso {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: #eef4fe; color: #1a73e8; border: 0.125rem solid #1a73e8;
+  border-radius: 999px; padding: 0.625rem 1.125rem; min-height: 3rem;
+  font: inherit; font-weight: 800; cursor: pointer; margin: 0.25rem 0.5rem 0.25rem 0;
+}
+.btn-modo-uso:hover { background: #dbeafe; }
+html[data-tema="escuro"] .btn-modo-uso {
+  background: #1a2b4c; color: #8ab8ff; border-color: #5b9bff;
+}
+@media print {
+  .modal-tour, #avisoOperador { display: none !important; }
+}

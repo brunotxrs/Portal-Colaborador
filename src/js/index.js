@@ -4,7 +4,7 @@ import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
   consumirMensagemSessao } from "./auth.js";
 import { lerLinkPrimeiroAcesso } from "./primeiro-acesso-link.js";
 import { ligarCardNotificacoes } from "./notificacoes-card.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoDemandas, mostrarAvisoOperador, limparAvisosAutenticados, escapeHTML } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoDemandas, mostrarAvisoOperador, limparAvisosAutenticados, escapeHTML, iniciarTourSeNecessario, abrirModoDeUso, refazerTour } from "./ui.js";
 import { dataDailyParaDia, rotuloDataProgramacao } from "./demandas-comum.js";
 
 function atualizarAreaDesenvolvedor() {
@@ -47,6 +47,8 @@ function mostrarTelaMenu() {
   mostrarSecao(location.hash === "#acoes" ? "acoes" : "home");
   atualizarAreaDesenvolvedor();
   carregarProgramacoes();
+  // Tour de primeiro acesso (alertas esperam na fila ate concluir/fechar)
+  iniciarTourSeNecessario();
 }
 
 /* Cabeçalho no designer inicial (pedido do Bruno): nome com
@@ -108,7 +110,7 @@ function renderizarProgramacoes(programacoes) {
       <div class="programacao-navio">
         <span aria-hidden="true">🚢</span>
         <span class="navio-nome">MV ${escapeHTML(navio || "Navio não informado")}</span>
-        ${prog.status ? `<span class="programacao-status">${escapeHTML(prog.status)}</span>` : ""}
+        ${prog.status ? `<span class="programacao-status${/^(LOADING|DISCHARGING)$/i.test(String(prog.status).trim()) ? " status-operacao" : ""}">${escapeHTML(prog.status)}</span>` : ""}
       </div>
       <div class="programacao-corpo">
         <div class="programacao-servico-linha">
@@ -510,6 +512,12 @@ window.addEventListener("DOMContentLoaded", async () => {
   ligarCardNotificacoes("msgNotificacoesConfig");
   document.getElementById("btnFecharConfiguracoes")
     .addEventListener("click", fecharConfiguracoes);
+  document.getElementById("btnModoUso")?.addEventListener("click", abrirModoDeUso);
+  document.getElementById("btnRefazerTour")?.addEventListener("click", async () => {
+    fecharConfiguracoes();
+    await refazerTour((err) => mostrarMensagem("mensagemLogin",
+      "❌ Não foi possível refazer o tour: " + err.message, "erro"));
+  });
   document.getElementById("modalConfiguracoes").addEventListener("click", (event) => {
     if (event.target.id === "modalConfiguracoes") fecharConfiguracoes();
   });
@@ -530,7 +538,8 @@ function avisarFotoPerfil(colab) {
   avisoFotoMostrado = true;
   mostrarAvisoOperador(
     "Você pode adicionar uma imagem ao seu perfil clicando no círculo com a letra do seu nome.",
-    { acao: { rotulo: "📷 Adicionar foto", executar: abrirModalFotoPerfil } });
+    { id: "foto-perfil",
+      acao: { rotulo: "📷 Adicionar foto", executar: abrirModalFotoPerfil } });
 }
 function ativarOlhoSenha(campo) {
   if (!campo || campo.dataset.olhoSenha) return;
