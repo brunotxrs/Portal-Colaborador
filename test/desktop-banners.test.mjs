@@ -40,7 +40,7 @@ test("desktop fase 1: regras so dentro de min-width 64rem/80rem (mobile/tablet i
   const global = separarDesktop(ler("src/css/global.css"));
 
   assert.equal(index.blocos.length, 2, "index.css: bloco 64rem + bloco 80rem");
-  assert.equal(global.blocos.length, 1, "global.css: bloco 64rem");
+  assert.equal(global.blocos.length, 2, "global.css: bloco 64rem fase 1 + bloco 64rem modal/configuracoes desktop");
   const desktopIndex = index.blocos.join("\n");
   const desktopGlobal = global.blocos.join("\n");
 
@@ -88,9 +88,9 @@ test("banners WebP referenciados e PNG orfaos/JPEG removidos", () => {
   }
 });
 
-test("service worker v8 com banners no app shell e arquivos existentes", () => {
+test("service worker v9 com banners no app shell e arquivos existentes", () => {
   const sw = ler("service-worker.js");
-  assert.ok(sw.includes('"portal-shell-v8"'));
+  assert.ok(sw.includes('"portal-shell-v9"'));
   for (const banner of ["banner-admin.webp", "banner-epi.webp", "banner-ponto.webp", "banner-rpc.webp"]) {
     assert.ok(sw.includes(`"./src/assets/img/${banner}"`), banner);
     assert.ok(existsSync(new URL(`../src/assets/img/${banner}`, import.meta.url)), banner);
