@@ -46,7 +46,7 @@ textarea { font-family: monospace; }
 #saida { white-space: pre-wrap; }
 .acoes { display: flex; gap: 1.25rem; flex-wrap: wrap; }
 
-@media (min-width: 48rem) {
+@media (min-width: 64rem) {
   .acoes { display: flex; gap: 1.25rem; flex-wrap: nowrap;}
   #listaMolde {display: flex; align-items: flex-start; }
   .os-item{border-bottom-color: transparent !important;}

@@ -99,7 +99,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   renderizarPerfil(colaboradorAtual);
   if (colaboradorAtual.perfil !== "LIDER") {
     setTimeout(() => mostrarAvisoOperador(
-      "Precisa excluir algum dado? Fale com seu líder. 👷", { modulo: "Ponto" }), 800);
+      "Você pode excluir seus próprios lançamentos na lixeira 🗑️. Precisa excluir outro dado? Fale com seu líder. 👷", { modulo: "Ponto" }), 800);
   }
 
   const hoje = new Date();
@@ -309,8 +309,8 @@ function renderizarLista() {
         <div><div class="label">Sobra</div><div class="valor">${escapeHTML(calcularSobraExibir(l))}</div></div>
       </div>
       ${tagAcao}
-      ${!l.origemId && ["Remanejar", "Freelance", "AJUSTE NECESSÁRIO"].includes(l.acaoExtra)
-        ? '<button type="button" class="btn-icone btn-excluir-ponto" title="Excluir lançamento e limpar remanejamentos">🗑️</button>' : ""}
+      ${!l.origemId
+        ? '<button type="button" class="btn-icone btn-excluir-ponto" title="Excluir lançamento e limpar remanejamentos" aria-label="Excluir lançamento">🗑️</button>' : ""}
     `;
     div.querySelector(".btn-excluir-ponto")?.addEventListener("click", async (event) => {
       event.stopPropagation();
