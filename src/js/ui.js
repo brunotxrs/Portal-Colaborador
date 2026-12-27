@@ -393,6 +393,8 @@ const PASSOS_TOUR = [
     texto: "No menu, em Ações ficam os módulos do Portal: Controle de EPI, Prestação de Contas (RPC), Controle de Ponto, Daily Update (líder), Suas Demandas, Documentos e Mensagens. No EPI, a devolução fica registrada no histórico, mas não volta para o estoque (é EPI usado)." },
   { titulo: "👷 Suas Demandas",
     texto: "Aqui chegam os atendimentos direcionados para você, com navio, OS e atividade. Confirme, conclua após o ETC ou recuse informando o motivo — o líder acompanha tudo." },
+  { titulo: "✉️ Mensagens",
+    texto: "Colaborador fala com o líder da própria base pelo card Mensagens (ou pelo operador animado). O líder fala com o desenvolvedor na Administração, em Falar com desenvolvedor. Cada um só vê as mensagens do seu destino." },
   { titulo: "🗂️ Documentos e scanner",
     texto: "Em Documentos você escaneia e organiza os arquivos do atendimento pelo celular: enquadre a folha, ajuste recorte, modo, contraste e brilho e salve o PDF direto no Portal." },
   { titulo: "⚙️ Configurações e Modo de uso",
@@ -628,7 +630,7 @@ export function abrirModalMensagemLider(modulo = "") {
     btnEnviar.textContent = "Enviando...";
     try {
       await comEnvioNavio(() => apiMensagens("/mensagens", { method: "POST", semRetry: true,
-        body: JSON.stringify({ assunto, corpo, modulo }) }), "Enviando mensagem...");
+        body: JSON.stringify({ assunto, corpo, modulo, destino: "LIDER" }) }), "Enviando mensagem...");
       modal.remove();
       mostrarAvisoOperador("✅ Mensagem enviada ao líder! Ele vai avaliar seu pedido. 👷", { semBotao: true });
     } catch (err) {
@@ -879,7 +881,7 @@ export async function mostrarNotificacaoMensagens(destino = "") {
   const destinoFinal = primeiraNaoLida?.id
     ? `${destinoBase}?mensagem=${encodeURIComponent(primeiraNaoLida.id)}`
     : destinoBase;
-  const nome = primeiraNaoLida?.remetente_nome || "colaborador";
+  const nome = primeiraNaoLida?.remetente_nome || (ehMaster ? "líder" : "colaborador");
 
   const aviso = document.createElement("div");
   aviso.id = "avisoMensagensLider";
@@ -891,7 +893,7 @@ export async function mostrarNotificacaoMensagens(destino = "") {
       <button type="button" class="aviso-mensagens-texto" aria-expanded="false">
         ✋ Mensagem de ${escapeHTML(nome)}${total > 1 ? ` e mais ${total - 1}` : ""}
         <span class="aviso-mensagens-contador" aria-label="${total} não lida(s)">${total}</span>
-        <br><small>Toque para ver o pedido</small>
+        <br><small>Toque para ver a mensagem</small>
       </button>
       <button type="button" class="aviso-mensagens-ir hidden">Ir ver mensagem</button>
     </div>

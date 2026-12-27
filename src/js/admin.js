@@ -914,9 +914,56 @@ async function abrirMensagemAdmin(item) {
     }
   }
 }
+/* Falar com desenvolvedor (item 9): mesmo formulario padrao do
+   colaborador (assunto + caixa), destino DESENVOLVEDOR. Sucesso
+   limpa e fecha o card; erro claro mantem o texto para tentar de novo. */
+const ASSUNTOS_DESENVOLVEDOR = ["EPI", "RPC", "PONTO", "DEMANDAS", "Outros"];
+function ligarFalarDesenvolvedor() {
+  const btn = document.getElementById("btnEnviarDesenvolvedor");
+  if (!btn || btn.dataset.ligado) return;
+  btn.dataset.ligado = "1";
+  btn.addEventListener("click", async () => {
+    const assunto = document.getElementById("devMsgAssunto").value;
+    const corpoEl = document.getElementById("devMsgCorpo");
+    const corpo = corpoEl.value.trim();
+    if (!ASSUNTOS_DESENVOLVEDOR.includes(assunto)) {
+      return mostrarMensagem("msgFalarDesenvolvedor",
+        "❌ Selecione o assunto principal: EPI, RPC, PONTO, DEMANDAS ou Outros.", "erro");
+    }
+    if (corpo.length < 3) {
+      return mostrarMensagem("msgFalarDesenvolvedor",
+        "❌ Descreva a mensagem para o desenvolvedor antes de enviar.", "erro");
+    }
+    btn.disabled = true;
+    btn.textContent = "Enviando...";
+    try {
+      await comEnvioNavio(() => chamarApi("/mensagens", {
+        method: "POST", semRetry: true,
+        body: JSON.stringify({ assunto, corpo, modulo: assunto, destino: "DESENVOLVEDOR" }),
+      }), "Enviando mensagem...");
+      document.getElementById("devMsgAssunto").value = "";
+      corpoEl.value = "";
+      const card = document.querySelector('[data-card="falar-desenvolvedor"]');
+      card?.classList.remove("open");
+      card?.querySelector(":scope > .admin-card-header")
+        ?.setAttribute("aria-expanded", "false");
+      mostrarMensagem("msgFalarDesenvolvedor",
+        "✅ Mensagem enviada ao desenvolvedor! Ele recebe no painel dele.", "sucesso");
+    } catch (err) {
+      mostrarMensagem("msgFalarDesenvolvedor",
+        "❌ Não foi possível enviar: " + err.message +
+        " Toque em Enviar para tentar novamente.", "erro");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "✉️ Enviar ao desenvolvedor";
+    }
+  });
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => {
     carregarMensagens();
+    ligarFalarDesenvolvedor();
     document.getElementById("btnEnviarSemanal")?.addEventListener("click", async (event) => {
       const btn = event.currentTarget;
       if (btn.disabled) return;

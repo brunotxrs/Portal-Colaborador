@@ -30,7 +30,7 @@ window.addEventListener("DOMContentLoaded", () => {
     try {
       await comEnvioNavio(() => apiFetch("/mensagens", {
         method: "POST", semRetry: true,
-        body: JSON.stringify({ assunto, corpo, modulo: assunto }),
+        body: JSON.stringify({ assunto, corpo, modulo: assunto, destino: "LIDER" }),
       }), "Enviando mensagem...");
       document.getElementById("msgAssunto").value = "";
       document.getElementById("msgCorpo").value = "";

@@ -27,7 +27,7 @@ export function ligarCardNotificacoes(idMensagem) {
     if (estado.assinado && estado.permissao === "granted") {
       btnAtivar.classList.add("hidden");
       btnDesativar.classList.remove("hidden");
-      texto.textContent = "✅ Notificações ativadas neste aparelho: você será avisado de demanda nova e ETA próximo.";
+      texto.textContent = "✅ Notificações ativadas neste aparelho: você será avisado de demanda nova, ETA próximo e mensagem nova, conforme seu perfil.";
     } else if (estado.permissao === "denied") {
       btnAtivar.classList.remove("hidden");
       btnAtivar.disabled = false;
@@ -38,8 +38,8 @@ export function ligarCardNotificacoes(idMensagem) {
       btnAtivar.classList.remove("hidden");
       btnAtivar.disabled = false;
       btnDesativar.classList.add("hidden");
-      texto.textContent = "Ative as notificações para ser avisado neste aparelho quando uma " +
-        "demanda nova for direcionada para você ou quando houver ETA próximo.";
+      texto.textContent = "Ative as notificações para ser avisado neste aparelho quando houver " +
+        "demanda nova, ETA próximo ou mensagem nova para você, conforme seu perfil.";
     }
   }
   function atualizarBotaoInstalar() {

@@ -2,6 +2,7 @@ import { apiFetch, obterTokenMaster, limparTokenMaster,
   loginMaster, logoutTodos, consumirMensagemSessao, temSessaoMaster, restaurarSessaoLembrada, encerrarSessao } from "./auth.js";
 import { mostrarMensagem, escapeHTML, fecharAlertaPorId, formatarDataHoraLocal } from "./ui.js"; // registra o <portal-footer>
 import { compartilharPrimeiroAcesso } from "./primeiro-acesso-link.js";
+import { ligarCardNotificacoes } from "./notificacoes-card.js";
 
 let token = obterTokenMaster();
 const codigosAtivacaoLideres = JSON.parse(sessionStorage.getItem("portal_codigos_ativacao") || "{}");
@@ -106,6 +107,10 @@ async function mostrarPainelMaster(usuario) {
       const dados = await chamar("/auth/me", { semSpinner: true });
       if (dados.usuario) preencherPerfil(dados.usuario);
     } catch { /* perfil preenche no proximo login */ }
+  }
+  if (!document.body.dataset.pushMasterLigado) {
+    document.body.dataset.pushMasterLigado = "1";
+    ligarCardNotificacoes("msgNotificacoesMaster");
   }
   await carregarBases();
   await carregarMensagensMaster();
@@ -451,8 +456,9 @@ async function excluirLider(lider) {
 }
 
 /* ============================================
-   MENSAGENS DOS COLABORADORES (item 7) — Master vê
-   todas as bases (base_codigo); vista só ao abrir.
+   MENSAGENS DOS LIDERES (item 9) — Master so ve destino
+   DESENVOLVEDOR, de todas as bases (base_codigo); mensagem de
+   colaborador fica com o lider. Vista só ao abrir.
    ============================================ */
 async function carregarMensagensMaster() {
   const lista = document.getElementById("listaMensagensMaster");
@@ -467,7 +473,7 @@ async function carregarMensagensMaster() {
       contador.setAttribute("aria-label", `${naoLidas} mensagem(ns) não lida(s)`);
     }
     if (!mensagens.length) {
-      lista.innerHTML = "<p>Nenhuma mensagem de colaborador.</p>";
+      lista.innerHTML = "<p>Nenhuma mensagem de líder.</p>";
       return;
     }
     lista.innerHTML = mensagens.map((m) => `
