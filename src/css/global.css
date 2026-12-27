@@ -788,3 +788,85 @@ html[data-tema="escuro"] .nav-item.ativo:hover { background: #22314f; color: #8a
   html[data-tema="escuro"] *::-webkit-scrollbar-thumb { background: #2a4a7f; }
   html[data-tema="escuro"] *::-webkit-scrollbar-thumb:hover { background: #5b9bff; }
 }
+
+/* ============================================
+   DESKTOP FASE 1 (27/12/2026) — shell de sistema web
+   SOMENTE tela >= 1024px (64rem). Celular e tablet
+   intocaveis: nenhuma regra fora desta media query.
+   "@media screen" protege a impressao/PDF: mesmo em
+   monitor largo, imprimir segue as regras de sempre.
+   Acordeao intocado: nada de display/max-height de card.
+   Modulos: conteudo largo (1200px), banner um pouco mais
+   alto, campos sem esticar a tela toda, tabela respirando.
+   Grade de modulos em 2 colunas e modais largos sao as
+   fases 2 e 3, fora desta etapa.
+   ============================================ */
+@media screen and (min-width: 64rem) {
+  /* Conteudo largo dos modulos (body > .wrapper vence a
+     largura estreita de cada modulo sem tocar no arquivo
+     dele; paginas de relatorio/impressao nao tem .wrapper) */
+  body > .wrapper {
+    max-width: 75rem; /* 1200px */
+  }
+  body > .wrapper .container {
+    padding: 2rem 2.25rem;
+  }
+  body > .wrapper .banner {
+    height: 13rem;
+  }
+  body > .wrapper .topo-modulo h1 {
+    font-size: 1.625rem;
+  }
+  body > .wrapper .topo-modulo .subtitle {
+    font-size: 0.9375rem;
+  }
+  /* Voltar ao Menu com cara de botao do sistema */
+  body > .wrapper .btn-voltar {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 0.125rem solid var(--azul);
+    border-radius: 999px;
+    background: #eef4fe;
+    color: var(--azul);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  body > .wrapper .btn-voltar:hover {
+    background: #dbeafe;
+    text-decoration: none;
+  }
+  body > .wrapper .btn-voltar:focus-visible {
+    outline: 0.1875rem solid var(--azul);
+    outline-offset: 0.125rem;
+  }
+  /* Campo nao estica os 1200px: largura de leitura confortavel.
+     Em grade/coluna estreita o teto nao interfere (width:100%). */
+  body > .wrapper .container input[type="text"],
+  body > .wrapper .container input[type="password"],
+  body > .wrapper .container input[type="number"],
+  body > .wrapper .container input[type="date"],
+  body > .wrapper .container input[type="month"],
+  body > .wrapper .container input[type="email"],
+  body > .wrapper .container select {
+    max-width: 34rem;
+  }
+  /* Textarea fica na largura total de proposito: a saida do
+     Daily Update e texto corrido e ganha com a tela larga. */
+  /* Rodape alinhado a mesma largura do conteudo */
+  portal-footer {
+    max-width: 75rem;
+    margin-inline: auto;
+  }
+  /* ===== Tema noturno das regras desktop acima ===== */
+  html[data-tema="escuro"] body > .wrapper .btn-voltar {
+    background: #1a2b4c;
+    color: #8ab8ff;
+    border-color: #5b9bff;
+  }
+  html[data-tema="escuro"] body > .wrapper .btn-voltar:hover {
+    background: #22314f;
+  }
+}

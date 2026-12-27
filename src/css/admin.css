@@ -213,9 +213,12 @@ body { padding: 20px; }
 .colab-vazio { color: var(--cinza-texto); text-align: center; }
 .colab-acoes {
   display: flex;
-  flex-direction: column;
-  gap: 20px;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 5px;
 }
+
+
 .colab-acoes button {
   width: 100%;
   min-height: 52px;
@@ -228,6 +231,14 @@ body { padding: 20px; }
   line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
+}
+
+@media (max-width:40rem) {
+  .colab-acoes {
+    
+    flex-wrap: wrap;
+    
+  }
 }
 .colab-acoes button:hover { background: var(--cinza-fundo); border-color: #c9d4e8; }
 .colab-acoes button:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
@@ -274,8 +285,13 @@ body { padding: 20px; }
 .tabela-estoque-epi {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: 0.575rem;
   text-align: center;
+}
+@media (min-width: 48rem) {
+  .tabela-estoque-epi{
+    font-size: 0.875rem;
+  }
 }
 .tabela-estoque-epi th, .tabela-estoque-epi td {
   border: 1px solid var(--cinza-borda);
