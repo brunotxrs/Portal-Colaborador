@@ -235,7 +235,7 @@ http://127.0.0.1:5500/index.html
 | Daily Update (somente líder) | ✅ Implementado |
 | E-mail da base via OAuth do líder | ✅ Implementado |
 | Footer reutilizável + favicons por módulo | ✅ Implementado |
-| Migração dos dados antigos das planilhas | 🔄 Em andamento |
+| Migração dos dados antigos das planilhas | ✅ Concluído — dados importados para o PostgreSQL; o sistema não depende mais de planilhas |
 | Comprovantes em storage privado | 🔄 Planejado |
 
 ---
