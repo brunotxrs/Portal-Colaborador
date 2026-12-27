@@ -115,6 +115,44 @@ export function podeConcluirDemanda(demanda, referencia = new Date()) {
   return hojeMeiaNoite(referencia) > etc;
 }
 
+/* Chave unica de ordem por ETA/ATA (Home, Suas Demandas, aviso
+   do bonequinho e molde do Daily): data mais proxima primeiro,
+   com ETB e ETC de reserva quando nao ha ETA/ATA; sem data
+   legivel vai para o fim. Hora do texto ("30/12 18:00", "AM")
+   desempata dentro do mesmo dia. */
+function minutosDoTextoData(valor) {
+  const s = String(valor || "");
+  const hora = s.match(/(\d{1,2}):(\d{2})/);
+  if (hora) {
+    let h = Number(hora[1]);
+    const periodo = s.match(/\b(AM|PM)\b/i)?.[1]?.toUpperCase();
+    if (periodo === "PM" && h < 12) h += 12;
+    if (periodo === "AM" && h === 12) h = 0;
+    return h * 60 + Number(hora[2]);
+  }
+  const periodo = s.match(/\b(AM|PM)\b/i)?.[1]?.toUpperCase();
+  return periodo === "PM" ? 12 * 60 : 0;
+}
+
+export function chaveOrdemProgramacao(item, referencia = new Date()) {
+  for (const campo of ["eta", "etb", "etc"]) {
+    const dia = dataDailyParaDia(item?.[campo], referencia);
+    if (dia) return dia.getTime() + minutosDoTextoData(item[campo]) * 60000;
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
+/* Pendentes primeiro; dentro de cada grupo, ETA/ATA mais
+   proxima primeiro (sem data no fim), depois navio/OS. */
+export function ordenarDemandas(demandas, referencia = new Date()) {
+  const peso = (d) => (d.pendente ? 0 : 1);
+  return [...demandas].sort((a, b) =>
+    peso(a) - peso(b)
+    || chaveOrdemProgramacao(a, referencia) - chaveOrdemProgramacao(b, referencia)
+    || String(a.navio || "").localeCompare(String(b.navio || ""))
+    || String(a.os || "").localeCompare(String(b.os || "")));
+}
+
 export function rotuloStatusDemanda(demanda) {
   if (demanda.concluida) return "✅ Concluída";
   if (demanda.naoConcluida) return "❌ Não concluída";

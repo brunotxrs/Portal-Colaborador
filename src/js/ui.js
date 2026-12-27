@@ -1,5 +1,7 @@
 import { apiFetch, atualizarSessao, obterSessao, temSessaoMaster, temSessaoColaborador, ehPaginaMaster } from "./auth.js";
-import { listaDemandas, normalizarDemanda } from "./demandas-comum.js";
+import { listaDemandas, normalizarDemanda, ordenarDemandas } from "./demandas-comum.js";
+import { formatarDataSomenteDia, dataSomenteDiaISO, formatarDataHoraLocal, formatarDataLocal } from "./formatos.js";
+export { formatarDataSomenteDia, dataSomenteDiaISO, formatarDataHoraLocal, formatarDataLocal };
 import { registrarServiceWorker } from "./pwa.js";
 import "./tema.js"; // tema claro/escuro/sistema em toda tela
 
@@ -388,7 +390,7 @@ const PASSOS_TOUR = [
   { titulo: "🏠 Home — Programações da base",
     texto: "Ao entrar, você cai na Home: os navios e OS programados da sua base, com status, ETA/ETB/ETC e quem foi direcionado para cada atendimento." },
   { titulo: "🧩 Ações — os módulos",
-    texto: "No menu, em Ações ficam os módulos do Portal: Controle de EPI, Prestação de Contas (RPC), Controle de Ponto, Daily Update (líder), Suas Demandas, Documentos e Mensagens." },
+    texto: "No menu, em Ações ficam os módulos do Portal: Controle de EPI, Prestação de Contas (RPC), Controle de Ponto, Daily Update (líder), Suas Demandas, Documentos e Mensagens. No EPI, a devolução fica registrada no histórico, mas não volta para o estoque (é EPI usado)." },
   { titulo: "👷 Suas Demandas",
     texto: "Aqui chegam os atendimentos direcionados para você, com navio, OS e atividade. Confirme, conclua após o ETC ou recuse informando o motivo — o líder acompanha tudo." },
   { titulo: "🗂️ Documentos e scanner",
@@ -756,8 +758,8 @@ function prefixoAssets() {
 
 function formatarEtaCurta(eta) {
   const texto = String(eta || "");
-  const iso = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (iso) return `${iso[3]}/${iso[2]}`;
+  const dia = formatarDataSomenteDia(texto);
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(dia)) return dia.slice(0, 5);
   const br = texto.match(/(\d{2})\/(\d{2})/);
   return br ? `${br[1]}/${br[2]}` : texto;
 }
@@ -947,7 +949,8 @@ export async function mostrarAvisoDemandas() {
   if (!novas.length) return;
   // Um alerta por vez: a fila segura este ate o tour acabar
   // e os alertas anteriores serem fechados no ❌.
-  const primeira = novas[0];
+  // Aviso destaca a demanda de ETA/ATA mais proxima (mesma ordem de Suas Demandas).
+  const primeira = ordenarDemandas(novas)[0];
   const navio = String(primeira.navio || "").replace(/^\s*(MV|MT)\s+/i, "");
   const linhas = [
     navio ? `🚢 MV ${escapeHTML(navio)}` : "",

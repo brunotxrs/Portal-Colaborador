@@ -1,5 +1,5 @@
 import { CONFIG } from "./config.js";
-import { escapeHTML, mostrarMensagem } from "./ui.js";
+import { escapeHTML, mostrarMensagem, formatarDataHoraLocal } from "./ui.js";
 
 async function carregar() {
   const token = new URLSearchParams(window.location.search).get("t") || "";
@@ -9,7 +9,7 @@ async function carregar() {
     const dados = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(dados.mensagem || "Link inválido ou expirado. Peça um novo link ao líder da base.");
     document.getElementById("atualizadoEm").textContent =
-      "Atualizado em " + new Date(dados.atualizadoEm).toLocaleString("pt-BR");
+      "Atualizado em " + formatarDataHoraLocal(dados.atualizadoEm);
     corpo.innerHTML = dados.epis.length
       ? dados.epis.map((e) => `<tr><td>${escapeHTML(e.codigo)}</td><td>${escapeHTML(e.nome)}</td>
           <td>${escapeHTML(e.ca)}</td><td class="col-centro">${escapeHTML(e.retiradas ?? 0)}</td><td class="col-centro">${escapeHTML(e.devolucoes ?? 0)}</td><td class="col-centro">${escapeHTML(e.estoqueAtual)}</td><td>${escapeHTML(e.status)}</td></tr>`).join("")

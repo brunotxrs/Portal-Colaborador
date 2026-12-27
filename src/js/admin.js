@@ -1,8 +1,9 @@
 import { ligarSeletorTema } from "./tema.js";
 import { exigirLogin, apiFetch, logoutTodos } from "./auth.js";
-import { mostrarMensagem, limparMensagem, escapeHTML, comEnvioNavio, fecharAlertaPorId, abrirModoDeUso, refazerTour } from "./ui.js";
+import { mostrarMensagem, limparMensagem, escapeHTML, comEnvioNavio, fecharAlertaPorId, abrirModoDeUso, refazerTour, formatarDataHoraLocal } from "./ui.js";
 import { compartilharPrimeiroAcesso } from "./primeiro-acesso-link.js";
 import { ligarCardNotificacoes } from "./notificacoes-card.js";
+import { formatarEquivalenciaMinutos } from "./formatos.js";
 
 let lider = null;
 let fotoColaboradorDataUrl = "";
@@ -69,6 +70,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("jornadaColaborador")?.addEventListener("change", preencherFormularioJornada);
   document.getElementById("jornadaTipo")?.addEventListener("change", alternarDescricaoJornada);
   document.getElementById("btnSalvarJornadaAdmin")?.addEventListener("click", salvarJornadaAdmin);
+  ligarEquivalenciasMinutos();
 
   await carregarEpisParaSelect();
   await carregarColaboradores();
@@ -375,6 +377,22 @@ async function carregarJornadasAdmin() {
   }
 }
 
+/* Equivalencia ao vivo dos inputs (min): [120] = 2 horas. */
+function atualizarEquivalenciasMinutos() {
+  document.querySelectorAll("[data-equivalencia-para]").forEach((span) => {
+    const campo = document.getElementById(span.dataset.equivalenciaPara);
+    const equivalencia = formatarEquivalenciaMinutos(campo?.value);
+    span.textContent = equivalencia ? `= ${equivalencia}` : "";
+  });
+}
+function ligarEquivalenciasMinutos() {
+  document.querySelectorAll("[data-equivalencia-para]").forEach((span) => {
+    document.getElementById(span.dataset.equivalenciaPara)
+      ?.addEventListener("input", atualizarEquivalenciasMinutos);
+  });
+  atualizarEquivalenciasMinutos();
+}
+
 function alternarDescricaoJornada() {
   const outro = document.getElementById("jornadaTipo")?.value === "OUTRO";
   document.getElementById("jornadaDescricaoGrupo")?.classList.toggle("hidden", !outro);
@@ -395,6 +413,7 @@ function preencherFormularioJornada() {
   document.getElementById("jornadaLimiteFds").value = cfg.limiteFdsFeriadoMin ?? 600;
   document.getElementById("jornadaMaxDias").value = cfg.maxDiasConsecutivos ?? 5;
   document.getElementById("jornadaDiasFolga").value = cfg.diasFolgaConsecutivos ?? 2;
+  atualizarEquivalenciasMinutos();
   alternarDescricaoJornada();
 }
 
@@ -732,7 +751,7 @@ async function abrirEpiColaborador(usuario) {
     conteudo.innerHTML = historico.map((mov) => `
       <div style="border:1px solid #ddd;border-radius:8px;padding:10px;margin-bottom:10px">
         <strong>${escapeHTML(mov.tipo === "Devolucao" ? "Devolução" : mov.tipo)}</strong>
-        — ${new Date(mov.criado_em).toLocaleString("pt-BR")}
+        — ${formatarDataHoraLocal(mov.criado_em)}
         <button type="button" class="btn-icone" data-excluir-mov="${escapeHTML(mov.id)}" title="Excluir movimentação">🗑️</button>
         ${(mov.itens || []).map((item) => `
           <div style="display:flex;gap:20px;align-items:center;margin-top:12px;flex-wrap:wrap">
@@ -746,7 +765,7 @@ async function abrirEpiColaborador(usuario) {
     conteudo.querySelectorAll("[data-excluir-mov]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const ok = await confirmarAdmin("Excluir movimentação",
-          "Excluir esta movimentação? O estoque volta ao valor anterior.", "Excluir");
+          "Excluir esta movimentação? Retirada/Entrada voltam ao valor anterior; devolução só sai do histórico (não entra no saldo).", "Excluir");
         if (!ok) return;
         await chamarApi(`/epi/movimentacoes/${btn.dataset.excluirMov}`, { method: "DELETE" });
         await abrirEpiColaborador(usuario);
@@ -822,7 +841,7 @@ async function carregarMensagens() {
         <div><small>De ${escapeHTML(m.remetente_nome)} (${escapeHTML(m.remetente_codigo)})
           ${m.base_codigo ? "· " + escapeHTML(m.base_codigo) : ""}
           ${m.modulo ? "· " + escapeHTML(m.modulo) : ""}
-          · ${new Date(m.criado_em).toLocaleString("pt-BR")} · ${escapeHTML(m.status)}
+          · ${formatarDataHoraLocal(m.criado_em)} · ${escapeHTML(m.status)}
           ${m.lida_em ? "· lida" : "· não lida"}</small></div>
         <button class="btn btn-secundario" type="button" data-abrir-mensagem aria-expanded="false">Abrir mensagem</button>
         <div class="mensagem-corpo hidden">

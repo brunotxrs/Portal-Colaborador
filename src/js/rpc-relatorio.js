@@ -1,14 +1,12 @@
 import { exigirLogin, apiFetch } from "./auth.js";
-import { escapeHTML, urlImagemSegura, mostrarEnvioNavio, ocultarEnvioNavio } from "./ui.js";
+import { escapeHTML, urlImagemSegura, mostrarEnvioNavio, ocultarEnvioNavio, formatarDataSomenteDia } from "./ui.js";
 
 /* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
 async function chamarApi(caminho, opcoes = {}) {
   return apiFetch(caminho, opcoes);
 }
 function dataPt(valor) {
-  if (!valor) return "";
-  const [ano, mes, dia] = String(valor).slice(0, 10).split("-");
-  return dia ? `${dia}/${mes}/${ano}` : valor;
+  return formatarDataSomenteDia(valor);
 }
 
 let colaboradorAtual = null;

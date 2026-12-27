@@ -1,6 +1,6 @@
 import { apiFetch, obterTokenMaster, limparTokenMaster,
   loginMaster, logoutTodos, consumirMensagemSessao, temSessaoMaster, restaurarSessaoLembrada, encerrarSessao } from "./auth.js";
-import { mostrarMensagem, escapeHTML, fecharAlertaPorId } from "./ui.js"; // registra o <portal-footer>
+import { mostrarMensagem, escapeHTML, fecharAlertaPorId, formatarDataHoraLocal } from "./ui.js"; // registra o <portal-footer>
 import { compartilharPrimeiroAcesso } from "./primeiro-acesso-link.js";
 
 let token = obterTokenMaster();
@@ -476,7 +476,7 @@ async function carregarMensagensMaster() {
         <div><small>De ${escapeHTML(m.remetente_nome)} (${escapeHTML(m.remetente_codigo)})
           ${m.base_codigo ? "· Base " + escapeHTML(m.base_codigo) : ""}
           ${m.modulo ? "· " + escapeHTML(m.modulo) : ""}
-          · ${new Date(m.criado_em).toLocaleString("pt-BR")} · ${escapeHTML(m.status)}
+          · ${formatarDataHoraLocal(m.criado_em)} · ${escapeHTML(m.status)}
           ${m.lida_em ? "· lida" : "· não lida"}</small></div>
         <button class="btn btn-secundario" type="button" data-abrir-mensagem aria-expanded="false">Abrir mensagem</button>
         <div class="mensagem-corpo hidden">

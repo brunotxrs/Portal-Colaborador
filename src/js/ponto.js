@@ -1,5 +1,5 @@
 import { exigirLogin, apiFetch } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador, formatarDataSomenteDia } from "./ui.js";
 
 /* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
 async function chamarApi(caminho, opcoes = {}) {
@@ -7,9 +7,8 @@ async function chamarApi(caminho, opcoes = {}) {
 }
 
 function isoParaBRPonto(iso) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return "";
-  const [ano, mes, dia] = String(iso).split("-");
-  return `${dia}/${mes}/${ano}`;
+  return /^\d{4}-\d{2}-\d{2}/.test(String(iso || ""))
+    ? formatarDataSomenteDia(iso) : "";
 }
 
 function fmtMinutosPonto(min) {
@@ -225,6 +224,8 @@ function _sanitizarData(valor, comHora = false) {
   if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) {
     return comHora ? s : s.substring(0, 10);
   }
+  // ISO data-somente-dia: inverte sem Date (nunca um dia antes).
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return formatarDataSomenteDia(s);
   return s;
 }
 

@@ -1,5 +1,5 @@
 import { exigirLogin, apiFetch } from "./auth.js";
-import { escapeHTML, mostrarMensagem } from "./ui.js";
+import { escapeHTML, mostrarMensagem, formatarDataSomenteDia } from "./ui.js";
 
 /* Folha de ponto freelance no modelo da empresa:
    título cinza centralizado, EMPRESA/FUNCIONÁRIO/PERÍODO (cinza) e
@@ -20,9 +20,7 @@ function isoValido(iso) {
 
 function isoParaBR(iso) {
   const v = isoValido(iso);
-  if (!v) return "—";
-  const [ano, mes, dia] = v.split("-");
-  return `${dia}/${mes}/${ano}`;
+  return v ? formatarDataSomenteDia(v) : "—";
 }
 
 function paraISO(data) {

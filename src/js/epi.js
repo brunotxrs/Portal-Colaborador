@@ -1,5 +1,5 @@
 import { exigirLogin, encerrarSessao, apiFetch } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador, comEnvioNavio } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador, comEnvioNavio, formatarDataHoraLocal } from "./ui.js";
 
 /* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
 async function chamarApi(caminho, opcoes = {}) {
@@ -118,6 +118,7 @@ function enviar() {
 
   itensParaConfirmar = itens;
   document.getElementById("modalTipo").textContent = tipo === "Retirada" ? "🔴 Retirada" : "🟢 Devolução";
+  document.getElementById("modalAvisoDevolucao")?.classList.toggle("hidden", tipo !== "Devolução");
   document.getElementById("modalColab").textContent = `${colaboradorAtual.nome} (Matrícula: ${colaboradorAtual.codigo})`;
 
   const tbody = document.getElementById("modalItens");
@@ -197,7 +198,7 @@ async function abrirHistorico() {
       id: h.id,
       idSubmissao: h.id_submissao,
       tipo: h.tipo === "Devolucao" ? "Devolução" : h.tipo,
-      data: new Date(h.criado_em).toLocaleString("pt-BR", {
+      data: formatarDataHoraLocal(h.criado_em, {
         day: "2-digit", month: "2-digit", year: "numeric",
         hour: "2-digit", minute: "2-digit",
       }),
@@ -276,7 +277,9 @@ function excluirMovimentacao(id, tipo) {
     });
   }
   document.getElementById("textoExcluirMovimentacao").textContent =
-    `Deletar esta movimentação de ${tipo}? O estoque volta ao valor anterior.`;
+    tipo === "Devolução"
+      ? "Deletar esta devolução? Ela sai do histórico; o estoque não muda (devolução não entra no saldo)."
+      : `Deletar esta movimentação de ${tipo}? O estoque volta ao valor anterior.`;
   modal.classList.remove("hidden");
   document.getElementById("btnConfirmarExcluirMovimentacao").onclick = async () => {
     try {

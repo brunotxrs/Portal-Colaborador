@@ -142,10 +142,12 @@ body { padding: 20px; }
   overflow: hidden;
   padding: 0 18px;
   opacity: 0;
-  transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.2s ease;
+  transition: padding 0.3s ease, opacity 0.2s ease;
 }
 .admin-card.open > .admin-card-body {
-  max-height: 900px; /* suficiente para os formulários */
+  /* Sem teto fixo: formulario + lista (jornadas) nunca cortam,
+     nem card futuro maior que o teto antigo de 900px. */
+  max-height: none;
   padding: 4px 18px 20px;
   opacity: 1;
   border-top: 1px solid var(--cinza-borda);
@@ -254,7 +256,7 @@ body { padding: 20px; }
 .btn-compartilhar-whatsapp svg { width:17px; height:17px; flex:0 0 17px; }
 @media (max-width: 560px) { .colab-acoes .btn-compartilhar-whatsapp { font-size:13px; gap:3px; } .btn-compartilhar-whatsapp svg { width:15px; height:15px; flex-basis:15px; } }
 
-.admin-card-body .ajuda{color:#666;font-size:.9rem;margin:.5rem 0}
+.admin-card-body .ajuda{color:var(--cinza-texto);font-size:.9rem;margin:.5rem 0}
 .admin-card-body #btnAtivarPush,.admin-card-body #btnDesativarPush,.admin-card-body #btnInstalarApp{margin:.25rem 0}
 
 /* ADM agrupado: grupo expansivel contendo sub-cards.
@@ -266,6 +268,7 @@ body { padding: 20px; }
 .admin-grupo > .admin-card-body > .admin-card { margin-bottom: 0.875rem; }
 .admin-grupo > .admin-card-body > .admin-card:first-child { margin-top: 0.875rem; }
 .admin-card[data-card="mensagens"].open > .admin-card-body,
+.admin-card[data-card="jornadas"].open > .admin-card-body,
 .admin-card[data-card="estoque"].open > .admin-card-body { max-height: none; }
 .tabela-wrap { overflow-x: auto; }
 .tabela-estoque-epi {
@@ -309,7 +312,15 @@ html[data-tema="escuro"] .mensagem-item.nao-lida { background: #2a2410; }
   padding: 0.5rem 0; border-bottom: 1px solid var(--cinza-borda, #e0e0e0);
   font-size: 0.875rem; overflow-wrap: anywhere;
 }
-.jornada-admin-linha span { color: #666; white-space: pre-line; }
+.jornada-admin-linha span { color: var(--cinza-texto); white-space: pre-line; }
 html[data-tema="escuro"] .jornada-admin-linha { border-color: #2a3a5c; color: #e8eef8; }
 html[data-tema="escuro"] .jornada-admin-linha span { color: #a8b6cc; }
 html[data-tema="escuro"] .admin-card-body .ajuda { color: #a8b6cc; }
+
+/* Inputs (min) da ADM Jornadas: menores + equivalencia em horas */
+.campo-minutos { display: flex; align-items: center; gap: 0.5rem; }
+.campo-minutos input { width: 6.5rem; flex: 0 1 6.5rem; }
+.equivalencia-minutos {
+  color: var(--texto-secundario); font-weight: 600;
+  font-size: 0.875rem; white-space: nowrap;
+}

@@ -4,8 +4,8 @@ import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
   consumirMensagemSessao } from "./auth.js";
 import { lerLinkPrimeiroAcesso } from "./primeiro-acesso-link.js";
 import { ligarCardNotificacoes } from "./notificacoes-card.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoDemandas, mostrarAvisoOperador, limparAvisosAutenticados, escapeHTML, iniciarTourSeNecessario, abrirModoDeUso, refazerTour } from "./ui.js";
-import { dataDailyParaDia, rotuloDataProgramacao } from "./demandas-comum.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoDemandas, mostrarAvisoOperador, limparAvisosAutenticados, escapeHTML, iniciarTourSeNecessario, abrirModoDeUso, refazerTour, formatarDataSomenteDia } from "./ui.js";
+import { rotuloDataProgramacao, chaveOrdemProgramacao } from "./demandas-comum.js";
 
 function atualizarAreaDesenvolvedor() {
   const loginVisivel = !document.getElementById("telaLogin")?.classList.contains("hidden");
@@ -73,17 +73,10 @@ function formatarDataProgramacao(valor, rotulo) {
   if (iso) {
     const hora = iso[4] && !(iso[4] === "00" && iso[5] === "00")
       ? ` ${iso[4]}:${iso[5]}` : "";
-    return `${iso[3]}/${iso[2]}${hora}`;
+    return `${formatarDataSomenteDia(texto).slice(0, 5)}${hora}`;
   }
   // "23/12/2026 18:06" / "31/12/2026 AM" -> "23/12 18:06" / "31/12 AM"
   return texto.replace(/(\d{1,2})\/(\d{1,2})\/\d{2,4}/, "$1/$2");
-}
-
-function chaveOrdemProgramacao(programacao) {
-  const dia = dataDailyParaDia(programacao.eta)
-    || dataDailyParaDia(programacao.etb)
-    || dataDailyParaDia(programacao.etc);
-  return dia ? dia.getTime() : Number.POSITIVE_INFINITY;
 }
 
 function renderizarProgramacoes(programacoes) {

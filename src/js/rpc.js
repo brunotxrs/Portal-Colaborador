@@ -1,5 +1,5 @@
 import { exigirLogin, limparSessao, apiFetch } from "./auth.js";
-import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador, urlSegura, urlImagemSegura, hojeLocalISO } from "./ui.js";
+import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador, urlSegura, urlImagemSegura, hojeLocalISO, formatarDataSomenteDia, dataSomenteDiaISO } from "./ui.js";
 
 /* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
 async function chamarApi(caminho, opcoes = {}) {
@@ -662,15 +662,9 @@ function formatarMoeda(v) {
   return Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+/* Data-somente-dia: nunca um dia antes pelo fuso (formatos.js). */
 function formatarDataPt(valor) {
-  if (!valor) return "";
-  if (/^\d{2}\/\d{2}\/\d{4}/.test(valor)) return valor;
-  const d = new Date(valor);
-  if (isNaN(d.getTime())) return valor;
-  const dia = String(d.getDate()).padStart(2, "0");
-  const mes = String(d.getMonth() + 1).padStart(2, "0");
-  const ano = d.getFullYear();
-  return `${dia}/${mes}/${ano}`;
+  return formatarDataSomenteDia(valor);
 }
 
 function ligarAcoesLancamento(container) {
@@ -690,7 +684,7 @@ function editarLancamento(tipo, item) {
   modoLancamento = tipo === "adiantamentos" ? "adiantamento" : "despesa";
   document.getElementById("modalLancamentoTitulo").textContent =
     tipo === "adiantamentos" ? "🔄 Atualizar Adiantamento" : "🔄 Atualizar Despesa";
-  document.getElementById("lancData").value = String(item.data || "").slice(0, 10);
+  document.getElementById("lancData").value = dataSomenteDiaISO(item.data);
   document.getElementById("lancDescricao").value = item.descricao || "";
   document.getElementById("lancLocal").value = item.local || "";
   document.getElementById("lancValor").value = item.valor;

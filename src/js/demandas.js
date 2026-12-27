@@ -2,7 +2,7 @@ import { exigirLogin, apiFetch } from "./auth.js";
 import { mostrarMensagem, escapeHTML, renderizarPerfil } from "./ui.js";
 import {
   listaDemandas, normalizarDemanda, podeConcluirDemanda, rotuloStatusDemanda,
-  rotuloDataProgramacao,
+  rotuloDataProgramacao, ordenarDemandas,
 } from "./demandas-comum.js";
 import {
   renderizarCheckboxesExecutores, coletarIdsMarcados, nomesMarcados,
@@ -83,14 +83,6 @@ function classeStatus(d) {
   if (d.concluida) return "concluida";
   if (d.naoConcluida) return "nao-concluida";
   return "pendente";
-}
-
-function ordenarDemandas(demandas) {
-  const peso = (d) => (d.pendente ? 0 : 1);
-  return [...demandas].sort((a, b) =>
-    peso(a) - peso(b)
-    || String(b.criadoEm || "").localeCompare(String(a.criadoEm || ""))
-    || rotuloDemanda(a).localeCompare(rotuloDemanda(b)));
 }
 
 function renderizarMinhas() {

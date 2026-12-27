@@ -1,7 +1,7 @@
 import { exigirLogin, apiFetch } from "./auth.js";
-import { mostrarMensagem, escapeHTML } from "./ui.js";
-import { listaDemandas, normalizarDemanda, dataDailyParaDia, hojeMeiaNoite }
-  from "./demandas-comum.js";
+import { mostrarMensagem, escapeHTML, formatarDataLocal } from "./ui.js";
+import { listaDemandas, normalizarDemanda, dataDailyParaDia, hojeMeiaNoite,
+  chaveOrdemProgramacao } from "./demandas-comum.js";
 import {
   renderizarCheckboxesExecutores, coletarIdsMarcados, nomesMarcados,
   nomeDoRetorno,
@@ -137,10 +137,7 @@ function ajustarDatasVencidasTexto(texto) {
 /* Ordem do molde = ordem do gerar update: data (ETA/ATA, com
    ETB/ETC de reserva) mais próxima primeiro; sem data vai ao fim. */
 function chaveOrdemMolde(bloco) {
-  const dia = dataDailyParaDia(bloco.eta)
-    || dataDailyParaDia(bloco.etb)
-    || dataDailyParaDia(bloco.etc);
-  return dia ? dia.getTime() : Number.POSITIVE_INFINITY;
+  return chaveOrdemProgramacao(bloco);
 }
 
 function ordenarBlocosMolde(blocos) {
@@ -1186,7 +1183,46 @@ function rotuloFiltroHistorico() {
   return "todos os períodos";
 }
 
+/* Historico x Performance: um limpa o resultado do outro
+   (filtros ficam), p/ nao empilhar as duas secoes na tela.
+   Limpar tambem o cache faz o PDF do outro buscar de novo. */
+function limparResultadoHistoricoDaily() {
+  historicoDailyAtual = null;
+  historicoDailyFiltro = "";
+  $("historicoDailyResumo").innerHTML = "";
+  $("historicoDailyLista").innerHTML = "";
+}
+function limparResultadoPerformanceDaily() {
+  performanceDailyAtual = null;
+  performanceDailyFiltro = "";
+  $("performanceDailySecao").classList.add("hidden");
+  $("performanceDailyResumo").innerHTML = "";
+  $("performanceDailyGrafico").innerHTML = "";
+  $("performanceDailySurveyors").innerHTML = "";
+  $("performanceDailyTabela").innerHTML = "";
+}
+
+/* concluido_em e instante real; o filtro da API corta o dia em
+   America/Manaus, entao a exibicao/agrupamento usa o mesmo fuso
+   (nunca um dia antes/depois do filtro pelo fuso do aparelho). */
+function dataHistoricoTexto(quando) {
+  return quando
+    ? formatarDataLocal(quando, { timeZone: "America/Manaus" }) : "";
+}
+function diaHistoricoManaus(quando) {
+  if (!quando) return null;
+  const data = new Date(quando);
+  if (Number.isNaN(data.getTime())) return null;
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Manaus", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(data);
+  const parte = (tipo) => Number(partes.find((x) => x.type === tipo)?.value);
+  const dia = new Date(parte("year"), parte("month") - 1, parte("day"));
+  return Number.isNaN(dia.getTime()) ? null : dia;
+}
+
 async function buscarHistoricoDaily() {
+  limparResultadoPerformanceDaily();
   const resumo = $("historicoDailyResumo");
   const lista = $("historicoDailyLista");
   resumo.textContent = "Buscando...";
@@ -1215,8 +1251,7 @@ async function buscarHistoricoDaily() {
       const resultado = resultadoMolde(i);
       const motivo = i.motivo || i.motivoNaoAtendido || i.motivo_nao_atendido || "";
       const quando = i.concluido_em || i.concluidoEm || i.excluido_em || i.criado_em || "";
-      const dataTexto = quando
-        ? new Date(quando).toLocaleDateString("pt-BR") : "";
+      const dataTexto = dataHistoricoTexto(quando);
       return `<div class="os-item">
         <div class="info"><strong>MV ${escapeHTML(i.navio || "—")}</strong> — ${escapeHTML(i.os || "—")}
           <div class="ajuda">${escapeHTML(i.servico || "")} · ${escapeHTML(i.cliente || "—")}` +
@@ -1249,7 +1284,7 @@ async function imprimirHistoricoDaily() {
     const motivo = i.motivo || i.motivoNaoAtendido || i.motivo_nao_atendido || "";
     const quando = i.concluido_em || i.concluidoEm || i.excluido_em || i.criado_em || "";
     return `<tr>
-      <td>${quando ? escapeHTML(new Date(quando).toLocaleDateString("pt-BR")) : "—"}</td>
+      <td>${escapeHTML(dataHistoricoTexto(quando) || "—")}</td>
       <td>MV ${escapeHTML(i.navio || "—")}</td>
       <td>${escapeHTML(i.os || "—")}</td>
       <td>${escapeHTML(i.servico || "—")}</td>
@@ -1344,8 +1379,7 @@ function tabelaPerformanceHTML(linhas) {
    colaborador -> atendidos e nao atendidos com OS/navio. */
 function dataItemHistorico(i) {
   const quando = i.concluido_em || i.concluidoEm || i.excluido_em || i.criado_em || "";
-  const data = quando ? new Date(quando) : null;
-  return data && !Number.isNaN(data.getTime()) ? data : null;
+  return diaHistoricoManaus(quando);
 }
 function executorItemHistorico(i) {
   return String(i.executor_nome || i.executorNome || i.executor || "").trim()
@@ -1460,6 +1494,7 @@ function graficoESurveyorsHTML(itens, paraImpressao = false) {
 }
 
 async function buscarPerformanceDaily() {
+  limparResultadoHistoricoDaily();
   const secao = $("performanceDailySecao");
   const resumo = $("performanceDailyResumo");
   const tabela = $("performanceDailyTabela");
