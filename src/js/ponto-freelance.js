@@ -106,19 +106,27 @@ function periodosParaRenderizar() {
   return [...mapa.values()].sort((a, b) => a.inicio.localeCompare(b.inicio));
 }
 
-/* Coluna HORARIO: SO o total de hora extra freelance do dia
-   (ex. "15:00"), sem intervalo entrada-saida nem dia abreviado.
-   Linha antiga "Sábado - 3:00" vira "3:00"; com minutos da API,
-   o total vem dos minutos. */
-function normalizarHorario(f) {
-  if (Number.isFinite(f?.minutos)) {
-    const m = Math.max(0, Math.round(f.minutos));
-    return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
-  }
+/* Coluna HORARIO: dia da semana abreviado + " - " + total de hora
+   extra freelance do dia, ex. "Sáb. - 09:00", sem intervalo
+   entrada-saida. Linha antiga so com total ("13:00") ou com dia
+   por extenso ("Sábado - 3:00") recupera o dia abreviado pela
+   data da linha; com minutos da API, o total vem dos minutos. */
+const DIA_ABREVIADO = ["Dom.", "Seg.", "Ter.", "Qua.", "Qui.", "Sex.", "Sáb."];
+
+function normalizarHorario(f, diaISO) {
+  const dataRef = isoValido(f?.dataRef) || isoValido(diaISO);
+  const abreviado = dataRef
+    ? DIA_ABREVIADO[new Date(`${dataRef}T12:00:00`).getDay()] : "";
+  const formatar = (minutos) => {
+    const m = Math.max(0, Math.round(minutos));
+    const total = `${String(Math.floor(m / 60)).padStart(2, "0")}:`
+      + String(m % 60).padStart(2, "0");
+    return abreviado ? `${abreviado} - ${total}` : total;
+  };
+  if (Number.isFinite(f?.minutos)) return formatar(f.minutos);
   const texto = String(f?.horario || "").trim();
-  if (/^\d+:\d{2}$/.test(texto)) return texto;
-  const antigo = /^(?:Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado)\s*-\s*(\d+:\d{2})$/.exec(texto);
-  if (antigo) return antigo[1];
+  const total = /^(?:(?:Domingo|Segunda|Terça|Quarta|Quinta|Sexta|Sábado|Dom\.|Seg\.|Ter\.|Qua\.|Qui\.|Sex\.|Sáb\.)\s*-\s*)?(\d+):(\d{2})$/.exec(texto);
+  if (total) return formatar((+total[1]) * 60 + (+total[2]));
   return texto;
 }
 
@@ -133,7 +141,7 @@ function renderizar() {
       const doDia = periodo.porDia.get(diaISO) || [];
       return `<tr>
         <td class="col-dia">${escapeHTML(isoParaBR(diaISO))}</td>
-        <td class="col-horario horario">${celula(doDia.map((f) => normalizarHorario(f)))}</td>
+        <td class="col-horario horario">${celula(doDia.map((f) => normalizarHorario(f, diaISO)))}</td>
         <td class="col-local">${celula(doDia.map((f) => f.local))}</td>
         <td class="col-servico">${celula(doDia.map((f) => f.servicoNavio))}</td>
       </tr>`;
