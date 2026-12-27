@@ -202,7 +202,12 @@ body { padding: 20px; }
 }
 .tabela-colaboradores th:nth-child(1), .tabela-colaboradores td:nth-child(1) { width: 42%; }
 .tabela-colaboradores th:nth-child(2), .tabela-colaboradores td:nth-child(2) { width: 28%; }
+
 .tabela-colaboradores th:nth-child(3), .tabela-colaboradores td:nth-child(3) { width: 30%; }
+@media (min-width: 48rem) {
+  .tabela-colaboradores th:nth-child(1), .tabela-colaboradores td:nth-child(1) { width: 42%; text-align: center; align-content: center;}
+  .tabela-colaboradores th:nth-child(2), .tabela-colaboradores td:nth-child(2) { width: 10%; text-align: center; align-content: center;}
+}
 .tabela-colaboradores td small {
   display: block;
   margin-top: 2px;
@@ -321,6 +326,7 @@ html[data-tema="escuro"] .mensagem-item.nao-lida { background: #2a2410; }
 .linha-dupla-jornada {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
   gap: 0 1rem;
+  align-items: end;
 }
 #jornadaDescricao { width: 100%; box-sizing: border-box; resize: vertical; }
 .jornada-admin-linha {
