@@ -870,3 +870,115 @@ html[data-tema="escuro"] .nav-item.ativo:hover { background: #22314f; color: #8a
     background: #22314f;
   }
 }
+
+/* ============================================
+   NOTURNO: VARREDURA COMPLETA (27/12/2026)
+   Causa do "Enviando relatorio..." ilegivel: no
+   noturno --azul-escuro vira claro (#dbe7fb) e a
+   caixa do envio (.portal-envio-caixa) tinha ficado
+   branca, fora da lista de fundos escuros.
+   Regra: fundo claro fixo sempre com par noturno.
+   @media screen protege impressao/PDF (sempre claro).
+   Ambar FDS/feriado preservado.
+   ============================================ */
+@media screen {
+  /* Avisos, spinner, envio, bonequinho, mensagens 5s */
+  html[data-tema="escuro"] .portal-envio-caixa,
+  html[data-tema="escuro"] .portal-carregando-caixa {
+    background: #16233f; color: #e8eef8;
+    border: 0.0625rem solid #2a3a5c;
+  }
+  html[data-tema="escuro"] .portal-spinner { border-color: #2a3a5c; border-top-color: #5b9bff; }
+  html[data-tema="escuro"] .mensagem.erro {
+    background: #2a1718; color: #ff8a80; border-color: #ff8a80;
+  }
+  html[data-tema="escuro"] .mensagem.sucesso {
+    background: #12291c; color: #4cc38a; border-color: #4cc38a;
+  }
+  html[data-tema="escuro"] .aviso-eta-linha { border-bottom-color: #2a3a5c; }
+  html[data-tema="escuro"] .aviso-eta-fechar { color: #a8b6cc; }
+  html[data-tema="escuro"] .aviso-eta-ajuda { color: #a8b6cc; }
+  html[data-tema="escuro"] #avisoOperador .balao { color: #e8eef8; }
+
+  /* Tabelas: total (tfoot), linhas pares, FDS ambar mantido */
+  html[data-tema="escuro"] tfoot td,
+  html[data-tema="escuro"] .historico-tabela tfoot td,
+  html[data-tema="escuro"] .tabela-performance tfoot td {
+    background: #1a2b4c; color: #dbe7fb;
+    border-top-color: #5b9bff;
+  }
+  html[data-tema="escuro"] .historico-tabela tbody tr:nth-child(even) { background: #111c33; }
+  html[data-tema="escuro"] .historico-tabela tbody tr.historico-fds { background: #4a3d10; color: #ffe9a8; }
+  html[data-tema="escuro"] .historico-tabela td { border-bottom-color: #2a3a5c; }
+  html[data-tema="escuro"] .historico-tabela .historico-data { color: #dbe7fb; }
+  html[data-tema="escuro"] .feriado-item { border-bottom-color: #2a3a5c; }
+  html[data-tema="escuro"] .feriado-info strong { color: #dbe7fb; }
+  html[data-tema="escuro"] .feriado-tag,
+  html[data-tema="escuro"] .executor-selo { background: #453610; color: #ffcf5c; }
+
+  /* Formularios, modais, badges, botoes */
+  html[data-tema="escuro"] input[readonly] { background: #111c33; color: #a8b6cc; }
+  html[data-tema="escuro"] .modal-box h3 { color: #8ab8ff; }
+  html[data-tema="escuro"] .modal-sub { color: #a8b6cc; }
+  html[data-tema="escuro"] .btn-icone:hover:not(:disabled) { background: #22314f; }
+  html[data-tema="escuro"] .btn:disabled { background: #33415e; color: #a8b6cc; }
+  html[data-tema="escuro"] .badge-perfil.badge-tst { background: #453610; color: #ffcf5c; }
+  html[data-tema="escuro"] .badge-perfil.badge-gerente { background: #173a26; color: #4cc38a; }
+  html[data-tema="escuro"] .badge-perfil.badge-diretor { background: #4a1f1e; color: #ff8a80; }
+  html[data-tema="escuro"] .lista-executores { background: #0d1526; border-color: #2a3a5c; }
+  html[data-tema="escuro"] .executor-opcao:has(input:checked) { background: #1a2b4c; border-color: #5b9bff; }
+  html[data-tema="escuro"] .executor-info small { color: #a8b6cc; }
+
+  /* Cards, ajuda, estados e itens dos modulos */
+  html[data-tema="escuro"] .card summary { color: #e8eef8; }
+  html[data-tema="escuro"] .card summary::after { color: #a8b6cc; }
+  html[data-tema="escuro"] .ajuda,
+  html[data-tema="escuro"] .modal-configuracoes .ajuda { color: #a8b6cc; }
+  html[data-tema="escuro"] .base-ajuda { color: #ffcf5c; }
+  html[data-tema="escuro"] .programacoes-estado { background: #16233f; color: #cfe0f7; }
+  html[data-tema="escuro"] .titulo-secao,
+  html[data-tema="escuro"] .programacao-os { color: #dbe7fb; }
+  html[data-tema="escuro"] .programacao-datas { color: #cfe0f7; }
+  html[data-tema="escuro"] .mensagem-item.nao-lida { background: #2a2410; color: #e8eef8; }
+  html[data-tema="escuro"] .demanda-status.pendente,
+  html[data-tema="escuro"] .demanda-molde.pendente { color: #ffcf5c; }
+  html[data-tema="escuro"] .status-Fechado { background: #22314f; color: #a8b6cc; }
+  html[data-tema="escuro"] .ponto-item { color: #e8eef8; }
+  /* Scanner: botoes de ajuste/seta (gradiente claro) */
+  html[data-tema="escuro"] .btn-ajuste,
+  html[data-tema="escuro"] .btn-seta-recorte {
+    background: linear-gradient(180deg, #1a2b4c, #16233f);
+    color: #dbe7fb; border-color: #5b9bff;
+  }
+  html[data-tema="escuro"] .btn-seta-recorte:hover:not(:disabled) {
+    background: linear-gradient(180deg, #22314f, #1a2b4c);
+  }
+}
+
+/* ============================================
+   DESKTOP: MODAIS LARGOS (27/12/2026)
+   SOMENTE >=1024px; celular/tablet intocaveis.
+   Configuracoes deixa o formato estreito de celular:
+   painel largo, respiro e acoes lado a lado.
+   ============================================ */
+@media screen and (min-width: 64rem) {
+  .modal-box { max-width: 38rem; padding: 2rem 2.25rem; }
+  .modal-box.modal-configuracoes { max-width: 44rem; }
+  .modal-configuracoes h3 { font-size: 1.375rem; margin-bottom: 1rem; }
+  .modal-configuracoes h4 { margin-top: 1.25rem; }
+  .modal-configuracoes .seletor-tema { max-width: 30rem; }
+  .modal-configuracoes .btn { max-width: 19rem; }
+  .modal-configuracoes .acoes-ajuda { max-width: 30rem; }
+  .modal-configuracoes .modal-acoes .btn { max-width: 14rem; margin-left: auto; }
+  .modal-tour .modal-box { max-width: 34rem; }
+  .mensagem { width: min(92vw, 32rem); }
+  #avisoOperador .balao { max-width: 20rem; }
+  .aviso-eta { max-width: 22rem; }
+}
+@media screen {
+  html[data-tema="escuro"] .banner { background: #111c33; }
+  html[data-tema="escuro"] .servico-item.selecionado,
+  html[data-tema="escuro"] .os-acoes .btn-resultado.selecionado { background: #1a2b4c; color: #dbe7fb; }
+  html[data-tema="escuro"] .pendencia { background: #2a2410; color: #ffe9a8; border-color: #8a6d1f; }
+  html[data-tema="escuro"] .epi-item input[type="number"]:disabled { background: #111c33; color: #a8b6cc; }
+}
