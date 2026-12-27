@@ -64,6 +64,7 @@
     </div>
   </div>
 
+  <section id="historicoPontoPrint" aria-hidden="true"></section>
   <portal-footer titulo="Controle de Ponto"></portal-footer>
 
   <!-- Modal Jornada: SOMENTE LEITURA. Quem define a jornada e o
@@ -83,12 +84,14 @@
     <div id="modalHistorico" class="modal-overlay hidden">
       <div class="modal-box">
         <h3>🗂️ Histórico por período</h3>
+        <p class="modal-sub">Lançamento original (cru): entrada e saída com hora e dia, jornada, horas extras e total — sem a distribuição do cartão.</p>
         <label for="historicoMes">Mês/ano</label>
         <input type="month" id="historicoMes">
         <div id="historicoConteudo" class="historico-conteudo"></div>
         <div id="mensagemHistorico" class="mensagem"></div>
         <div class="modal-acoes">
           <button type="button" class="btn btn-secundario" id="btnFecharHistorico">Fechar</button>
+          <button type="button" class="btn btn-secundario" id="btnPdfHistorico">🖨️ PDF do histórico</button>
           <button type="button" class="btn" id="btnBuscarHistorico">Buscar</button>
         </div>
       </div>

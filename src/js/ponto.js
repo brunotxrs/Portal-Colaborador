@@ -63,6 +63,11 @@ function mapearLancamento(l) {
     observacao: l.observacao || "",
     localFreelance: l.local_freelance || "",
     origemId: l.origem_id || null,
+    dataISO,
+    dataSaidaISO: l.data_saida_iso || dataISO,
+    /* Historico cru do lancamento original (API): entrada/saida
+       hora+dia e jornada/HE/total sem distribuicao P1/P2. */
+    historicoCru: l.historico_cru || null,
   };
 }
 
@@ -107,6 +112,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   bind("btnHistoricoPeriodo", "click", abrirHistorico);
   bind("btnFecharHistorico", "click", () => document.getElementById("modalHistorico").classList.add("hidden"));
   bind("btnBuscarHistorico", "click", buscarHistorico);
+  bind("btnPdfHistorico", "click", imprimirHistorico);
   bind("btnFeriados", "click", abrirFeriados);
   bind("btnFecharFeriados", "click", () => document.getElementById("modalFeriados").classList.add("hidden"));
   bind("btnCancelarEdicaoFeriado", "click", cancelarEdicaoFeriado);
@@ -1120,48 +1126,134 @@ function abrirHistorico() {
   document.getElementById("modalHistorico").classList.remove("hidden");
   buscarHistorico();
 }
+/* Historico CRU (27/12/2026): lancamento original do colaborador,
+   entrada/saida hora+dia, jornada/HE/total crus vindos da API
+   (historico_cru). Nao usa P1/P2 nem extras distribuidas: remanejar,
+   freelance e teto seguem valendo no cartao, nao aqui. */
+let historicoAtual = null; // { mes, itens, somaJornada, somaHe, somaTotal }
+
+function diaSemanaCurtoISO(iso) {
+  const dias = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const d = new Date(`${iso}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? "" : dias[d.getDay()];
+}
+
+function celulaHoraDiaHistorico(hora, iso) {
+  return `${escapeHTML(hora || "—")}<small>${escapeHTML(isoParaBRPonto(iso))}`
+    + `${diaSemanaCurtoISO(iso) ? ` · ${escapeHTML(diaSemanaCurtoISO(iso))}` : ""}</small>`;
+}
+
+function linhaHistoricoCru(l) {
+  const cru = l.historicoCru;
+  if (cru) {
+    return {
+      entradaHora: cru.entrada, entradaISO: cru.dataEntrada,
+      saidaHora: cru.saida, saidaISO: cru.dataSaida,
+      jornada: cru.jornadaMin, he: cru.extrasMin, total: cru.totalMin,
+      multiDia: Boolean(cru.multiDia),
+      diasAtravessados: cru.diasAtravessados || [],
+      fonte: cru.fonte || "original",
+      fds: cru.tipo === "FDS" || cru.tipo === "FERIADO",
+    };
+  }
+  /* API antiga/sem cru (legado sem blocos): mantem a exibicao
+     anterior a partir dos blocos, sem selo de original. */
+  const min = (v) => { const [h, m] = String(v).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+  const total = min(l.p1) + min(l.p2);
+  const he = min(l.extras);
+  return {
+    entradaHora: l.entradaOriginal || l.entrada1, entradaISO: l.dataISO,
+    saidaHora: l.saidaOriginal || l.saida2 || l.saida1,
+    saidaISO: l.dataSaidaISO || l.dataISO,
+    jornada: Math.max(0, total - he), he, total,
+    multiDia: Boolean(l.dataSaidaISO && l.dataSaidaISO !== l.dataISO),
+    diasAtravessados: [], fonte: "legado",
+    fds: ["Sábado", "Domingo"].includes(l.diaSemana)
+      || /feriado/i.test(l.tipoDia || ""),
+  };
+}
+
 async function buscarHistorico() {
   const mes = document.getElementById("historicoMes").value;
   const box = document.getElementById("historicoConteudo");
   if (!/^\d{4}-\d{2}$/.test(mes)) return mostrarMensagem("mensagemHistorico", "Selecione o mês/ano do histórico.", "erro");
   try {
     const res = await chamarApi(`/ponto/lancamentos?mes=${mes}`);
-    // Só o dia raiz: remanejado/freelance gerado não entra de novo.
+    // Só o dia raiz (lancamento original): remanejado/freelance
+    // gerado nao entra de novo no historico cru.
     const itens = (res.lancamentos || []).map(mapearLancamento)
       .filter((l) => !l.origemId && !/^remanejado/i.test(l.servicoNavio || ""))
-      .sort((a, b) => {
-        const chave = (l) => String(l.data).split("/").reverse().join("-");
-        return chave(a).localeCompare(chave(b));
-      });
+      .sort((a, b) => String(a.dataISO).localeCompare(String(b.dataISO)))
+      .map((l) => ({ lancamento: l, cru: linhaHistoricoCru(l) }));
+    const somaJornada = itens.reduce((t, i) => t + i.cru.jornada, 0);
+    const somaHe = itens.reduce((t, i) => t + i.cru.he, 0);
+    const somaTotal = itens.reduce((t, i) => t + i.cru.total, 0);
+    historicoAtual = { mes, itens, somaJornada, somaHe, somaTotal };
     if (!itens.length) { box.innerHTML = "<p class=\"vazio\">Nenhum lançamento neste período.</p>"; return; }
-    const min = (v) => { const [h, m] = String(v).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
-    let somaJornada = 0, somaHe = 0, somaTotal = 0;
-    const linhas = itens.map((l) => {
-      const total = min(l.p1) + min(l.p2), he = min(l.extras), jornada = Math.max(0, total - he);
-      somaJornada += jornada; somaHe += he; somaTotal += total;
-      const fds = ["Sábado", "Domingo"].includes(l.diaSemana) || /feriado/i.test(l.tipoDia || "");
-      const ddmm = String(l.data).slice(0, 5);
-      const horarios = [l.entrada1 && l.saida1 ? `${l.entrada1}→${l.saida1}` : "",
-        l.entrada2 && l.saida2 ? `${l.entrada2}→${l.saida2}` : ""].filter(Boolean).join(" · ");
-      return `<tr${fds ? ' class="historico-fds"' : ""}>
-        <td class="historico-data">${escapeHTML(ddmm)}<small>${escapeHTML(String(l.diaSemana || "").slice(0, 3))}</small></td>
-        <td class="historico-servico">${escapeHTML(l.servicoNavio || "Sem navio informado")}${horarios ? `<small>${escapeHTML(horarios)}</small>` : ""}</td>
-        <td>${fmtMinutosPonto(jornada)}h</td>
-        <td>${fmtMinutosPonto(he)}h</td>
-        <td class="historico-total"><strong>${fmtMinutosPonto(total)}h</strong></td></tr>`;
+    const linhas = itens.map(({ lancamento: l, cru }) => {
+      const dias = cru.multiDia && cru.diasAtravessados.length
+        ? `<small class="historico-dias">Atravessa ${cru.diasAtravessados
+          .map((d) => escapeHTML(isoParaBRPonto(d).slice(0, 5))).join(" → ")}</small>`
+        : "";
+      const selo = cru.fonte === "legado"
+        ? '<small class="historico-selo historico-selo-legado">registro legado</small>'
+        : '<small class="historico-selo">lançamento original</small>';
+      return `<tr${cru.fds ? ' class="historico-fds"' : ""}>
+        <td class="historico-hora-dia">${celulaHoraDiaHistorico(cru.entradaHora, cru.entradaISO)}</td>
+        <td class="historico-hora-dia">${celulaHoraDiaHistorico(cru.saidaHora, cru.saidaISO)}${cru.multiDia ? '<small class="historico-multidia">multi-dia</small>' : ""}</td>
+        <td class="historico-servico">${escapeHTML(l.servicoNavio || "Sem navio informado")}${selo}${dias}</td>
+        <td>${fmtMinutosPonto(cru.jornada)}h</td>
+        <td>${fmtMinutosPonto(cru.he)}h</td>
+        <td class="historico-total"><strong>${fmtMinutosPonto(cru.total)}h</strong></td></tr>`;
     }).join("");
     box.innerHTML = `<table class="historico-tabela"><thead><tr>` +
-      ["DD/MM", "SERVIÇO", "JORNADA", "H. EXTRAS", "TOTAL"].map((c) =>
+      ["ENTRADA", "SAÍDA", "SERVIÇO / NAVIO", "JORNADA", "H. EXTRAS", "TOTAL"].map((c) =>
         `<th>${c}</th>`).join("") +
       `</tr></thead><tbody>${linhas}</tbody>
        <tfoot><tr>
-         <td colspan="2">TOTAL DO PERÍODO (${itens.length} dia(s))</td>
+         <td colspan="3">TOTAL DO PERÍODO (${itens.length} lançamento(s))</td>
          <td>${fmtMinutosPonto(somaJornada)}h</td>
          <td>${fmtMinutosPonto(somaHe)}h</td>
          <td class="historico-total"><strong>${fmtMinutosPonto(somaTotal)}h</strong></td>
        </tr></tfoot></table>`;
     box.scrollTop = 0;
   } catch (err) { mostrarMensagem("mensagemHistorico", "❌ " + err.message, "erro"); }
+}
+
+/* PDF do historico cru: folha A4 clara (impressao sempre clara,
+   mesmo no tema noturno), entrada/saida hora+dia por lancamento. */
+async function imprimirHistorico() {
+  const mes = document.getElementById("historicoMes").value;
+  if (!/^\d{4}-\d{2}$/.test(mes)) {
+    return mostrarMensagem("mensagemHistorico", "Selecione o mês/ano do histórico.", "erro");
+  }
+  if (!historicoAtual || historicoAtual.mes !== mes) await buscarHistorico();
+  if (!historicoAtual || !historicoAtual.itens.length) {
+    return mostrarMensagem("mensagemHistorico",
+      "Nenhum lançamento neste período para gerar o PDF.", "erro");
+  }
+  const { itens, somaJornada, somaHe, somaTotal } = historicoAtual;
+  const [ano, mesNum] = mes.split("-");
+  const linhas = itens.map(({ lancamento: l, cru }) => `<tr>
+      <td>${escapeHTML(cru.entradaHora || "—")}<br>${escapeHTML(isoParaBRPonto(cru.entradaISO))}</td>
+      <td>${escapeHTML(cru.saidaHora || "—")}<br>${escapeHTML(isoParaBRPonto(cru.saidaISO))}${cru.multiDia ? "<br>multi-dia" : ""}</td>
+      <td>${escapeHTML(l.servicoNavio || "Sem navio informado")}<br><em>${cru.fonte === "legado" ? "registro legado" : "lançamento original"}</em>${cru.multiDia && cru.diasAtravessados.length ? `<br>Atravessa ${cru.diasAtravessados.map((d) => escapeHTML(isoParaBRPonto(d))).join(" → ")}` : ""}</td>
+      <td>${fmtMinutosPonto(cru.jornada)}h</td>
+      <td>${fmtMinutosPonto(cru.he)}h</td>
+      <td><strong>${fmtMinutosPonto(cru.total)}h</strong></td>
+    </tr>`).join("");
+  document.getElementById("historicoPontoPrint").innerHTML = `
+    <h1>⏰ Controle de Ponto — Histórico do lançamento original</h1>
+    <p>Colaborador: ${escapeHTML(colaboradorAtual?.nome || "—")} · Matrícula: ${escapeHTML(colaboradorAtual?.codigo || "—")} · Período: ${escapeHTML(mesNum)}/${escapeHTML(ano)} · Emitido em ${escapeHTML(new Date().toLocaleString("pt-BR"))}</p>
+    <p>Lançamento cru do colaborador (entrada/saída com hora e dia), sem a distribuição do cartão (P1/P2, teto, remanejamento e freelance seguem nas suas telas).</p>
+    <table>
+      <thead><tr><th>ENTRADA</th><th>SAÍDA</th><th>SERVIÇO / NAVIO</th><th>JORNADA</th><th>H. EXTRAS</th><th>TOTAL</th></tr></thead>
+      <tbody>${linhas}</tbody>
+      <tfoot><tr><td colspan="3">TOTAL DO PERÍODO (${itens.length} lançamento(s))</td>
+        <td>${fmtMinutosPonto(somaJornada)}h</td><td>${fmtMinutosPonto(somaHe)}h</td>
+        <td><strong>${fmtMinutosPonto(somaTotal)}h</strong></td></tr></tfoot>
+    </table>`;
+  window.print();
 }
 
 /* ============================================

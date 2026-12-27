@@ -341,3 +341,52 @@ html[data-tema="escuro"] .jornada-descricao {
   background: #0d1526; border-color: #2a3a5c; color: #e8eef8;
 }
 html[data-tema="escuro"] .modal-sub { color: #a8b6cc; }
+
+/* Historico CRU (27/12/2026): selo do lancamento original,
+   marca multi-dia e dias atravessados; PDF claro em A4. */
+.historico-tabela .historico-hora-dia { font-weight: 700; color: var(--azul-escuro); }
+.historico-tabela .historico-hora-dia small {
+  display: block; font-weight: 400; color: var(--cinza-texto);
+  font-size: 0.6875rem; white-space: nowrap;
+}
+.historico-selo {
+  display: inline-block; margin-top: 0.1875rem; padding: 0.0625rem 0.4375rem;
+  border-radius: 0.625rem; background: #e6f4ea; color: #137333;
+  font-size: 0.625rem; font-weight: 700; text-transform: uppercase;
+  white-space: nowrap;
+}
+.historico-selo-legado { background: #fef7e0; color: #b06000; }
+.historico-multidia {
+  display: inline-block; margin-top: 0.1875rem; padding: 0.0625rem 0.4375rem;
+  border-radius: 0.625rem; background: #eef4fe; color: var(--azul);
+  font-size: 0.625rem; font-weight: 700; text-transform: uppercase;
+  white-space: nowrap;
+}
+.historico-dias { display: block; margin-top: 0.1875rem; }
+@media screen {
+  html[data-tema="escuro"] .historico-selo { background: #173a26; color: #4cc38a; }
+  html[data-tema="escuro"] .historico-selo-legado { background: #453610; color: #ffcf5c; }
+  html[data-tema="escuro"] .historico-multidia { background: #1a2b4c; color: #8ab8ff; }
+  html[data-tema="escuro"] .historico-tabela .historico-hora-dia { color: #dbe7fb; }
+}
+#historicoPontoPrint { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  body { padding: 0; background: #fff !important; }
+  .wrapper, portal-footer, .modal-overlay, .mensagem { display: none !important; }
+  #historicoPontoPrint {
+    display: block; color: #111; background: #fff;
+    font-family: Arial, sans-serif;
+  }
+  #historicoPontoPrint h1 { font-size: 15pt; margin-bottom: 4mm; color: #111; }
+  #historicoPontoPrint p { font-size: 10pt; margin-bottom: 3mm; color: #111; }
+  #historicoPontoPrint table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  #historicoPontoPrint th, #historicoPontoPrint td {
+    border: 1px solid #999; padding: 1.5mm 2mm; text-align: left;
+    vertical-align: top; overflow-wrap: anywhere; color: #111; background: #fff;
+  }
+  #historicoPontoPrint th { background: #d9d9d9; }
+  #historicoPontoPrint tfoot td { font-weight: 700; background: #eef4fe; }
+  #historicoPontoPrint thead { display: table-header-group; }
+  #historicoPontoPrint tr { page-break-inside: avoid; }
+}
