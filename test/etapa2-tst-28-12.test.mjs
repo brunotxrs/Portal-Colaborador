@@ -101,13 +101,13 @@ test("Master cria TST como lider, escolhendo varias bases", () => {
   assert.ok(js.includes('method: "DELETE"'));
 });
 
-test("manual e tour do TST; service worker v11 com a tela nova", () => {
+test("manual e tour do TST; service worker v12 com a tela nova", () => {
   const ui = ler("src/js/ui.js");
   assert.ok(ui.includes("PASSOS_TOUR_TST"));
   assert.ok(ui.includes('"manual-tst.pdf"'));
   assert.ok(existsSync(new URL("../src/assets/doc/manual-tst.pdf", import.meta.url)));
   const sw = ler("service-worker.js");
-  assert.ok(sw.includes('"portal-shell-v11"'));
+  assert.ok(sw.includes('"portal-shell-v12"'));
   for (const arquivo of ["./src/html/tst.html", "./src/css/tst.css",
     "./src/js/tst.js", "./src/assets/doc/manual-tst.pdf"]) {
     assert.ok(sw.includes(`"${arquivo}"`), arquivo);
@@ -122,4 +122,21 @@ test("sem alert/confirm/prompt nativos nos arquivos da etapa", () => {
   /* Mensagens 5s e modal proprio: reusa ui.js (mostrarMensagem). */
   assert.ok(ler("src/js/tst.js").includes("mostrarMensagem"));
   assert.ok(ler("src/html/tst.html").includes('id="modalConfirmacaoTst"'));
+});
+
+test("engrenagem no perfil abre modal com Configuracoes e Sair; voltar fora do PDF", () => {
+  const html = ler("src/html/tst.html");
+  const js = ler("src/js/tst.js");
+  const css = ler("src/css/tst.css");
+  assert.ok(html.includes('id="btnEngrenagemTst"'), "engrenagem no card do perfil");
+  assert.ok(html.includes('id="modalMenuTst"'), "modal da engrenagem");
+  const modal = html.slice(html.indexOf('id="modalMenuTst"'),
+    html.indexOf('id="modalConfiguracoesTst"'));
+  assert.ok(modal.includes('id="btnConfiguracoesTst"'), "Configuracoes dentro do modal");
+  assert.ok(modal.includes('id="btnSairTst"'), "Sair dentro do modal");
+  assert.ok(!html.includes("acoes-painel"), "sem botoes grandes no painel");
+  assert.ok(js.includes('$("btnEngrenagemTst").addEventListener'));
+  assert.ok(html.includes('btn-voltar-bases nao-imprimir'), "voltar nao imprime");
+  const print = css.slice(css.indexOf("@media print"));
+  assert.ok(print.includes(".btn-voltar-bases"), "voltar escondido na impressao/PDF");
 });

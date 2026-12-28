@@ -118,10 +118,17 @@ body { padding: 1.25rem; }
   border-radius: 0.5rem; font-size: 0.875rem; background: #fff;
   box-sizing: border-box;
 }
-.acoes-painel {
-  display: grid; grid-template-columns: 1fr; gap: 0 1rem; margin-top: 1.25rem;
+.btn-engrenagem {
+  flex: none; width: 2.75rem; height: 2.75rem; margin-left: auto;
+  border: 0.0625rem solid var(--cinza-borda); border-radius: 50%;
+  background: #fff; font-size: 1.25rem; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
 }
-@media (min-width: 40rem) { .acoes-painel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.btn-engrenagem:hover, .btn-engrenagem:focus-visible {
+  border-color: var(--azul); outline: none;
+}
+.menu-tst-acoes { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin: 1rem 0; }
+.menu-tst-acoes .btn { margin-top: 0; }
 
 .tabela-wrap { overflow-x: auto; }
 .tabela-tst { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
@@ -137,6 +144,16 @@ body { padding: 1.25rem; }
 .selo-critico { background: var(--amarelo-fundo); color: #b06000; }
 .selo-zerado { background: var(--vermelho-fundo); color: var(--vermelho); }
 .somente-impressao { display: none; }
+
+.bnts-filters {
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+
+  #btnFiltrarTst{margin-top: 0;}
+
+  #btnLimparFiltroTst{margin-top: 0;}
+}
 
 /* Noturno em tela (a folha impressa e sempre clara). */
 @media screen {
@@ -154,6 +171,9 @@ body { padding: 1.25rem; }
   html[data-tema="escuro"] .alerta-critico,
   html[data-tema="escuro"] .selo-critico { color: #ffcf5c; }
   html[data-tema="escuro"] .alerta-estoque { color: #ffcf5c; }
+  html[data-tema="escuro"] .btn-engrenagem {
+    background: #16233f; border-color: #2a3a5c;
+  }
   html[data-tema="escuro"] .filtros-tst input[type="date"] {
     background: #0d1526; color: #e8eef8; border-color: #2a3a5c; color-scheme: dark;
   }
@@ -168,7 +188,7 @@ body { padding: 1.25rem; }
     padding: 0; background: #fff !important; color: #111 !important;
   }
   .wrapper { max-width: none; }
-  .banner, .btn-imprimir, .nao-imprimir, portal-footer,
+  .banner, .btn-imprimir, .btn-voltar-bases, .nao-imprimir, portal-footer,
   .mensagem, .mensagem-backdrop, .perfil-box, #secaoBasesTst,
   #telaLoginTst, .modal-overlay { display: none !important; }
   .container {

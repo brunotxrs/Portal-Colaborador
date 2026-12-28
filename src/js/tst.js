@@ -386,8 +386,23 @@ $("btnLimparFiltroTst").addEventListener("click", () => {
   carregarMovimentacoes();
 });
 $("btnImprimirTst").addEventListener("click", () => window.print());
-$("btnSairTst").addEventListener("click", sair);
+$("btnEngrenagemTst").addEventListener("click", () => {
+  $("modalMenuTst").classList.remove("hidden");
+});
+$("btnFecharMenuTst").addEventListener("click", () => {
+  $("modalMenuTst").classList.add("hidden");
+});
+$("modalMenuTst").addEventListener("click", (event) => {
+  if (event.target.id === "modalMenuTst") {
+    $("modalMenuTst").classList.add("hidden");
+  }
+});
+$("btnSairTst").addEventListener("click", () => {
+  $("modalMenuTst").classList.add("hidden");
+  sair();
+});
 $("btnConfiguracoesTst").addEventListener("click", () => {
+  $("modalMenuTst").classList.add("hidden");
   $("modalConfiguracoesTst").classList.remove("hidden");
 });
 $("btnFecharConfiguracoesTst").addEventListener("click", () => {
