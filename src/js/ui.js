@@ -407,7 +407,7 @@ const PASSOS_TOUR = [
 
 const PASSOS_TOUR_TST = [
   { titulo: "🦺 Área TST — suas bases",
-    texto: "Ao entrar, você vê os cards das bases vinculadas ao seu cadastro. Toque numa base para consultar o EPI dela. Você não escolhe Base/Unidade no login: as bases já vêm do cadastro." },
+    texto: "Ao entrar, você vê os cards de todas as bases. Toque numa base para consultar o EPI dela. Você não escolhe Base/Unidade no login, e base nova aparece aqui automaticamente." },
   { titulo: "⚠️ Estoque crítico no card",
     texto: "O card da base avisa quando há EPI em estoque crítico (2 ou menos) ou zerado, para você priorizar a base que precisa de reposição." },
   { titulo: "📋 Estoque somente leitura",

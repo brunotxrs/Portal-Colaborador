@@ -20,7 +20,7 @@
       <div class="topo-modulo">
         <div class="topo-texto">
           <h1>🦺 Área TST</h1>
-          <p class="subtitle">Consulta de EPI das suas bases — somente leitura</p>
+          <p class="subtitle">Consulta de EPI de todas as bases — somente leitura</p>
         </div>
         <button type="button" class="btn-imprimir hidden" id="btnImprimirTst"
           title="Imprimir ou salvar em PDF (A4 retrato)">🖨️ Imprimir</button>
@@ -61,7 +61,7 @@
         </div>
 
         <section id="secaoBasesTst" aria-labelledby="tituloBasesTst">
-          <h2 class="titulo-secao" id="tituloBasesTst">Suas bases</h2>
+          <h2 class="titulo-secao" id="tituloBasesTst">Bases</h2>
           <p class="ajuda">Toque numa base para consultar o estoque e as
             retiradas/devoluções de EPI. O card avisa quando há estoque crítico ou zerado.</p>
           <div id="listaBasesTst" class="bases-cards">
@@ -120,10 +120,8 @@
                 <option value="Devolucao">🟢 Somente devoluções</option>
               </select>
             </div>
-            <div class="bnts-filters">
-              <button class="btn" id="btnFiltrarTst" type="button">🔎 Filtrar</button>
-              <button class="btn btn-secundario" id="btnLimparFiltroTst" type="button">Limpar filtro</button>
-            </div>
+            <button class="btn" id="btnFiltrarTst" type="button">🔎 Filtrar</button>
+            <button class="btn btn-secundario" id="btnLimparFiltroTst" type="button">Limpar filtro</button>
           </div>
           <p class="ajuda" id="resumoMovimentacoesTst"></p>
           <div class="tabela-wrap">

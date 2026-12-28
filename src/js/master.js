@@ -40,8 +40,6 @@ let basesMaster = [];
 async function carregarBases() {
   const { bases } = await chamar("/mestre/bases");
   basesMaster = bases;
-  renderizarCheckboxesBasesTst("tstBases", []);
-  renderizarCheckboxesBasesTst("editarTstBases", tstEditando?.bases?.map((b) => b.id) || []);
   const select = document.getElementById("liderBase");
   select.innerHTML = "";
   const lista = document.getElementById("listaBases"); const selFech=document.getElementById("fechamentoBase"); if(selFech) selFech.innerHTML="";
@@ -575,30 +573,13 @@ document.getElementById("btnArquivarFechamento").addEventListener("click", async
 });
 
 /* ============================================
-   TST (etapa 2): mestre cria como cria lider, escolhendo as
-   bases que o TST ve. Login proprio sem Base/Unidade;
-   somente leitura de EPI das bases vinculadas.
+   TST (etapa 2): mestre cria como cria lider, sem direcionar
+   bases: o TST ve todas automaticamente. Login proprio sem
+   Base/Unidade; somente leitura de EPI.
    ============================================ */
 let tstEditando = null;
 let fotoTstDataUrl = "";
 
-function renderizarCheckboxesBasesTst(containerId, selecionadas) {
-  const container = document.getElementById(containerId);
-  if (!container) return;
-  if (!basesMaster.length) {
-    container.innerHTML = "<p class=\"ajuda\">Nenhuma base cadastrada. Crie uma base primeiro.</p>";
-    return;
-  }
-  container.innerHTML = basesMaster.map((base) => `
-    <label class="executor-opcao" style="display:flex;gap:0.5rem;align-items:center;padding:0.5rem;border:1px solid var(--cinza-borda);border-radius:0.5rem;margin-bottom:0.5rem">
-      <input type="checkbox" value="${esc(base.id)}" ${selecionadas.includes(base.id) ? "checked" : ""}>
-      <span><strong>${esc(base.codigo)}</strong> — ${esc(base.nome)}</span>
-    </label>`).join("");
-}
-function basesSelecionadasTst(containerId) {
-  return [...document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)]
-    .map((input) => input.value);
-}
 
 async function carregarTsts() {
   const lista = document.getElementById("listaTsts");
@@ -619,7 +600,7 @@ async function carregarTsts() {
       const codigoAtivacao = codigosAtivacaoLideres[tst.id];
       tr.innerHTML =
         `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">🦺 <strong>${esc(tst.nome)}</strong><br>(${esc(tst.codigo)})</td>` +
-        `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${esc((tst.bases || []).map((b) => b.codigo).join(", ") || "Sem base")}</td>` +
+        `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${"Todas as bases"}</td>` +
         `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${tst.ativacaoPendente || codigoAtivacao ? "Pendente" : "Ativado"}</td>` +
         `<td style="border:1px solid #ddd;padding:8px"></td>`;
       const acoes = document.createElement("div");
@@ -701,13 +682,11 @@ document.getElementById("btnCriarTst").addEventListener("click", async () => {
   const nome = document.getElementById("tstNome").value.trim();
   const email = document.getElementById("tstEmail").value.trim();
   const sexo = document.getElementById("tstSexo").value;
-  const baseIds = basesSelecionadasTst("tstBases");
   const faltantes = [
     [!codigo, "Matrícula do TST", "tstCodigo"],
     [nome.length < 2, "Nome do TST", "tstNome"],
     [!email, "E-mail do TST", "tstEmail"],
     [!sexo, "Sexo", "tstSexo"],
-    [!baseIds.length, "Bases que o TST vai ver", null],
   ].filter(([falta]) => falta);
   if (faltantes.length) {
     if (faltantes[0][2]) document.getElementById(faltantes[0][2]).focus();
@@ -721,7 +700,7 @@ document.getElementById("btnCriarTst").addEventListener("click", async () => {
   try {
     const dados = await chamar("/mestre/tsts", {
       method: "POST",
-      body: JSON.stringify({ codigo, nome, email, sexo, baseIds,
+      body: JSON.stringify({ codigo, nome, email, sexo,
         ...(fotoTstDataUrl ? { fotoUrl: fotoTstDataUrl } : {}) }),
     });
     guardarCodigoAtivacao(dados.tst.id, dados.codigoAtivacao);
@@ -746,7 +725,6 @@ function atualizarTst(tst) {
   document.getElementById("editarTstEmail").value = tst.email || "";
   document.getElementById("editarTstSexo").value = tst.sexo || "";
   document.getElementById("editarTstRegenerar").checked = false;
-  renderizarCheckboxesBasesTst("editarTstBases", (tst.bases || []).map((b) => b.id));
   abrirModal("modalEditarTst");
 }
 document.getElementById("btnSalvarTst").addEventListener("click", async () => {
@@ -755,10 +733,9 @@ document.getElementById("btnSalvarTst").addEventListener("click", async () => {
   const nome = document.getElementById("editarTstNome").value.trim();
   const email = document.getElementById("editarTstEmail").value.trim();
   const sexo = document.getElementById("editarTstSexo").value;
-  const baseIds = basesSelecionadasTst("editarTstBases");
-  if (!codigo || nome.length < 2 || !email || !sexo || !baseIds.length) {
+  if (!codigo || nome.length < 2 || !email || !sexo) {
     return mensagem("mensagemEditarTst",
-      "❌ Preencha matrícula, nome, e-mail, sexo e pelo menos uma base do TST.");
+      "❌ Preencha matrícula, nome, e-mail e sexo do TST.");
   }
   if (document.getElementById("editarTstRegenerar").checked) {
     const ok = await confirmar("Novo código de ativação",
@@ -768,7 +745,7 @@ document.getElementById("btnSalvarTst").addEventListener("click", async () => {
   try {
     await chamar(`/mestre/tsts/${tstEditando.id}`, {
       method: "PUT",
-      body: JSON.stringify({ codigo, nome, email, sexo, baseIds }),
+      body: JSON.stringify({ codigo, nome, email, sexo }),
     });
     if (document.getElementById("editarTstRegenerar").checked) {
       const dados = await chamar(`/mestre/tsts/${tstEditando.id}/regenerar-ativacao`,
@@ -803,7 +780,7 @@ async function removerSenhaTst(tst) {
 
 async function excluirTst(tst) {
   const ok = await confirmar("Excluir TST",
-    `Excluir o TST ${tst.nome} (${tst.codigo})? As sessões dele serão encerradas e ele perde o acesso às bases vinculadas.`,
+    `Excluir o TST ${tst.nome} (${tst.codigo})? As sessões dele serão encerradas e ele perde o acesso à Área TST.`,
     "Excluir");
   if (!ok) return;
   try {

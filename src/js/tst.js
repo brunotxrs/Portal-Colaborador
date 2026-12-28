@@ -12,7 +12,7 @@ import {
 } from "./ui.js";
 
 /* Area TST (etapa 2): login proprio SEM campo Base/Unidade,
-   cards das bases vinculadas e consulta somente leitura de EPI
+   cards de todas as bases e consulta somente leitura de EPI
    (estoque + retiradas/devolucoes com filtro e impressao).
    Sessao em storage proprio (auth.js), sem conflito com a do
    lider/colaborador no mesmo aparelho. */
@@ -61,8 +61,8 @@ async function carregarBases() {
     const dados = await apiFetch("/tst/bases", { semSpinner: true });
     const bases = Array.isArray(dados.bases) ? dados.bases : [];
     if (!bases.length) {
-      lista.innerHTML = '<p class="estado-lista">Nenhuma base vinculada ao seu cadastro. '
-        + "Fale com o desenvolvedor para vincular as bases que você acompanha.</p>";
+      lista.innerHTML = '<p class="estado-lista">Nenhuma base cadastrada ainda. '
+        + "Assim que uma base for criada, ela aparece aqui automaticamente.</p>";
       return;
     }
     lista.innerHTML = bases.map((base) => {

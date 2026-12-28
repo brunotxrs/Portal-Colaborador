@@ -125,16 +125,13 @@
           <label for="tstFoto">Foto de perfil (opcional)</label>
           <input type="file" id="tstFoto" accept="image/png,image/jpeg,image/webp">
         </div>
-        <div class="form-group">
-          <span class="rotulo-campo" id="rotuloBasesTst">Bases que o TST vai ver *</span>
-          <div id="tstBases" role="group" aria-labelledby="rotuloBasesTst"></div>
-        </div>
+        <p class="ajuda">🦺 O TST vê o EPI de <strong>todas as bases</strong> automaticamente, inclusive bases criadas depois. Não precisa direcionar.</p>
         <button class="btn" id="btnCriarTst" type="button">Criar TST e gerar código de ativação</button>
         <div id="resultadoTst" class="mensagem"></div><button class="btn btn-secundario btnFecharModal" type="button">Fechar</button></div></div>
         <h2>Bases existentes</h2>
         <div id="listaBases" style="overflow-x:auto"></div>
         <h2 style="margin-top:1rem">🦺 TSTs cadastrados</h2>
-        <p class="subtitle" style="text-align:left">Somente leitura de EPI das bases vinculadas. Compartilhe o primeiro acesso pelo WhatsApp: o link abre a Área TST sem campo Base/Unidade.</p>
+        <p class="subtitle" style="text-align:left">Somente leitura de EPI de todas as bases, automaticamente. Compartilhe o primeiro acesso pelo WhatsApp: o link abre a Área TST sem campo Base/Unidade.</p>
         <div id="listaTsts" style="overflow-x:auto"><p>Carregando...</p></div>
         <div id="msgTsts" class="mensagem"></div>
         <details class="card card-fechamento" style="margin-top:1rem"><summary>🗂️ Fechamento anual por base</summary>
@@ -192,10 +189,7 @@
       <div class="form-group"><label for="editarTstNome">Nome</label><input type="text" id="editarTstNome"></div>
       <div class="form-group"><label for="editarTstEmail">E-mail</label><input type="email" id="editarTstEmail"></div>
       <div class="form-group"><label for="editarTstSexo">Sexo</label><select id="editarTstSexo"><option value="">Selecione</option><option value="MASCULINO">Masculino</option><option value="FEMININO">Feminino</option></select></div>
-      <div class="form-group">
-        <span class="rotulo-campo" id="rotuloEditarBasesTst">Bases que o TST vai ver *</span>
-        <div id="editarTstBases" role="group" aria-labelledby="rotuloEditarBasesTst"></div>
-      </div>
+      <p class="ajuda">🦺 O TST vê o EPI de <strong>todas as bases</strong> automaticamente.</p>
       <label><input type="checkbox" id="editarTstRegenerar"> Gerar novo código de ativação</label>
       <div id="mensagemEditarTst" class="mensagem"></div>
       <div class="modal-acoes">

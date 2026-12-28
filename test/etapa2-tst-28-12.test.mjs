@@ -1,5 +1,5 @@
 /* Etapa 2 (28/12/2026): Area TST somente leitura de EPI.
-   Login proprio sem Base/Unidade, cards das bases vinculadas com
+   Login proprio sem Base/Unidade, cards de todas as bases com
    alerta critico, filtro periodo/colaborador, imprimir retrato
    claro, Master cria TST escolhendo bases, manual/tour TST. */
 import test from "node:test";
@@ -84,30 +84,31 @@ test("impressao TST: A4 retrato clara, colunas somando 100%", () => {
   assert.match(css, /@media \(min-width: 64rem\)/);
 });
 
-test("Master cria TST como lider, escolhendo varias bases", () => {
+test("Master cria TST como lider, sem direcionar bases (ve todas)", () => {
   const html = ler("src/html/master.html");
   const js = ler("src/js/master.js");
   assert.ok(html.includes('id="btnAbrirCriarTst"'));
   assert.ok(html.includes('id="modalCriarTst"'));
-  assert.ok(html.includes('id="tstBases"'));
+  assert.ok(!html.includes('id="tstBases"'), "sem selecao de bases");
+  assert.ok(html.includes("todas as bases"));
   assert.ok(html.includes('id="listaTsts"'));
   assert.ok(html.includes('id="modalEditarTst"'));
   assert.ok(html.includes("Somente a foto é opcional") || js.includes("Somente a foto é opcional"));
   assert.ok(js.includes('chamar("/mestre/tsts"'));
-  assert.ok(js.includes("basesSelecionadasTst"));
+  assert.ok(!js.includes("basesSelecionadasTst"), "sem direcionar bases");
   assert.ok(js.includes("compartilharPrimeiroAcessoTst"));
   assert.ok(js.includes("/regenerar-ativacao"));
   assert.ok(js.includes("/remover-senha"));
   assert.ok(js.includes('method: "DELETE"'));
 });
 
-test("manual e tour do TST; service worker v12 com a tela nova", () => {
+test("manual e tour do TST; service worker v13 com a tela nova", () => {
   const ui = ler("src/js/ui.js");
   assert.ok(ui.includes("PASSOS_TOUR_TST"));
   assert.ok(ui.includes('"manual-tst.pdf"'));
   assert.ok(existsSync(new URL("../src/assets/doc/manual-tst.pdf", import.meta.url)));
   const sw = ler("service-worker.js");
-  assert.ok(sw.includes('"portal-shell-v12"'));
+  assert.ok(sw.includes('"portal-shell-v13"'));
   for (const arquivo of ["./src/html/tst.html", "./src/css/tst.css",
     "./src/js/tst.js", "./src/assets/doc/manual-tst.pdf"]) {
     assert.ok(sw.includes(`"${arquivo}"`), arquivo);
