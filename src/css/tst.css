@@ -27,6 +27,10 @@ body { padding: 1.25rem; }
 }
 @media (min-width: 64rem) {
   .wrapper { max-width: 62rem; }
+  /* Login TST no desktop: card estreito e centrado, igual ao
+     login principal (index.css). So com a tela de login
+     visivel; o painel continua largo. */
+  .wrapper:has(#telaLoginTst:not(.hidden)) { max-width: 30rem; }
 }
 
 .topo-modulo { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.125rem; }
@@ -144,16 +148,6 @@ body { padding: 1.25rem; }
 .selo-critico { background: var(--amarelo-fundo); color: #b06000; }
 .selo-zerado { background: var(--vermelho-fundo); color: var(--vermelho); }
 .somente-impressao { display: none; }
-
-.bnts-filters {
-  display: flex;
-  flex-direction: row;
-  gap: 5px;
-
-  #btnFiltrarTst{margin-top: 0;}
-
-  #btnLimparFiltroTst{margin-top: 0;}
-}
 
 /* Noturno em tela (a folha impressa e sempre clara). */
 @media screen {

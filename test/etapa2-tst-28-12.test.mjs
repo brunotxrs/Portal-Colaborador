@@ -102,13 +102,13 @@ test("Master cria TST como lider, sem direcionar bases (ve todas)", () => {
   assert.ok(js.includes('method: "DELETE"'));
 });
 
-test("manual e tour do TST; service worker v13 com a tela nova", () => {
+test("manual e tour do TST; service worker v14 com a tela nova", () => {
   const ui = ler("src/js/ui.js");
   assert.ok(ui.includes("PASSOS_TOUR_TST"));
   assert.ok(ui.includes('"manual-tst.pdf"'));
   assert.ok(existsSync(new URL("../src/assets/doc/manual-tst.pdf", import.meta.url)));
   const sw = ler("service-worker.js");
-  assert.ok(sw.includes('"portal-shell-v13"'));
+  assert.ok(sw.includes('"portal-shell-v14"'));
   for (const arquivo of ["./src/html/tst.html", "./src/css/tst.css",
     "./src/js/tst.js", "./src/assets/doc/manual-tst.pdf"]) {
     assert.ok(sw.includes(`"${arquivo}"`), arquivo);
@@ -140,4 +140,10 @@ test("engrenagem no perfil abre modal com Configuracoes e Sair; voltar fora do P
   assert.ok(html.includes('btn-voltar-bases nao-imprimir'), "voltar nao imprime");
   const print = css.slice(css.indexOf("@media print"));
   assert.ok(print.includes(".btn-voltar-bases"), "voltar escondido na impressao/PDF");
+});
+
+test("login TST no desktop: card estreito centrado, painel largo", () => {
+  const css = ler("src/css/tst.css");
+  assert.ok(css.includes(".wrapper:has(#telaLoginTst:not(.hidden)) { max-width: 30rem; }"));
+  assert.ok(css.includes(".wrapper { max-width: 62rem; }"), "painel continua largo");
 });
