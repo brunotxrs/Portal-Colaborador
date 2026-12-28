@@ -6,12 +6,14 @@ import { CONFIG } from "./config.js";
 const STORAGE_KEY = "portal_colaborador";
 const MASTER_KEY = "portal_master_token";
 const MASTER_COOKIE_KEY = "portal_master_cookie";
+const TST_KEY = "portal_tst";
 const RETORNO_KEY = "portal_retorno";
 const MENSAGEM_SESSAO_KEY = "portal_mensagem_sessao";
 export const MENSAGEM_SESSAO_EXPIRADA = "Sua sessão expirou, faça login novamente.";
 // Limpa tokens lembrados da versao anterior guardados no aparelho.
 localStorage.removeItem(STORAGE_KEY);
 localStorage.removeItem(MASTER_KEY);
+localStorage.removeItem(TST_KEY);
 function lerJson(storage, chave) { try { return JSON.parse(storage.getItem(chave)); } catch { return null; } }
 export function salvarSessao(colaborador, lembrar) {
   const atual = obterSessao();
@@ -40,6 +42,27 @@ export function limparSessao() {
   sessionStorage.removeItem("portal_eta_fechado");
   document.dispatchEvent(new CustomEvent("portal:sessao-limpa"));
 }
+/* Sessao TST: storage proprio, igual ao Master, para nao
+   conflitar com a sessao de lider/colaborador no mesmo aparelho.
+   Lembrada = cookie HttpOnly proprio (contexto "tst"). */
+export function salvarSessaoTst(usuario, lembrar) {
+  const atual = obterSessaoTst();
+  const sessao = { ...usuario };
+  if (lembrar || sessao.lembradaCookie || (!sessao.token && atual?.lembradaCookie)) {
+    sessao.token = ""; sessao.lembradaCookie = true;
+  }
+  sessionStorage.setItem(TST_KEY, JSON.stringify(sessao));
+}
+export function obterSessaoTst() { return lerJson(sessionStorage, TST_KEY); }
+export function temSessaoTst() {
+  const s = obterSessaoTst();
+  return Boolean(s?.token || s?.lembradaCookie);
+}
+export function limparSessaoTst() {
+  sessionStorage.removeItem(TST_KEY); localStorage.removeItem(TST_KEY);
+  document.dispatchEvent(new CustomEvent("portal:sessao-limpa"));
+}
+export function ehPaginaTst() { return window.location.pathname.endsWith("/tst.html"); }
 export function salvarTokenMaster(token, lembrar) {
   if (lembrar || !token) { sessionStorage.removeItem(MASTER_KEY); sessionStorage.setItem(MASTER_COOKIE_KEY, "1"); }
   else { sessionStorage.setItem(MASTER_KEY, token); sessionStorage.removeItem(MASTER_COOKIE_KEY); }
@@ -48,12 +71,21 @@ export function salvarTokenMaster(token, lembrar) {
 export function obterTokenMaster() { return sessionStorage.getItem(MASTER_KEY) || ""; }
 export function temSessaoMaster() { return Boolean(obterTokenMaster() || sessionStorage.getItem(MASTER_COOKIE_KEY)); }
 export function ehPaginaMaster() { return window.location.pathname.endsWith("/master.html"); }
-function tokenDoContexto() { return ehPaginaMaster() ? obterTokenMaster() : (obterSessao()?.token || ""); }
+function contextoDaPagina() {
+  if (ehPaginaMaster()) return "master";
+  if (ehPaginaTst()) return "tst";
+  return "colaborador";
+}
+function tokenDoContexto() {
+  if (ehPaginaMaster()) return obterTokenMaster();
+  if (ehPaginaTst()) return obterSessaoTst()?.token || "";
+  return obterSessao()?.token || "";
+}
 export function limparTokenMaster() {
   sessionStorage.removeItem(MASTER_KEY); sessionStorage.removeItem(MASTER_COOKIE_KEY); localStorage.removeItem(MASTER_KEY);
   document.dispatchEvent(new CustomEvent("portal:sessao-limpa"));
 }
-export async function restaurarSessaoLembrada(contexto = ehPaginaMaster() ? "master" : "colaborador") {
+export async function restaurarSessaoLembrada(contexto = contextoDaPagina()) {
   try {
     const dados = await apiFetch("/auth/sessao-lembrada", { token: "", contexto, semSpinner: true, semRetry: true });
     if (!dados?.usuario) return null;
@@ -61,16 +93,26 @@ export async function restaurarSessaoLembrada(contexto = ehPaginaMaster() ? "mas
       if (dados.usuario.perfil !== "MESTRE") return null;
       salvarTokenMaster("", true); return dados.usuario;
     }
+    if (contexto === "tst") {
+      if (dados.usuario.perfil !== "TST") return null;
+      const sessaoTst = { ...dados.usuario, foto: dados.usuario.fotoUrl, token: "", lembradaCookie: true };
+      salvarSessaoTst(sessaoTst, true); return sessaoTst;
+    }
     const sessao = { ...dados.usuario, base: dados.usuario.baseCodigo, foto: dados.usuario.fotoUrl, token: "", lembradaCookie: true };
     salvarSessao(sessao, true); return sessao;
   } catch { return null; }
 }
-export async function encerrarSessao(contexto = ehPaginaMaster() ? "master" : "colaborador") {
-  const ehMaster = contexto === "master";
-  const token = ehMaster ? obterTokenMaster() : (obterSessao()?.token || "");
+export async function encerrarSessao(contexto = contextoDaPagina()) {
+  const token = contexto === "master" ? obterTokenMaster()
+    : contexto === "tst" ? (obterSessaoTst()?.token || "")
+    : (obterSessao()?.token || "");
   try { await apiFetch("/auth/logout", { method: "POST", body: "{}", token, contexto, semRetry: true }); }
   catch { /* limpa local mesmo sem rede */ }
-  finally { if (ehMaster) limparTokenMaster(); else limparSessao(); }
+  finally {
+    if (contexto === "master") limparTokenMaster();
+    else if (contexto === "tst") limparSessaoTst();
+    else limparSessao();
+  }
 }
 export function exigirLogin(caminhoLogin = "../../index.html") {
   const colab = obterSessao();
@@ -104,6 +146,12 @@ export function tratarSessaoInvalida() {
     // Só a sessão do desenvolvedor cai; a do líder/colaborador fica.
     limparTokenMaster();
     window.location.href = "./master.html";
+    return;
+  }
+  if (ehPaginaTst()) {
+    // Só a sessão TST cai; as outras ficam.
+    limparSessaoTst();
+    window.location.href = "./tst.html";
     return;
   }
   limparSessao();
@@ -156,7 +204,7 @@ export async function apiFetch(caminho, opcoes = {}, tentativa = 0) {
           ...(fetchOpcoes.body ? { "Content-Type": "application/json" } : {}),
           ...(tokenUso ? { Authorization: `Bearer ${tokenUso}` } : {}),
           "X-Portal-CSRF": "1",
-          "X-Portal-Contexto": contexto || (ehPaginaMaster() ? "master" : "colaborador"),
+          "X-Portal-Contexto": contexto || contextoDaPagina(),
           ...(fetchOpcoes.headers || {}),
         },
       });
@@ -199,14 +247,16 @@ async function chamar(caminho, dados) {
 export async function login(codigo, senha, base, lembrar = false) {
   if (!senha) {
     try {
-      const inicio = await chamar("/auth/primeiro-acesso/iniciar", { baseCodigo: base, codigo });
+      const inicio = await chamar("/auth/primeiro-acesso/iniciar",
+      { ...(base ? { baseCodigo: base } : {}), codigo });
       return { primeiroAcesso: true, colaborador: inicio.colaborador };
     } catch {
       return { sucesso: false, erro: "Informe sua senha ou o código de ativação do primeiro acesso." };
     }
   }
   try {
-    const dados = await chamar("/auth/login", { baseCodigo: base, codigo, senha, lembrar: !!lembrar });
+    const dados = await chamar("/auth/login",
+      { ...(base ? { baseCodigo: base } : {}), codigo, senha, lembrar: !!lembrar });
     return { sucesso: true, colaborador: {
       ...dados.usuario, base: dados.usuario.baseCodigo, foto: dados.usuario.fotoUrl,
       token: dados.token || "", lembradaCookie: Boolean(dados.cookie) } };
@@ -219,7 +269,7 @@ export async function login(codigo, senha, base, lembrar = false) {
 export async function criarSenha(codigo, senha, base, codigoAtivacao, lembrar = false) {
   try {
     await chamar("/auth/primeiro-acesso", {
-      baseCodigo: base, codigo, codigoAtivacao, senha });
+      ...(base ? { baseCodigo: base } : {}), codigo, codigoAtivacao, senha });
     return login(codigo, senha, base, lembrar);
   } catch (err) {
     return { sucesso: false, erro: err.message === "CODIGO_ATIVACAO_INVALIDO"
@@ -237,15 +287,32 @@ export async function loginMaster(codigo, senha, lembrar = false) {
   return dados;
 }
 
+/* Login proprio do TST: matricula + senha, SEM campo
+   Base/Unidade (as bases vem do cadastro). Primeiro acesso pelo
+   link compartilhado tambem sem base. */
+export async function loginTst(codigo, senha, lembrar = false) {
+  const res = await login(codigo, senha, "", lembrar);
+  if (res.sucesso && String(res.colaborador.perfil || "").toUpperCase() !== "TST") {
+    return { sucesso: false, erro: "Este acesso é somente do TST. Líder e colaborador entram pela tela inicial, com a Base/Unidade." };
+  }
+  return res;
+}
+export async function criarSenhaTst(codigo, senha, codigoAtivacao, lembrar = false) {
+  return criarSenha(codigo, senha, "", codigoAtivacao, lembrar);
+}
+
 /* Item 10: encerra a sessão em todos os aparelhos. */
-export async function logoutTodos(contexto = ehPaginaMaster() ? "master" : "colaborador") {
-  const ehMaster = contexto === "master";
-  const token = ehMaster ? obterTokenMaster() : (obterSessao()?.token || "");
+export async function logoutTodos(contexto = contextoDaPagina()) {
+  const token = contexto === "master" ? obterTokenMaster()
+    : contexto === "tst" ? (obterSessaoTst()?.token || "")
+    : (obterSessao()?.token || "");
   try {
     await apiFetch("/auth/logout-todos",
       { method: "POST", body: "{}", semRetry: true, token, contexto });
   } finally {
     // Encerra só o contexto atual, sem apagar o outro storage.
-    if (ehMaster) limparTokenMaster(); else limparSessao();
+    if (contexto === "master") limparTokenMaster();
+    else if (contexto === "tst") limparSessaoTst();
+    else limparSessao();
   }
 }

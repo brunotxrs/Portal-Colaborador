@@ -1,4 +1,4 @@
-import { apiFetch, atualizarSessao, obterSessao, temSessaoMaster, temSessaoColaborador, ehPaginaMaster } from "./auth.js";
+import { apiFetch, atualizarSessao, obterSessao, obterSessaoTst, temSessaoMaster, temSessaoColaborador, temSessaoTst, ehPaginaMaster, ehPaginaTst } from "./auth.js";
 import { listaDemandas, normalizarDemanda, ordenarDemandas } from "./demandas-comum.js";
 import { formatarDataSomenteDia, dataSomenteDiaISO, formatarDataHoraLocal, formatarDataLocal } from "./formatos.js";
 export { formatarDataSomenteDia, dataSomenteDiaISO, formatarDataHoraLocal, formatarDataLocal };
@@ -163,14 +163,15 @@ let tourEstado = "desconhecido"; // desconhecido | pendente | liberado
 let tourVerificando = false;
 let tourAberto = false;
 function loginVisivel() {
-  return ["telaLogin", "telaLoginMaster"].some((id) => {
+  return ["telaLogin", "telaLoginMaster", "telaLoginTst"].some((id) => {
     const el = document.getElementById(id);
     return el && !el.classList.contains("hidden");
   });
 }
 function temSessaoDoContexto() {
-  return ehPaginaMaster()
-    ? temSessaoMaster() : temSessaoColaborador();
+  if (ehPaginaMaster()) return temSessaoMaster();
+  if (ehPaginaTst()) return temSessaoTst();
+  return temSessaoColaborador();
 }
 function podeMostrarAvisoAutenticado(geracao) {
   return geracao === geracaoAvisos && temSessaoDoContexto() && !loginVisivel();
@@ -381,8 +382,9 @@ function prefixoDoc() {
 
 /* Badge/botao "Modo de uso": manual em PDF conforme o perfil. */
 export function abrirModoDeUso() {
-  const ehLider = String(obterSessao()?.perfil || "").toUpperCase() === "LIDER";
-  const arquivo = ehLider ? "manual-lider.pdf" : "manual-operador.pdf";
+  const perfil = String((ehPaginaTst() ? obterSessaoTst() : obterSessao())?.perfil || "").toUpperCase();
+  const arquivo = perfil === "TST" ? "manual-tst.pdf"
+    : perfil === "LIDER" ? "manual-lider.pdf" : "manual-operador.pdf";
   window.open(prefixoDoc() + arquivo, "_blank", "noopener");
 }
 
@@ -403,19 +405,39 @@ const PASSOS_TOUR = [
     texto: "Ainda em Configuração, escolha o tema Claro, Noturno ou Sistema (segue o aparelho). A identidade azul do Portal fica nos dois modos. Bom trabalho! 🚢" },
 ];
 
+const PASSOS_TOUR_TST = [
+  { titulo: "🦺 Área TST — suas bases",
+    texto: "Ao entrar, você vê os cards das bases vinculadas ao seu cadastro. Toque numa base para consultar o EPI dela. Você não escolhe Base/Unidade no login: as bases já vêm do cadastro." },
+  { titulo: "⚠️ Estoque crítico no card",
+    texto: "O card da base avisa quando há EPI em estoque crítico (2 ou menos) ou zerado, para você priorizar a base que precisa de reposição." },
+  { titulo: "📋 Estoque somente leitura",
+    texto: "Dentro da base, o estoque mostra código, EPI, CA, retirados, devoluções e estoque atual. É somente leitura: o TST não retira, devolve nem altera EPI - quem lança é a equipe da base. Devolução é EPI usado e não volta para o estoque." },
+  { titulo: "🔎 Retiradas e devoluções",
+    texto: "Abaixo do estoque ficam as retiradas e devoluções: quem, dia, EPI e quantidade. Filtre por período, colaborador e tipo para conferir o movimento da base." },
+  { titulo: "🖨️ Imprimir / PDF",
+    texto: "O botão Imprimir gera a folha A4 em retrato, clara mesmo no modo noturno, com o estoque e as movimentações do filtro escolhido - pronta para salvar em PDF." },
+  { titulo: "⚙️ Configurações e Modo de uso",
+    texto: "Em Configurações você troca o tema (Claro, Noturno ou Sistema), abre o 📖 Modo de uso (manual do TST em PDF), refaz este tour e sai da conta. Bom trabalho! 🚢" },
+];
+
+function passosTour() {
+  const perfil = String((ehPaginaTst() ? obterSessaoTst() : obterSessao())?.perfil || "").toUpperCase();
+  return perfil === "TST" || ehPaginaTst() ? PASSOS_TOUR_TST : PASSOS_TOUR;
+}
+
 export async function iniciarTourSeNecessario() {
   if (ehPaginaMaster()) {
     tourEstado = "liberado"; // Master nao faz tour; alertas liberados
     retomarAlertas();
     return;
   }
-  if (!temSessaoColaborador() || tourVerificando || tourAberto
+  if (!temSessaoDoContexto() || tourVerificando || tourAberto
       || tourEstado === "liberado") return;
   tourVerificando = true;
   const geracao = geracaoAvisos;
   try {
     const dados = await apiFetch("/tour", { semSpinner: true });
-    if (geracao !== geracaoAvisos || !temSessaoColaborador() || loginVisivel()) return;
+    if (geracao !== geracaoAvisos || !temSessaoDoContexto() || loginVisivel()) return;
     if (dados?.concluido) {
       tourEstado = "liberado";
       retomarAlertas();
@@ -447,6 +469,7 @@ export async function refazerTour(aoErro) {
 
 function abrirTour() {
   if (document.getElementById("modalTour")) return;
+  const PASSOS = passosTour();
   tourAberto = true;
   pausarAlertas(); // alerta so depois do tour concluido/fechado
   let passo = 0;
@@ -472,15 +495,15 @@ function abrirTour() {
   const btnProximo = modal.querySelector("[data-tour-proximo]");
   const renderizar = () => {
     modal.querySelector(".tour-progresso").textContent =
-      `👋 Tour do Portal · Passo ${passo + 1} de ${PASSOS_TOUR.length}`;
-    modal.querySelector(".tour-titulo").textContent = PASSOS_TOUR[passo].titulo;
-    modal.querySelector(".tour-texto").textContent = PASSOS_TOUR[passo].texto;
-    modal.querySelector(".tour-pontos").innerHTML = PASSOS_TOUR
+      `👋 Tour do Portal · Passo ${passo + 1} de ${PASSOS.length}`;
+    modal.querySelector(".tour-titulo").textContent = PASSOS[passo].titulo;
+    modal.querySelector(".tour-texto").textContent = PASSOS[passo].texto;
+    modal.querySelector(".tour-pontos").innerHTML = PASSOS
       .map((_, i) => `<span class="tour-ponto${i === passo ? " ativo" : ""}"></span>`)
       .join("");
     btnVoltar.disabled = passo === 0;
     btnVoltar.style.visibility = passo === 0 ? "hidden" : "visible";
-    btnProximo.textContent = passo === PASSOS_TOUR.length - 1
+    btnProximo.textContent = passo === PASSOS.length - 1
       ? "Concluir ✓" : "Próximo ➡";
   };
   const concluir = () => {
@@ -495,7 +518,7 @@ function abrirTour() {
   };
   btnVoltar.addEventListener("click", () => { if (passo > 0) { passo -= 1; renderizar(); } });
   btnProximo.addEventListener("click", () => {
-    if (passo < PASSOS_TOUR.length - 1) { passo += 1; renderizar(); }
+    if (passo < PASSOS.length - 1) { passo += 1; renderizar(); }
     else concluir();
   });
   modal.querySelector("[data-tour-fechar]").addEventListener("click", concluir);

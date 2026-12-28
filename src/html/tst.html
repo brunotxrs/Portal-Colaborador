@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="../../manifest.json">
+  <meta name="theme-color" content="#1a2b4c">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon/favicon-epi-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon/favicon-epi-16x16.png">
+  <link rel="shortcut icon" href="../assets/favicon/favicon-epi.ico" type="image/x-icon">
+  <title>Portal do Colaborador - Área TST</title>
+  <link rel="stylesheet" href="../css/tst.css">
+</head>
+<body>
+  <div class="wrapper">
+    <div class="banner">
+      <img src="../assets/img/banner-epi.webp" alt="Equipamentos de Proteção Individual">
+    </div>
+    <div class="container">
+      <div class="topo-modulo">
+        <div class="topo-texto">
+          <h1>🦺 Área TST</h1>
+          <p class="subtitle">Consulta de EPI das suas bases — somente leitura</p>
+        </div>
+        <button type="button" class="btn-imprimir hidden" id="btnImprimirTst"
+          title="Imprimir ou salvar em PDF (A4 retrato)">🖨️ Imprimir</button>
+      </div>
+
+      <!-- LOGIN PROPRIO DO TST: sem campo Base/Unidade.
+           As bases que ele ve vem do cadastro (Master). -->
+      <div id="telaLoginTst">
+        <div class="form-group">
+          <label for="codigoTst">Matrícula</label>
+          <input type="text" id="codigoTst" placeholder="Ex: TST01" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="senhaTst">Senha</label>
+          <input type="password" id="senhaTst" placeholder="Digite sua senha" autocomplete="current-password">
+        </div>
+        <label class="lembrar-acesso" for="lembrarTst">
+          <input type="checkbox" id="lembrarTst">
+          <span>Lembrar meu acesso neste aparelho
+            <small>Não marque em aparelho compartilhado.</small></span>
+        </label>
+        <button class="btn" id="btnEntrarTst" type="button">Entrar como TST</button>
+        <button class="btn btn-secundario" id="btnVoltarLoginInicial" type="button">⬅️ Voltar para o login</button>
+        <div id="mensagemLoginTst" class="mensagem"></div>
+      </div>
+
+      <!-- PAINEL TST -->
+      <div id="painelTst" class="hidden">
+        <div class="perfil-box" id="perfilBox">
+          <div class="avatar-inicial" id="avatarInicial">?</div>
+          <img class="avatar hidden" id="avatarFoto" alt="Foto do TST">
+          <div class="perfil-info">
+            <div class="perfil-nome" id="perfilNome">—</div>
+            <div class="perfil-codigo" id="perfilCodigo">—</div>
+          </div>
+        </div>
+
+        <section id="secaoBasesTst" aria-labelledby="tituloBasesTst">
+          <h2 class="titulo-secao" id="tituloBasesTst">Suas bases</h2>
+          <p class="ajuda">Toque numa base para consultar o estoque e as
+            retiradas/devoluções de EPI. O card avisa quando há estoque crítico ou zerado.</p>
+          <div id="listaBasesTst" class="bases-cards">
+            <p class="estado-lista">Carregando suas bases...</p>
+          </div>
+        </section>
+
+        <section id="secaoBaseDetalhe" class="hidden" aria-labelledby="tituloBaseTst">
+          <button class="btn btn-secundario btn-voltar-bases" id="btnVoltarBases" type="button">⬅️ Voltar às bases</button>
+          <div class="cabecalho-relatorio">
+            <h2 class="titulo-secao" id="tituloBaseTst">Estoque de EPI</h2>
+            <p class="ajuda" id="subtituloBaseTst"></p>
+            <p class="ajuda somente-impressao" id="filtroImpressaoTst"></p>
+          </div>
+          <p id="alertaEstoqueTst" class="alerta-estoque hidden" role="alert"></p>
+
+          <h3 class="titulo-tabela">Estoque atual</h3>
+          <div class="tabela-wrap">
+            <table class="tabela-tst tabela-estoque-tst">
+              <colgroup>
+                <col class="col-codigo"><col class="col-epi"><col class="col-ca">
+                <col class="col-numero"><col class="col-numero"><col class="col-numero">
+                <col class="col-status">
+              </colgroup>
+              <thead><tr>
+                <th>Código</th><th>EPI</th><th>CA</th>
+                <th class="col-centro">Retirados</th>
+                <th class="col-centro">Devoluções</th>
+                <th class="col-centro">Estoque atual</th><th>Status</th>
+              </tr></thead>
+              <tbody id="corpoEstoqueTst"><tr><td colspan="7">Carregando...</td></tr></tbody>
+            </table>
+          </div>
+
+          <h3 class="titulo-tabela">Retiradas e devoluções</h3>
+          <div class="filtros-tst nao-imprimir">
+            <div class="form-group">
+              <label for="filtroInicioTst">Período — início</label>
+              <input type="date" id="filtroInicioTst">
+            </div>
+            <div class="form-group">
+              <label for="filtroFimTst">Período — fim</label>
+              <input type="date" id="filtroFimTst">
+            </div>
+            <div class="form-group">
+              <label for="filtroColaboradorTst">Colaborador</label>
+              <select id="filtroColaboradorTst">
+                <option value="">Todos os colaboradores</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="filtroTipoTst">Tipo</label>
+              <select id="filtroTipoTst">
+                <option value="">Retiradas e devoluções</option>
+                <option value="Retirada">🔴 Somente retiradas</option>
+                <option value="Devolucao">🟢 Somente devoluções</option>
+              </select>
+            </div>
+            <button class="btn" id="btnFiltrarTst" type="button">🔎 Filtrar</button>
+            <button class="btn btn-secundario" id="btnLimparFiltroTst" type="button">Limpar filtro</button>
+          </div>
+          <p class="ajuda" id="resumoMovimentacoesTst"></p>
+          <div class="tabela-wrap">
+            <table class="tabela-tst tabela-movimentacoes-tst">
+              <colgroup>
+                <col class="col-dia"><col class="col-quem"><col class="col-tipo">
+                <col class="col-epi-mov"><col class="col-ca-mov"><col class="col-qtd">
+              </colgroup>
+              <thead><tr>
+                <th>Dia</th><th>Quem</th><th>Tipo</th><th>EPI</th><th>CA</th>
+                <th class="col-centro">Qtd</th>
+              </tr></thead>
+              <tbody id="corpoMovimentacoesTst"><tr><td colspan="6">Carregando...</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="acoes-painel nao-imprimir">
+          <button class="btn btn-secundario" id="btnConfiguracoesTst" type="button">⚙️ Configurações</button>
+          <button class="btn btn-secundario" id="btnSairTst" type="button">Sair</button>
+        </div>
+        <div id="mensagemTst" class="mensagem"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE PRIMEIRO ACESSO (sem Base/Unidade) -->
+  <div id="modalPrimeiroAcessoTst" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>🔐 Primeiro Acesso TST</h3>
+      <p class="modal-sub" id="modalPrimeiroAcessoTstInfo">—</p>
+      <div class="form-group">
+        <label for="codigoAtivacaoTst">Código de ativação</label>
+        <input type="text" id="codigoAtivacaoTst" placeholder="Código recebido do desenvolvedor">
+      </div>
+      <div class="form-group">
+        <label for="novaSenhaTst">Criar senha</label>
+        <input type="password" id="novaSenhaTst" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label for="confirmaSenhaTst">Confirmar senha</label>
+        <input type="password" id="confirmaSenhaTst" placeholder="Repita a senha" autocomplete="new-password">
+      </div>
+      <div id="mensagemPrimeiroAcessoTst" class="mensagem"></div>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnCancelarPrimeiroAcessoTst" type="button">Cancelar</button>
+        <button class="btn" id="btnConfirmarSenhaTst" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIGURACOES -->
+  <div id="modalConfiguracoesTst" class="modal-overlay hidden">
+    <div class="modal-box modal-configuracoes">
+      <h3>⚙️ Configurações</h3>
+      <h4>🎨 Aparência</h4>
+      <p class="ajuda">Escolha o tema deste aparelho. “Sistema” segue o modo claro/noturno do celular ou computador.</p>
+      <div class="seletor-tema" role="group" aria-label="Tema do Portal">
+        <button class="btn-tema" type="button" data-tema-opcao="claro" aria-pressed="false">☀️ Claro</button>
+        <button class="btn-tema" type="button" data-tema-opcao="escuro" aria-pressed="false">🌙 Noturno</button>
+        <button class="btn-tema" type="button" data-tema-opcao="sistema" aria-pressed="false">📱 Sistema</button>
+      </div>
+      <h4>📖 Ajuda</h4>
+      <p class="ajuda">Manual do TST em PDF e o tour de primeiro acesso quando quiser rever.</p>
+      <div class="acoes-ajuda">
+        <button class="btn-modo-uso" id="btnModoUsoTst" type="button">📖 Modo de uso</button>
+        <button class="btn-modo-uso" id="btnRefazerTourTst" type="button">🔁 Refazer tour</button>
+      </div>
+      <button class="btn btn-secundario" id="btnSairTodosTst" type="button">Sair de todos os dispositivos</button>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnFecharConfiguracoesTst" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmacao generica (modal proprio) -->
+  <div id="modalConfirmacaoTst" class="modal-overlay hidden" style="z-index:10000">
+    <div class="modal-box">
+      <h3 id="confirmacaoTstTitulo">Confirmar</h3>
+      <p class="modal-sub" id="confirmacaoTstTexto">—</p>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario" id="btnCancelarConfirmacaoTst" type="button">Cancelar</button>
+        <button class="btn" id="btnConfirmarTst" type="button">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <portal-footer titulo="Área TST"></portal-footer>
+  <script type="module" src="../js/tst.js"></script>
+</body>
+</html>

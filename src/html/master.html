@@ -42,6 +42,7 @@
           <button class="btn" id="btnAbrirPerfil" type="button">🔄 Atualizar minhas informações</button>
           <button class="btn" id="btnAbrirCriarBase" type="button">🏢 Criar base</button>
           <button class="btn" id="btnAbrirCriarLider" type="button">👷 Criar líder</button>
+          <button class="btn" id="btnAbrirCriarTst" type="button">🦺 Criar TST</button>
         </div>
         <div id="modalPerfil" class="modal-overlay hidden"><div class="modal-box"><h2>👤 Minhas informações</h2><div id="perfilMaster">
           <img id="fotoMasterPreview" alt="Foto do mestre" style="width:96px;height:96px;border-radius:50%;object-fit:cover;display:none;margin:0 auto 1rem">
@@ -104,8 +105,38 @@
         <button class="btn" id="btnCriarLider">Criar líder e gerar código de ativação</button>
 
         <div id="resultadoMaster" class="mensagem"></div><button class="btn btn-secundario btnFecharModal" type="button">Fechar</button></div></div>
+
+        <div id="modalCriarTst" class="modal-overlay hidden"><div class="modal-box"><h2>🦺 Criar TST</h2>
+        <p class="subtitle" style="text-align:left">O TST entra com login próprio, sem escolher Base/Unidade, e só consulta (somente leitura) o EPI das bases escolhidas aqui.</p>
+        <div class="form-group">
+          <label for="tstCodigo">Matrícula do TST *</label>
+          <input type="text" id="tstCodigo" placeholder="Ex: TST01">
+        </div>
+        <div class="form-group">
+          <label for="tstNome">Nome do TST *</label>
+          <input type="text" id="tstNome" placeholder="Nome completo">
+        </div>
+        <div class="form-group"><label for="tstSexo">Sexo *</label><select id="tstSexo"><option value="">Selecione</option><option value="MASCULINO">Masculino</option><option value="FEMININO">Feminino</option></select></div>
+        <div class="form-group">
+          <label for="tstEmail">E-mail do TST *</label>
+          <input type="email" id="tstEmail" placeholder="tst@empresa.com">
+        </div>
+        <div class="form-group">
+          <label for="tstFoto">Foto de perfil (opcional)</label>
+          <input type="file" id="tstFoto" accept="image/png,image/jpeg,image/webp">
+        </div>
+        <div class="form-group">
+          <span class="rotulo-campo" id="rotuloBasesTst">Bases que o TST vai ver *</span>
+          <div id="tstBases" role="group" aria-labelledby="rotuloBasesTst"></div>
+        </div>
+        <button class="btn" id="btnCriarTst" type="button">Criar TST e gerar código de ativação</button>
+        <div id="resultadoTst" class="mensagem"></div><button class="btn btn-secundario btnFecharModal" type="button">Fechar</button></div></div>
         <h2>Bases existentes</h2>
         <div id="listaBases" style="overflow-x:auto"></div>
+        <h2 style="margin-top:1rem">🦺 TSTs cadastrados</h2>
+        <p class="subtitle" style="text-align:left">Somente leitura de EPI das bases vinculadas. Compartilhe o primeiro acesso pelo WhatsApp: o link abre a Área TST sem campo Base/Unidade.</p>
+        <div id="listaTsts" style="overflow-x:auto"><p>Carregando...</p></div>
+        <div id="msgTsts" class="mensagem"></div>
         <details class="card card-fechamento" style="margin-top:1rem"><summary>🗂️ Fechamento anual por base</summary>
         <p class="subtitle" style="text-align:left">Baixe a planilha BASE-ANO, confira e só depois arquive. Arquivar marca RPC do ano como arquivado e limpa comprovantes antigos; não apaga o banco.</p>
         <div class="form-group"><label for="fechamentoBase">Base</label><select id="fechamentoBase"></select></div>
@@ -150,6 +181,26 @@
       <div class="modal-acoes">
         <button class="btn btn-secundario btnFecharModal" type="button">Cancelar</button>
         <button class="btn" id="btnSalvarLider" type="button">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalEditarTst" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h2>🔄 Atualizar TST</h2>
+      <div class="form-group"><label for="editarTstCodigo">Matrícula</label><input type="text" id="editarTstCodigo"></div>
+      <div class="form-group"><label for="editarTstNome">Nome</label><input type="text" id="editarTstNome"></div>
+      <div class="form-group"><label for="editarTstEmail">E-mail</label><input type="email" id="editarTstEmail"></div>
+      <div class="form-group"><label for="editarTstSexo">Sexo</label><select id="editarTstSexo"><option value="">Selecione</option><option value="MASCULINO">Masculino</option><option value="FEMININO">Feminino</option></select></div>
+      <div class="form-group">
+        <span class="rotulo-campo" id="rotuloEditarBasesTst">Bases que o TST vai ver *</span>
+        <div id="editarTstBases" role="group" aria-labelledby="rotuloEditarBasesTst"></div>
+      </div>
+      <label><input type="checkbox" id="editarTstRegenerar"> Gerar novo código de ativação</label>
+      <div id="mensagemEditarTst" class="mensagem"></div>
+      <div class="modal-acoes">
+        <button class="btn btn-secundario btnFecharModal" type="button">Cancelar</button>
+        <button class="btn" id="btnSalvarTst" type="button">Salvar</button>
       </div>
     </div>
   </div>

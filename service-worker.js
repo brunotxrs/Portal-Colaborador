@@ -6,7 +6,7 @@
      entram no cache: requisição cross-origin não é interceptada.
    - Push: mostra a notificação e abre a tela indicada ao tocar. */
 
-const CACHE = "portal-shell-v10";
+const CACHE = "portal-shell-v11";
 
 /* Arquivos do app shell, relativos à raiz (escopo do SW).
    Ao adicionar tela nova, inclua html/css/js aqui e suba a
@@ -28,6 +28,7 @@ const APP_SHELL = [
   "./src/html/ponto-freelance.html",
   "./src/html/rpc.html",
   "./src/html/rpc-relatorio.html",
+  "./src/html/tst.html",
   "./src/css/admin.css",
   "./src/css/daily-update.css",
   "./src/css/demandas.css",
@@ -42,6 +43,7 @@ const APP_SHELL = [
   "./src/css/ponto-freelance.css",
   "./src/css/rpc.css",
   "./src/css/rpc-relatorio.css",
+  "./src/css/tst.css",
   "./src/js/admin.js",
   "./src/js/auth.js",
   "./src/js/config.js",
@@ -64,6 +66,7 @@ const APP_SHELL = [
   "./src/js/pwa.js",
   "./src/js/rpc.js",
   "./src/js/tema.js",
+  "./src/js/tst.js",
   "./src/js/rpc-relatorio.js",
   "./src/js/ui.js",
   "./src/assets/favicon/icon-192.png",
@@ -77,6 +80,7 @@ const APP_SHELL = [
   "./src/assets/img/banner-rpc.webp",
   "./src/assets/doc/manual-lider.pdf",
   "./src/assets/doc/manual-operador.pdf",
+  "./src/assets/doc/manual-tst.pdf",
 ];
 
 self.addEventListener("install", (event) => {

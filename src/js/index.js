@@ -475,6 +475,16 @@ async function sair() {
 // ============================================
 window.addEventListener("DOMContentLoaded", async () => {
   const linkPrimeiroAcesso = lerLinkPrimeiroAcesso();
+  if (linkPrimeiroAcesso?.tst) {
+    /* Link do TST aberto no login inicial: manda para a area
+       propria, sem campo Base/Unidade (bases do cadastro). */
+    const params = new URLSearchParams({
+      matricula: linkPrimeiroAcesso.matricula,
+      codigo: linkPrimeiroAcesso.codigoAtivacao,
+    });
+    window.location.href = `./src/html/tst.html#primeiro-acesso?${params.toString()}`;
+    return;
+  }
   if (linkPrimeiroAcesso) {
     codigoAtivacaoLink = linkPrimeiroAcesso.codigoAtivacao;
     window.__basePrimeiroAcessoLink = linkPrimeiroAcesso.base;
@@ -497,6 +507,10 @@ window.addEventListener("DOMContentLoaded", async () => {
     window.history.replaceState({}, "", window.location.pathname);
   }
   let salvo = linkPrimeiroAcesso ? null : obterSessao();
+  if (salvo && String(salvo.perfil || "").toUpperCase() === "TST") {
+    window.location.href = "./src/html/tst.html";
+    return;
+  }
   if (!linkPrimeiroAcesso && !temSessaoColaborador()) salvo = await restaurarSessaoLembrada("colaborador");
   if (salvo && salvo.codigo) {
     renderizarPerfil(salvo);
@@ -508,6 +522,9 @@ window.addEventListener("DOMContentLoaded", async () => {
   atualizarAreaDesenvolvedor();
 
   document.getElementById("btnEntrar").addEventListener("click", entrar);
+  document.getElementById("btnAreaTst")?.addEventListener("click", () => {
+    window.location.href = "./src/html/tst.html";
+  });
   configurarAreaDesenvolvedor();
   document.getElementById("btnSairTodos").addEventListener("click", sairDeTodos);
   ligarCardNotificacoes("msgNotificacoesConfig");

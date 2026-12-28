@@ -1,7 +1,7 @@
 import { apiFetch, obterTokenMaster, limparTokenMaster,
   loginMaster, logoutTodos, consumirMensagemSessao, temSessaoMaster, restaurarSessaoLembrada, encerrarSessao } from "./auth.js";
 import { mostrarMensagem, escapeHTML, fecharAlertaPorId, formatarDataHoraLocal } from "./ui.js"; // registra o <portal-footer>
-import { compartilharPrimeiroAcesso } from "./primeiro-acesso-link.js";
+import { compartilharPrimeiroAcesso, compartilharPrimeiroAcessoTst } from "./primeiro-acesso-link.js";
 import { ligarCardNotificacoes } from "./notificacoes-card.js";
 
 let token = obterTokenMaster();
@@ -36,8 +36,12 @@ function mensagemErro(err) {
 }
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+let basesMaster = [];
 async function carregarBases() {
   const { bases } = await chamar("/mestre/bases");
+  basesMaster = bases;
+  renderizarCheckboxesBasesTst("tstBases", []);
+  renderizarCheckboxesBasesTst("editarTstBases", tstEditando?.bases?.map((b) => b.id) || []);
   const select = document.getElementById("liderBase");
   select.innerHTML = "";
   const lista = document.getElementById("listaBases"); const selFech=document.getElementById("fechamentoBase"); if(selFech) selFech.innerHTML="";
@@ -113,6 +117,7 @@ async function mostrarPainelMaster(usuario) {
     ligarCardNotificacoes("msgNotificacoesMaster");
   }
   await carregarBases();
+  await carregarTsts();
   await carregarMensagensMaster();
 }
 
@@ -320,6 +325,7 @@ function fecharModais() {
 document.getElementById("btnAbrirPerfil").addEventListener("click", () => abrirModal("modalPerfil"));
 document.getElementById("btnAbrirCriarBase").addEventListener("click", () => abrirModal("modalCriarBase"));
 document.getElementById("btnAbrirCriarLider").addEventListener("click", () => abrirModal("modalCriarLider"));
+document.getElementById("btnAbrirCriarTst").addEventListener("click", () => abrirModal("modalCriarTst"));
 document.querySelectorAll(".btnFecharModal").forEach((btn) =>
   btn.addEventListener("click", fecharModais));
 document.querySelectorAll(".modal-overlay").forEach((modal) =>
@@ -567,3 +573,245 @@ document.getElementById("btnArquivarFechamento").addEventListener("click", async
     mostrarMensagem("msgFechamento", `✅ Ano ${ano} arquivado. Comprovantes limpos: ${r.comprovantesLimpos}.`, "sucesso");
   } catch(e){ mostrarMensagem("msgFechamento", "❌ " + mensagemErro(e), "erro"); }
 });
+
+/* ============================================
+   TST (etapa 2): mestre cria como cria lider, escolhendo as
+   bases que o TST ve. Login proprio sem Base/Unidade;
+   somente leitura de EPI das bases vinculadas.
+   ============================================ */
+let tstEditando = null;
+let fotoTstDataUrl = "";
+
+function renderizarCheckboxesBasesTst(containerId, selecionadas) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  if (!basesMaster.length) {
+    container.innerHTML = "<p class=\"ajuda\">Nenhuma base cadastrada. Crie uma base primeiro.</p>";
+    return;
+  }
+  container.innerHTML = basesMaster.map((base) => `
+    <label class="executor-opcao" style="display:flex;gap:0.5rem;align-items:center;padding:0.5rem;border:1px solid var(--cinza-borda);border-radius:0.5rem;margin-bottom:0.5rem">
+      <input type="checkbox" value="${esc(base.id)}" ${selecionadas.includes(base.id) ? "checked" : ""}>
+      <span><strong>${esc(base.codigo)}</strong> — ${esc(base.nome)}</span>
+    </label>`).join("");
+}
+function basesSelecionadasTst(containerId) {
+  return [...document.querySelectorAll(`#${containerId} input[type="checkbox"]:checked`)]
+    .map((input) => input.value);
+}
+
+async function carregarTsts() {
+  const lista = document.getElementById("listaTsts");
+  if (!lista) return;
+  try {
+    const { tsts } = await chamar("/mestre/tsts");
+    if (!tsts.length) {
+      lista.innerHTML = "<p>Nenhum TST cadastrado. Use o botão Criar TST.</p>";
+      return;
+    }
+    lista.innerHTML = `<table style="border-collapse:collapse;width:100%;table-layout:fixed"><thead><tr>` +
+      ["TST", "BASES", "CÓD. ATIVAÇÃO", "AÇÕES"].map((c) =>
+        `<th style="background:#1677ff;color:#fff;border:1px solid #ddd;padding:8px;text-align:left;word-break:break-word">${c}</th>`).join("") +
+      `</tr></thead><tbody></tbody></table>`;
+    const tbody = lista.querySelector("tbody");
+    for (const tst of tsts) {
+      const tr = document.createElement("tr");
+      const codigoAtivacao = codigosAtivacaoLideres[tst.id];
+      tr.innerHTML =
+        `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">🦺 <strong>${esc(tst.nome)}</strong><br>(${esc(tst.codigo)})</td>` +
+        `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${esc((tst.bases || []).map((b) => b.codigo).join(", ") || "Sem base")}</td>` +
+        `<td style="border:1px solid #ddd;padding:8px;word-break:break-word">${tst.ativacaoPendente || codigoAtivacao ? "Pendente" : "Ativado"}</td>` +
+        `<td style="border:1px solid #ddd;padding:8px"></td>`;
+      const acoes = document.createElement("div");
+      acoes.className = "base-acoes";
+      tr.lastElementChild.appendChild(acoes);
+      if (tst.ativacaoPendente || codigoAtivacao) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-icone btn-compartilhar-whatsapp";
+        btn.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9.4 3 4 8.3 4 14.9c0 2.3.7 4.5 1.9 6.4L4 29l7.9-2c1.2.7 2.6 1 4.1 1 6.6 0 12-5.3 12-11.9S22.6 3 16 3Zm5.8 16.9c-.3.8-1.5 1.5-2.1 1.6-.5.1-1.2.2-3.8-.8-3.2-1.3-5.3-4.6-5.4-4.8-.2-.2-1.3-1.8-1.3-3.4s.8-2.4 1.1-2.7c.3-.3.6-.4.9-.4h.6c.2 0 .5-.1.7.6l1 2.4c.1.2.1.4 0 .6l-.4.7-.4.5c-.1.2-.3.4-.1.7.1.3.7 1.2 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.3 1.5Z"/></svg><span>Compartilhar</span>';
+        btn.title = "Compartilhar link de primeiro acesso do TST no WhatsApp (sem Base/Unidade)";
+        btn.setAttribute("aria-label", btn.title);
+        btn.addEventListener("click", () => compartilharTst(tst));
+        acoes.appendChild(btn);
+      }
+      for (const [icone, titulo, fn] of [
+        ["🔄", "Atualizar TST / gerar novo código de ativação", atualizarTst],
+        ["🔑", "Remover senha do TST (ele cria nova)", removerSenhaTst],
+        ["🗑️", "Excluir TST", excluirTst],
+      ]) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-icone";
+        btn.textContent = icone;
+        btn.title = titulo;
+        btn.setAttribute("aria-label", titulo);
+        btn.addEventListener("click", () => fn(tst));
+        acoes.appendChild(btn);
+      }
+      tbody.appendChild(tr);
+    }
+  } catch (err) {
+    lista.innerHTML = `<p>Erro ao carregar TSTs: ${esc(mensagemErro(err))}</p>`;
+  }
+}
+
+async function compartilharTst(tst) {
+  let codigo = codigosAtivacaoLideres[tst.id];
+  try {
+    if (!codigo) {
+      const ok = await confirmar("Compartilhar acesso do TST",
+        `O código de ativação de ${tst.nome} não está disponível nesta sessão. Gerar um novo código para compartilhar pelo WhatsApp? O código anterior será invalidado.`,
+        "Gerar e compartilhar");
+      if (!ok) return;
+      const dados = await chamar(`/mestre/tsts/${tst.id}/regenerar-ativacao`,
+        { method: "POST", body: "{}" });
+      codigo = dados.codigoAtivacao;
+      guardarCodigoAtivacao(tst.id, codigo);
+    }
+    const r = await compartilharPrimeiroAcessoTst({
+      nome: tst.nome, matricula: tst.codigo, codigoAtivacao: codigo });
+    if (r === "copiado") {
+      mensagem("msgTsts", "✅ Mensagem com link de primeiro acesso do TST copiada. Cole no WhatsApp do TST.");
+    }
+  } catch (err) {
+    mensagem("msgTsts", "❌ Não foi possível compartilhar: " + mensagemErro(err));
+  }
+}
+
+document.getElementById("tstFoto")?.addEventListener("change", (event) => {
+  const arquivo = event.target.files[0];
+  if (!arquivo) { fotoTstDataUrl = ""; return; }
+  const imagem = new Image();
+  imagem.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256; canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    const escala = Math.max(256 / imagem.width, 256 / imagem.height);
+    ctx.drawImage(imagem, (256 - imagem.width * escala) / 2,
+      (256 - imagem.height * escala) / 2, imagem.width * escala, imagem.height * escala);
+    fotoTstDataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    URL.revokeObjectURL(imagem.src);
+  };
+  imagem.src = URL.createObjectURL(arquivo);
+});
+
+document.getElementById("btnCriarTst").addEventListener("click", async () => {
+  const codigo = document.getElementById("tstCodigo").value.trim();
+  const nome = document.getElementById("tstNome").value.trim();
+  const email = document.getElementById("tstEmail").value.trim();
+  const sexo = document.getElementById("tstSexo").value;
+  const baseIds = basesSelecionadasTst("tstBases");
+  const faltantes = [
+    [!codigo, "Matrícula do TST", "tstCodigo"],
+    [nome.length < 2, "Nome do TST", "tstNome"],
+    [!email, "E-mail do TST", "tstEmail"],
+    [!sexo, "Sexo", "tstSexo"],
+    [!baseIds.length, "Bases que o TST vai ver", null],
+  ].filter(([falta]) => falta);
+  if (faltantes.length) {
+    if (faltantes[0][2]) document.getElementById(faltantes[0][2]).focus();
+    return mensagem("resultadoTst",
+      `❌ Preencha todas as informações. Falta: ${faltantes.map(([, rotulo]) => rotulo).join(", ")}. Somente a foto é opcional.`);
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    document.getElementById("tstEmail").focus();
+    return mensagem("resultadoTst", "❌ Informe um e-mail válido para o TST.");
+  }
+  try {
+    const dados = await chamar("/mestre/tsts", {
+      method: "POST",
+      body: JSON.stringify({ codigo, nome, email, sexo, baseIds,
+        ...(fotoTstDataUrl ? { fotoUrl: fotoTstDataUrl } : {}) }),
+    });
+    guardarCodigoAtivacao(dados.tst.id, dados.codigoAtivacao);
+    document.getElementById("tstCodigo").value = "";
+    document.getElementById("tstNome").value = "";
+    document.getElementById("tstEmail").value = "";
+    document.getElementById("tstSexo").value = "";
+    document.getElementById("tstFoto").value = "";
+    fotoTstDataUrl = "";
+    fecharModais();
+    await carregarTsts();
+    mensagem("msgTsts", `✅ TST ${dados.tst.nome} criado. Use Compartilhar na lista para enviar o primeiro acesso.`);
+  } catch (err) {
+    mensagem("resultadoTst", "❌ " + mensagemErro(err));
+  }
+});
+
+function atualizarTst(tst) {
+  tstEditando = tst;
+  document.getElementById("editarTstCodigo").value = tst.codigo || "";
+  document.getElementById("editarTstNome").value = tst.nome || "";
+  document.getElementById("editarTstEmail").value = tst.email || "";
+  document.getElementById("editarTstSexo").value = tst.sexo || "";
+  document.getElementById("editarTstRegenerar").checked = false;
+  renderizarCheckboxesBasesTst("editarTstBases", (tst.bases || []).map((b) => b.id));
+  abrirModal("modalEditarTst");
+}
+document.getElementById("btnSalvarTst").addEventListener("click", async () => {
+  if (!tstEditando) return;
+  const codigo = document.getElementById("editarTstCodigo").value.trim();
+  const nome = document.getElementById("editarTstNome").value.trim();
+  const email = document.getElementById("editarTstEmail").value.trim();
+  const sexo = document.getElementById("editarTstSexo").value;
+  const baseIds = basesSelecionadasTst("editarTstBases");
+  if (!codigo || nome.length < 2 || !email || !sexo || !baseIds.length) {
+    return mensagem("mensagemEditarTst",
+      "❌ Preencha matrícula, nome, e-mail, sexo e pelo menos uma base do TST.");
+  }
+  if (document.getElementById("editarTstRegenerar").checked) {
+    const ok = await confirmar("Novo código de ativação",
+      "Gerar um novo código invalida o código anterior. Continuar?", "Gerar novo código");
+    if (!ok) return;
+  }
+  try {
+    await chamar(`/mestre/tsts/${tstEditando.id}`, {
+      method: "PUT",
+      body: JSON.stringify({ codigo, nome, email, sexo, baseIds }),
+    });
+    if (document.getElementById("editarTstRegenerar").checked) {
+      const dados = await chamar(`/mestre/tsts/${tstEditando.id}/regenerar-ativacao`,
+        { method: "POST", body: "{}" });
+      guardarCodigoAtivacao(tstEditando.id, dados.codigoAtivacao);
+    }
+    tstEditando = null;
+    fecharModais();
+    await carregarTsts();
+  } catch (err) {
+    mensagem("mensagemEditarTst", "❌ " + mensagemErro(err));
+  }
+});
+
+async function removerSenhaTst(tst) {
+  const ok = await confirmar("Remover senha do TST",
+    `Remover a senha de ${tst.nome} (${tst.codigo})? As sessões dele serão encerradas e ele criará uma nova senha com o código de ativação. Os dados e as bases dele permanecem.`,
+    "Remover senha");
+  if (!ok) return;
+  try {
+    const dados = await chamar(`/mestre/tsts/${tst.id}/remover-senha`,
+      { method: "POST", body: "{}" });
+    guardarCodigoAtivacao(tst.id, dados.codigoAtivacao);
+    await carregarTsts();
+    await confirmar("Senha removida",
+      `Use o botão Compartilhar na lista para enviar a ${tst.nome} o link de primeiro acesso já preenchido, sem Base/Unidade (válido por 48h).`,
+      "Entendi", false);
+  } catch (err) {
+    await confirmar("Erro", "❌ " + mensagemErro(err), "Entendi", false);
+  }
+}
+
+async function excluirTst(tst) {
+  const ok = await confirmar("Excluir TST",
+    `Excluir o TST ${tst.nome} (${tst.codigo})? As sessões dele serão encerradas e ele perde o acesso às bases vinculadas.`,
+    "Excluir");
+  if (!ok) return;
+  try {
+    await chamar(`/mestre/tsts/${tst.id}`, { method: "DELETE" });
+    delete codigosAtivacaoLideres[tst.id];
+    sessionStorage.setItem("portal_codigos_ativacao", JSON.stringify(codigosAtivacaoLideres));
+    await carregarTsts();
+  } catch (err) {
+    await confirmar("Erro", "❌ " + mensagemErro(err), "Entendi", false);
+  }
+}
