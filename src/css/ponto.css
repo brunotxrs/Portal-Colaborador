@@ -60,6 +60,13 @@ body { padding: 1.25rem; }
 .filtro-periodo input {
   padding: 0.375rem 0.625rem; border: 0.0625rem solid #ccc;
   border-radius: 0.375rem; font-size: 0.8125rem; max-width: 100%;
+  min-height: 2.75rem; box-sizing: border-box;
+}
+.periodo-selecionado { font-weight: 700; color: var(--azul-escuro); }
+#historicoPeriodoInicio { min-height: 2.75rem; box-sizing: border-box; }
+@media screen {
+  html[data-tema="escuro"] .periodo-selecionado { color: #dbe7fb; }
+  html[data-tema="escuro"] .filtro-periodo input { border-color: #2a3a5c; }
 }
 
 .check-todas-extras {
@@ -370,23 +377,44 @@ html[data-tema="escuro"] .modal-sub { color: #a8b6cc; }
   html[data-tema="escuro"] .historico-tabela .historico-hora-dia { color: #dbe7fb; }
 }
 #historicoPontoPrint { display: none; }
+/* PDF historico cru: A4 RETRATO claro (mesmo no noturno), coluna
+   sem quebrar/cortar: largura fixa por coluna (soma 100%), fonte
+   menor, quebra so entre palavras no servico, cabecalho repete. */
 @media print {
-  @page { size: A4 portrait; margin: 12mm; }
-  body { padding: 0; background: #fff !important; }
+  @page { size: A4 portrait; margin: 10mm; }
+  html[data-tema="escuro"] body, body {
+    padding: 0; background: #fff !important; color: #111 !important;
+  }
   .wrapper, portal-footer, .modal-overlay, .mensagem { display: none !important; }
   #historicoPontoPrint {
-    display: block; color: #111; background: #fff;
+    display: block; color: #111 !important; background: #fff;
     font-family: Arial, sans-serif;
   }
-  #historicoPontoPrint h1 { font-size: 15pt; margin-bottom: 4mm; color: #111; }
-  #historicoPontoPrint p { font-size: 10pt; margin-bottom: 3mm; color: #111; }
-  #historicoPontoPrint table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
-  #historicoPontoPrint th, #historicoPontoPrint td {
-    border: 1px solid #999; padding: 1.5mm 2mm; text-align: left;
-    vertical-align: top; overflow-wrap: anywhere; color: #111; background: #fff;
+  #historicoPontoPrint h1 { font-size: 14pt; margin: 0 0 3mm; color: #111 !important; }
+  #historicoPontoPrint p { font-size: 9.5pt; margin: 0 0 2.5mm; color: #111 !important; }
+  #historicoPontoPrint .tabela-historico-ponto-print {
+    width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 8.5pt;
   }
-  #historicoPontoPrint th { background: #d9d9d9; }
-  #historicoPontoPrint tfoot td { font-weight: 700; background: #eef4fe; }
+  #historicoPontoPrint col.col-hora-dia { width: 13%; }
+  #historicoPontoPrint col.col-servico { width: 35%; }
+  #historicoPontoPrint col.col-numero { width: 13%; }
+  #historicoPontoPrint th, #historicoPontoPrint td {
+    border: 1px solid #999; padding: 1.2mm 1.5mm; text-align: left;
+    vertical-align: top; overflow-wrap: break-word; word-break: normal;
+    color: #111 !important; background: #fff;
+  }
+  #historicoPontoPrint th.col-hora-dia, #historicoPontoPrint td.col-hora-dia,
+  #historicoPontoPrint th.col-numero, #historicoPontoPrint td.col-numero {
+    text-align: center; white-space: nowrap;
+  }
+  #historicoPontoPrint th {
+    background: #d9e6f7 !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  #historicoPontoPrint tfoot td {
+    font-weight: 700; background: #eef4fe !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
   #historicoPontoPrint thead { display: table-header-group; }
-  #historicoPontoPrint tr { page-break-inside: avoid; }
+  #historicoPontoPrint tr { page-break-inside: avoid; break-inside: avoid; }
 }

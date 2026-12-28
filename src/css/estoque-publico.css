@@ -5,13 +5,84 @@ body { padding: 1.25rem; }
   width: 100%; background: #fff; border-radius: 0.75rem;
   box-shadow: 0 0.25rem 1rem rgba(0,0,0,0.08); padding: 1.75rem; box-sizing: border-box;
 }
-.topo-modulo { margin-bottom: 1.125rem; }
-.topo-modulo h1 { font-size: 1.375rem; color: var(--azul); margin: 0 0 0.375rem; }
+/* Topo: titulo a esquerda, imprimir no canto direito (celular,
+   tablet e desktop; no celular o botao encolhe, nao some). */
+.topo-modulo {
+  display: flex; align-items: flex-start; gap: 1rem;
+  margin-bottom: 1.125rem;
+}
+.topo-texto { flex: 1; min-width: 0; }
+.topo-modulo h1 { font-size: 1.375rem; color: var(--azul); margin: 0 0 0.375rem; overflow-wrap: anywhere; }
+.btn-imprimir {
+  flex: none; margin-left: auto; min-height: 2.75rem;
+  padding: 0.625rem 1rem; border: none; border-radius: 0.75rem;
+  background: var(--azul, #1677ff); color: #fff;
+  font-size: 0.875rem; font-weight: 700; cursor: pointer;
+  white-space: nowrap;
+}
+.btn-imprimir:hover:not(:disabled) { background: var(--azul-hover, #1557b0); }
+.btn-imprimir:disabled { opacity: 0.45; cursor: not-allowed; }
 .subtitle, .ajuda { color: var(--cinza-texto, #666); font-size: 0.8125rem; }
 .tabela-wrap { overflow-x: auto; }
 .tabela-estoque { width: 100%; border-collapse: collapse; }
 .tabela-estoque th { background: var(--azul, #1677ff); color: #fff; text-align: left; }
 .tabela-estoque th, .tabela-estoque td { padding: 0.5rem; border-bottom: 0.0625rem solid #edf0f4; }
-@media (max-width: 40rem) { body { padding: 0.75rem; } .container { padding: 1.125rem 1rem; } }
+@media (max-width: 40rem) {
+  body { padding: 0.75rem; } .container { padding: 1.125rem 1rem; }
+  .topo-modulo { gap: 0.625rem; }
+  .btn-imprimir { padding: 0.625rem 0.75rem; font-size: 0.8125rem; }
+}
 .tabela-estoque tbody tr:nth-child(even) { background: #f2f7ff; }
 .tabela-estoque th.col-centro, .tabela-estoque td.col-centro { text-align: center; }
+/* Noturno em tela: zebra/borda escuras (a folha impressa e clara). */
+@media screen {
+  html[data-tema="escuro"] .tabela-estoque tbody tr:nth-child(even) { background: #111c33; }
+  html[data-tema="escuro"] .tabela-estoque th,
+  html[data-tema="escuro"] .tabela-estoque td { border-bottom-color: #2a3a5c; }
+  html[data-tema="escuro"] .btn-imprimir { background: #1a2b4c; color: #8ab8ff; }
+  html[data-tema="escuro"] .btn-imprimir:hover:not(:disabled) { background: #22314f; }
+}
+/* Impressao/PDF: A4 retrato, folha CLARA mesmo no noturno, tabela
+   organizada sem coluna quebrada/cortada (larguras fixas por
+   coluna, cabecalho repetindo a cada pagina, linha sem partir). */
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  html[data-tema="escuro"] body, body {
+    padding: 0; background: #fff !important; color: #111 !important;
+  }
+  .wrapper { max-width: none; }
+  .container {
+    background: #fff !important; color: #111 !important;
+    box-shadow: none; border-radius: 0; padding: 0;
+  }
+  .btn-imprimir, portal-footer, .mensagem, .mensagem-backdrop { display: none !important; }
+  .topo-modulo { margin-bottom: 4mm; }
+  .topo-modulo h1 { color: #111 !important; font-size: 15pt; margin-bottom: 1.5mm; }
+  .subtitle, .ajuda { color: #333 !important; font-size: 9.5pt; }
+  .ajuda { margin: 0 0 3mm; }
+  .tabela-wrap { overflow: visible; }
+  .tabela-estoque {
+    width: 100%; table-layout: fixed; border-collapse: collapse;
+    font-family: Arial, sans-serif; font-size: 8.5pt; color: #111;
+  }
+  .tabela-estoque col.col-codigo { width: 12%; }
+  .tabela-estoque col.col-epi { width: 30%; }
+  .tabela-estoque col.col-ca { width: 12%; }
+  .tabela-estoque col.col-numero { width: 11%; }
+  .tabela-estoque col.col-status { width: 13%; }
+  .tabela-estoque thead { display: table-header-group; }
+  .tabela-estoque tr { page-break-inside: avoid; break-inside: avoid; }
+  .tabela-estoque th, .tabela-estoque td {
+    border: 1px solid #999; padding: 1.2mm 1.5mm; text-align: left;
+    vertical-align: top; overflow-wrap: break-word; word-break: normal;
+    color: #111 !important; background: #fff;
+  }
+  .tabela-estoque th {
+    background: #d9e6f7 !important; font-weight: 700;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .tabela-estoque tbody tr:nth-child(even) td {
+    background: #f2f7ff !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+}

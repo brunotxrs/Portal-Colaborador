@@ -1284,14 +1284,14 @@ async function imprimirHistoricoDaily() {
     const motivo = i.motivo || i.motivoNaoAtendido || i.motivo_nao_atendido || "";
     const quando = i.concluido_em || i.concluidoEm || i.excluido_em || i.criado_em || "";
     return `<tr>
-      <td>${escapeHTML(dataHistoricoTexto(quando) || "—")}</td>
-      <td>MV ${escapeHTML(i.navio || "—")}</td>
-      <td>${escapeHTML(i.os || "—")}</td>
-      <td>${escapeHTML(i.servico || "—")}</td>
-      <td>${escapeHTML(i.cliente || "—")}</td>
-      <td>${resultado === "atendido" ? "✅ Atendido" : "❌ Não atendido"}</td>
-      <td>${escapeHTML(i.executor_nome || i.executorNome || i.executor || "—")}</td>
-      <td>${escapeHTML(motivo || "—")}</td>
+      <td class="col-data">${escapeHTML(dataHistoricoTexto(quando) || "—")}</td>
+      <td class="col-navio">MV ${escapeHTML(i.navio || "—")}</td>
+      <td class="col-os">${escapeHTML(i.os || "—")}</td>
+      <td class="col-servico">${escapeHTML(i.servico || "—")}</td>
+      <td class="col-cliente">${escapeHTML(i.cliente || "—")}</td>
+      <td class="col-resultado">${resultado === "atendido" ? "✅ Atendido" : "❌ Não atendido"}</td>
+      <td class="col-executor">${escapeHTML(i.executor_nome || i.executorNome || i.executor || "—")}</td>
+      <td class="col-motivo">${escapeHTML(motivo || "—")}</td>
     </tr>`;
   }).join("");
   $("historicoPrint").innerHTML = `
@@ -1301,9 +1301,10 @@ async function imprimirHistoricoDaily() {
        Emitido em ${new Date().toLocaleString("pt-BR")}</p>
     <p><strong>Total: ${dados.total} OS · ✅ ${dados.atendidos} atendida(s) ·
        ❌ ${dados.naoAtendidos} não atendida(s) · ${dados.percentual}% atendido</strong></p>
-    <table>
-      <thead><tr><th>Data</th><th>Navio</th><th>OS</th><th>Serviço</th>
-      <th>Cliente</th><th>Resultado</th><th>Executor</th><th>Motivo</th></tr></thead>
+    <table class="tabela-historico-daily-print">
+      <colgroup><col class="col-data"><col class="col-navio"><col class="col-os"><col class="col-servico"><col class="col-cliente"><col class="col-resultado"><col class="col-executor"><col class="col-motivo"></colgroup>
+      <thead><tr><th class="col-data">Data</th><th class="col-navio">Navio</th><th class="col-os">OS</th><th class="col-servico">Serviço</th>
+      <th class="col-cliente">Cliente</th><th class="col-resultado">Resultado</th><th class="col-executor">Executor</th><th class="col-motivo">Motivo</th></tr></thead>
       <tbody>${linhas || '<tr><td colspan="8">Nenhuma OS neste filtro.</td></tr>'}</tbody>
     </table>`;
   window.print();

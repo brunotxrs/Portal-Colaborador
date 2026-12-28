@@ -1,5 +1,6 @@
 import { exigirLogin, apiFetch } from "./auth.js";
 import { escapeHTML, formatarDataSomenteDia } from "./ui.js";
+import { periodoPontoDaData } from "./formatos.js";
 
 /* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
 async function chamarApi(caminho, opcoes = {}) {
@@ -84,8 +85,12 @@ window.addEventListener("DOMContentLoaded", async () => {
   if (mesParam && /^\d{4}-\d{2}$/.test(mesParam)) {
     [ano, mes] = mesParam.split("-").map(Number);
   } else {
-    ano = hoje.getFullYear();
-    mes = hoje.getMonth() + 1;
+    /* Sem ?mes=: cartao do periodo 26->25 que contem hoje
+       (28/12/2026 -> referencia 2027-01, nao dezembro). */
+    const referencia = periodoPontoDaData(hoje)?.referencia;
+    [ano, mes] = referencia
+      ? referencia.split("-").map(Number)
+      : [hoje.getFullYear(), hoje.getMonth() + 1];
   }
 
   await carregarDados(ano, mes);

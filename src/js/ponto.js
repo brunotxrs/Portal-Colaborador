@@ -1,5 +1,6 @@
 import { exigirLogin, apiFetch } from "./auth.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML, mostrarAvisoOperador, formatarDataSomenteDia } from "./ui.js";
+import { periodoPontoPorInicio, periodoPontoDaData, dataNoPeriodoPonto } from "./formatos.js";
 
 /* Chamada central (auth.js): 401 -> login, spinner, retry de rede. */
 async function chamarApi(caminho, opcoes = {}) {
@@ -102,10 +103,15 @@ window.addEventListener("DOMContentLoaded", async () => {
       "Você pode excluir seus próprios lançamentos na lixeira 🗑️. Precisa excluir outro dado? Fale com seu líder. 👷", { modulo: "Ponto" }), 800);
   }
 
-  const hoje = new Date();
-  const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
-  const filtroMesEl = document.getElementById("filtroMes");
-  if (filtroMesEl) filtroMesEl.value = mesAtual;
+  /* Padrao: periodo 26->25 que contem hoje (28/12/2026 abre em
+     26/12/2026 e fecha 25/01/2027), nao o mes calendario. */
+  const periodoAtual = periodoPontoDaData(new Date());
+  const filtroEl = document.getElementById("filtroPeriodoInicio");
+  if (filtroEl && periodoAtual) {
+    filtroEl.value = periodoAtual.inicio;
+    ultimoPeriodoInicioValido = periodoAtual.inicio;
+  }
+  atualizarTextoPeriodo();
 
   bind("btnJornada", "click", abrirModalJornada);
   bind("btnNovoLancamento", "click", abrirModalLancamento);
@@ -121,7 +127,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   bind("btnCancelarLancamento", "click", fecharModalLancamento);
   bind("btnSalvarLancamento", "click", salvarLancamento);
   bind("btnExcluirLancamento", "click", excluirLancamentoOrigem);
-  bind("filtroMes", "change", renderizarLista);
+  bind("filtroPeriodoInicio", "change", aoMudarFiltroPeriodo);
+  bind("historicoPeriodoInicio", "change", aoMudarHistoricoPeriodo);
   bind("btnVerEspelho", "click", abrirEspelho);
   bind("btnVerFreelance", "click", abrirFreelance);
   bind("lancAcaoExtra", "change", toggleRemanejar);
@@ -237,31 +244,24 @@ function _sanitizarData(valor, comHora = false) {
 
 function renderizarLista() {
   const container = document.getElementById("listaPonto");
-  const mesFiltro = document.getElementById("filtroMes")?.value;
+  const periodo = obterPeriodoSelecionado();
 
   if (!container) return;
 
-  if (!mesFiltro) {
-    container.innerHTML = `<p class="vazio">Selecione um mês para filtrar.</p>`;
+  if (!periodo) {
+    container.innerHTML = `<p class="vazio">Selecione o início do período (dia 26) para filtrar.</p>`;
     return;
   }
 
-  const [anoF, mesF] = mesFiltro.split("-").map(Number);
-
-  const filtrados = lancamentos.filter(l => {
-    const m = String(l.data || "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    if (!m) return false;
-    return Number(m[2]) === mesF && Number(m[3]) === anoF;
-  }).sort((a, b) => {
-    const parse = s => {
-      const [d, m, a] = String(s).split("/");
-      return new Date(Number(a), Number(m) - 1, Number(d)).getTime();
-    };
-    return parse(a.data) - parse(b.data);
-  });
+  /* Periodo 26->25, nao mes calendario: 26/12 entra no periodo que
+     fecha 25/01, e 26/01 ja e do periodo seguinte. Compara o texto
+     ISO data-somente-dia (fuso nunca tira um dia). */
+  const filtrados = lancamentos
+    .filter((l) => dataNoPeriodoPonto(l.dataISO, periodo))
+    .sort((a, b) => String(a.dataISO).localeCompare(String(b.dataISO)));
 
   if (filtrados.length === 0) {
-    container.innerHTML = `<p class="vazio">Nenhum lançamento neste mês.</p>`;
+    container.innerHTML = `<p class="vazio">Nenhum lançamento neste período (${isoParaBRPonto(periodo.inicio)} a ${isoParaBRPonto(periodo.fim)}).</p>`;
     return;
   }
 
@@ -545,15 +545,64 @@ function isoParaBR(iso) {
   return `${dia}/${mes}/${ano}`;
 }
 
+/* Filtro do Ponto por periodo 26->25: o seletor e o INICIO (so
+   vale dia 26) e a tela mostra o fim (25 do mes seguinte).
+   referencia = mes/ano do fim, p/ espelho (?mes=) e API
+   (periodoReferencia) seguirem no formato que ja esperam. */
+let ultimoPeriodoInicioValido = "";
+let ultimoHistoricoInicioValido = "";
+
 function obterPeriodoSelecionado() {
-  const mesFiltro = document.getElementById("filtroMes")?.value;
-  if (!/^\d{4}-\d{2}$/.test(String(mesFiltro || ""))) return null;
-  const [ano, mes] = mesFiltro.split("-").map(Number);
-  const inicio = new Date(ano, mes - 2, 26);
-  const fim = new Date(ano, mes - 1, 25);
-  const paraISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const referencia = `${ano}-${String(mes).padStart(2, "0")}-01`;
-  return { inicio: paraISO(inicio), fim: paraISO(fim), referencia };
+  return periodoPontoPorInicio(
+    document.getElementById("filtroPeriodoInicio")?.value);
+}
+
+function textoPeriodo(periodo) {
+  return periodo
+    ? `Período: ${isoParaBRPonto(periodo.inicio)} a ${isoParaBRPonto(periodo.fim)}`
+    : "";
+}
+
+function atualizarTextoPeriodo() {
+  const el = document.getElementById("periodoSelecionadoTexto");
+  if (el) el.textContent = textoPeriodo(obterPeriodoSelecionado());
+}
+
+function aoMudarFiltroPeriodo(evento) {
+  const periodo = periodoPontoPorInicio(evento.target.value);
+  if (!periodo) {
+    evento.target.value = ultimoPeriodoInicioValido;
+    atualizarTextoPeriodo();
+    return mostrarMensagem("mensagem",
+      "❌ Início inválido: o período do Ponto sempre começa no dia 26 "
+      + "(ex.: 26/12/2026 a 25/01/2027). Escolha um dia 26.", "erro");
+  }
+  ultimoPeriodoInicioValido = periodo.inicio;
+  atualizarTextoPeriodo();
+  renderizarLista();
+}
+
+function obterPeriodoHistorico() {
+  return periodoPontoPorInicio(
+    document.getElementById("historicoPeriodoInicio")?.value);
+}
+
+function atualizarTextoPeriodoHistorico() {
+  const el = document.getElementById("historicoPeriodoTexto");
+  if (el) el.textContent = textoPeriodo(obterPeriodoHistorico());
+}
+
+function aoMudarHistoricoPeriodo(evento) {
+  const periodo = periodoPontoPorInicio(evento.target.value);
+  if (!periodo) {
+    evento.target.value = ultimoHistoricoInicioValido;
+    atualizarTextoPeriodoHistorico();
+    return mostrarMensagem("mensagemHistorico",
+      "❌ Início inválido: o período do Ponto sempre começa no dia 26 "
+      + "(ex.: 26/12/2026 a 25/01/2027). Escolha um dia 26.", "erro");
+  }
+  ultimoHistoricoInicioValido = periodo.inicio;
+  atualizarTextoPeriodoHistorico();
 }
 
 function dataJaRecebeuRemanejamento(dataBR, ignorarOrigemId = null) {
@@ -595,7 +644,7 @@ function rotuloTipoDia(dataISO) {
 
 function validarDatasDaJornada(dataInicioISO, dataFimISO) {
   const periodo = obterPeriodoSelecionado();
-  if (!periodo) return "Selecione o mês do cartão antes de lançar o ponto.";
+  if (!periodo) return "Selecione o início do período (dia 26) antes de lançar o ponto.";
   if (dataInicioISO < periodo.inicio || dataInicioISO > periodo.fim ||
       dataFimISO < periodo.inicio || dataFimISO > periodo.fim) {
     return `A jornada precisa estar dentro do período do cartão (${isoParaBR(periodo.inicio)} a ${isoParaBR(periodo.fim)}).`;
@@ -874,7 +923,7 @@ function popularRemanejar() {
   validarDataSaida();
   const periodo = obterPeriodoSelecionado();
   if (!periodo) {
-    box.innerHTML = '<p class="vazio">Selecione o mês do cartão para listar os dias disponíveis.</p>';
+    box.innerHTML = '<p class="vazio">Selecione o início do período (dia 26) para listar os dias disponíveis.</p>';
     atualizarResumoRemanejamento();
     return;
   }
@@ -1084,9 +1133,14 @@ function atualizarResumoSelecaoRemanejamento(evento) {
 }
 
 function abrirEspelho() {
-  const mesFiltro = document.getElementById("filtroMes").value;
-  if (!mesFiltro) return mostrarMensagem("mensagem", "Selecione um mês primeiro.", "erro");
-  window.location.href = `./ponto-espelho.html?mes=${encodeURIComponent(mesFiltro)}`;
+  const periodo = obterPeriodoSelecionado();
+  if (!periodo) {
+    return mostrarMensagem("mensagem",
+      "Selecione o início do período (dia 26) primeiro.", "erro");
+  }
+  /* Espelho espera ?mes= do fim do periodo (25): 26/12/2026 a
+     25/01/2027 -> mes=2027-01, o mesmo cartao de sempre. */
+  window.location.href = `./ponto-espelho.html?mes=${encodeURIComponent(periodo.referencia)}`;
 }
 
 function abrirFreelance() {
@@ -1121,8 +1175,13 @@ async function excluirLancamentoOrigem() {
 }
 
 function abrirHistorico() {
-  const el = document.getElementById("historicoMes");
-  if (!el.value) el.value = document.getElementById("filtroMes")?.value || "";
+  const el = document.getElementById("historicoPeriodoInicio");
+  if (!periodoPontoPorInicio(el.value)) {
+    el.value = obterPeriodoSelecionado()?.inicio
+      || periodoPontoDaData(new Date())?.inicio || "";
+  }
+  ultimoHistoricoInicioValido = el.value;
+  atualizarTextoPeriodoHistorico();
   document.getElementById("modalHistorico").classList.remove("hidden");
   buscarHistorico();
 }
@@ -1130,7 +1189,7 @@ function abrirHistorico() {
    entrada/saida hora+dia, jornada/HE/total crus vindos da API
    (historico_cru). Nao usa P1/P2 nem extras distribuidas: remanejar,
    freelance e teto seguem valendo no cartao, nao aqui. */
-let historicoAtual = null; // { mes, itens, somaJornada, somaHe, somaTotal }
+let historicoAtual = null; // { periodo, itens, somaJornada, somaHe, somaTotal }
 
 function diaSemanaCurtoISO(iso) {
   const dias = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -1174,22 +1233,30 @@ function linhaHistoricoCru(l) {
 }
 
 async function buscarHistorico() {
-  const mes = document.getElementById("historicoMes").value;
+  const periodo = obterPeriodoHistorico();
   const box = document.getElementById("historicoConteudo");
-  if (!/^\d{4}-\d{2}$/.test(mes)) return mostrarMensagem("mensagemHistorico", "Selecione o mês/ano do histórico.", "erro");
+  if (!periodo) {
+    return mostrarMensagem("mensagemHistorico",
+      "Selecione o início do período (dia 26) do histórico.", "erro");
+  }
+  atualizarTextoPeriodoHistorico();
   try {
-    const res = await chamarApi(`/ponto/lancamentos?mes=${mes}`);
+    /* Periodo 26->25 na API e de novo na tela (API antiga ignorava
+       inicio/fim e devolvia tudo: o filtro local segura a folha). */
+    const res = await chamarApi(
+      `/ponto/lancamentos?inicio=${periodo.inicio}&fim=${periodo.fim}`);
     // Só o dia raiz (lancamento original): remanejado/freelance
     // gerado nao entra de novo no historico cru.
     const itens = (res.lancamentos || []).map(mapearLancamento)
+      .filter((l) => dataNoPeriodoPonto(l.dataISO, periodo))
       .filter((l) => !l.origemId && !/^remanejado/i.test(l.servicoNavio || ""))
       .sort((a, b) => String(a.dataISO).localeCompare(String(b.dataISO)))
       .map((l) => ({ lancamento: l, cru: linhaHistoricoCru(l) }));
     const somaJornada = itens.reduce((t, i) => t + i.cru.jornada, 0);
     const somaHe = itens.reduce((t, i) => t + i.cru.he, 0);
     const somaTotal = itens.reduce((t, i) => t + i.cru.total, 0);
-    historicoAtual = { mes, itens, somaJornada, somaHe, somaTotal };
-    if (!itens.length) { box.innerHTML = "<p class=\"vazio\">Nenhum lançamento neste período.</p>"; return; }
+    historicoAtual = { periodo, itens, somaJornada, somaHe, somaTotal };
+    if (!itens.length) { box.innerHTML = `<p class="vazio">Nenhum lançamento neste período (${isoParaBRPonto(periodo.inicio)} a ${isoParaBRPonto(periodo.fim)}).</p>`; return; }
     const linhas = itens.map(({ lancamento: l, cru }) => {
       const dias = cru.multiDia && cru.diasAtravessados.length
         ? `<small class="historico-dias">Atravessa ${cru.diasAtravessados
@@ -1223,35 +1290,38 @@ async function buscarHistorico() {
 /* PDF do historico cru: folha A4 clara (impressao sempre clara,
    mesmo no tema noturno), entrada/saida hora+dia por lancamento. */
 async function imprimirHistorico() {
-  const mes = document.getElementById("historicoMes").value;
-  if (!/^\d{4}-\d{2}$/.test(mes)) {
-    return mostrarMensagem("mensagemHistorico", "Selecione o mês/ano do histórico.", "erro");
+  const periodo = obterPeriodoHistorico();
+  if (!periodo) {
+    return mostrarMensagem("mensagemHistorico",
+      "Selecione o início do período (dia 26) do histórico.", "erro");
   }
-  if (!historicoAtual || historicoAtual.mes !== mes) await buscarHistorico();
+  if (!historicoAtual || historicoAtual.periodo?.inicio !== periodo.inicio) {
+    await buscarHistorico();
+  }
   if (!historicoAtual || !historicoAtual.itens.length) {
     return mostrarMensagem("mensagemHistorico",
       "Nenhum lançamento neste período para gerar o PDF.", "erro");
   }
   const { itens, somaJornada, somaHe, somaTotal } = historicoAtual;
-  const [ano, mesNum] = mes.split("-");
   const linhas = itens.map(({ lancamento: l, cru }) => `<tr>
-      <td>${escapeHTML(cru.entradaHora || "—")}<br>${escapeHTML(isoParaBRPonto(cru.entradaISO))}</td>
-      <td>${escapeHTML(cru.saidaHora || "—")}<br>${escapeHTML(isoParaBRPonto(cru.saidaISO))}${cru.multiDia ? "<br>multi-dia" : ""}</td>
-      <td>${escapeHTML(l.servicoNavio || "Sem navio informado")}<br><em>${cru.fonte === "legado" ? "registro legado" : "lançamento original"}</em>${cru.multiDia && cru.diasAtravessados.length ? `<br>Atravessa ${cru.diasAtravessados.map((d) => escapeHTML(isoParaBRPonto(d))).join(" → ")}` : ""}</td>
-      <td>${fmtMinutosPonto(cru.jornada)}h</td>
-      <td>${fmtMinutosPonto(cru.he)}h</td>
-      <td><strong>${fmtMinutosPonto(cru.total)}h</strong></td>
+      <td class="col-hora-dia">${escapeHTML(cru.entradaHora || "—")}<br>${escapeHTML(isoParaBRPonto(cru.entradaISO))}</td>
+      <td class="col-hora-dia">${escapeHTML(cru.saidaHora || "—")}<br>${escapeHTML(isoParaBRPonto(cru.saidaISO))}${cru.multiDia ? "<br>multi-dia" : ""}</td>
+      <td class="col-servico">${escapeHTML(l.servicoNavio || "Sem navio informado")}<br><em>${cru.fonte === "legado" ? "registro legado" : "lançamento original"}</em>${cru.multiDia && cru.diasAtravessados.length ? `<br>Atravessa ${cru.diasAtravessados.map((d) => escapeHTML(isoParaBRPonto(d))).join(" → ")}` : ""}</td>
+      <td class="col-numero">${fmtMinutosPonto(cru.jornada)}h</td>
+      <td class="col-numero">${fmtMinutosPonto(cru.he)}h</td>
+      <td class="col-numero"><strong>${fmtMinutosPonto(cru.total)}h</strong></td>
     </tr>`).join("");
   document.getElementById("historicoPontoPrint").innerHTML = `
     <h1>⏰ Controle de Ponto — Histórico do lançamento original</h1>
-    <p>Colaborador: ${escapeHTML(colaboradorAtual?.nome || "—")} · Matrícula: ${escapeHTML(colaboradorAtual?.codigo || "—")} · Período: ${escapeHTML(mesNum)}/${escapeHTML(ano)} · Emitido em ${escapeHTML(new Date().toLocaleString("pt-BR"))}</p>
+    <p>Colaborador: ${escapeHTML(colaboradorAtual?.nome || "—")} · Matrícula: ${escapeHTML(colaboradorAtual?.codigo || "—")} · Período: ${escapeHTML(isoParaBRPonto(periodo.inicio))} a ${escapeHTML(isoParaBRPonto(periodo.fim))} · Emitido em ${escapeHTML(new Date().toLocaleString("pt-BR"))}</p>
     <p>Lançamento cru do colaborador (entrada/saída com hora e dia), sem a distribuição do cartão (P1/P2, teto, remanejamento e freelance seguem nas suas telas).</p>
-    <table>
-      <thead><tr><th>ENTRADA</th><th>SAÍDA</th><th>SERVIÇO / NAVIO</th><th>JORNADA</th><th>H. EXTRAS</th><th>TOTAL</th></tr></thead>
+    <table class="tabela-historico-ponto-print">
+      <colgroup><col class="col-hora-dia"><col class="col-hora-dia"><col class="col-servico"><col class="col-numero"><col class="col-numero"><col class="col-numero"></colgroup>
+      <thead><tr><th class="col-hora-dia">ENTRADA</th><th class="col-hora-dia">SAÍDA</th><th class="col-servico">SERVIÇO / NAVIO</th><th class="col-numero">JORNADA</th><th class="col-numero">H. EXTRAS</th><th class="col-numero">TOTAL</th></tr></thead>
       <tbody>${linhas}</tbody>
       <tfoot><tr><td colspan="3">TOTAL DO PERÍODO (${itens.length} lançamento(s))</td>
-        <td>${fmtMinutosPonto(somaJornada)}h</td><td>${fmtMinutosPonto(somaHe)}h</td>
-        <td><strong>${fmtMinutosPonto(somaTotal)}h</strong></td></tr></tfoot>
+        <td class="col-numero">${fmtMinutosPonto(somaJornada)}h</td><td class="col-numero">${fmtMinutosPonto(somaHe)}h</td>
+        <td class="col-numero"><strong>${fmtMinutosPonto(somaTotal)}h</strong></td></tr></tfoot>
     </table>`;
   window.print();
 }

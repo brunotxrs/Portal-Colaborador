@@ -81,23 +81,54 @@ textarea { font-family: monospace; }
 .resultado-molde.atendido { color: var(--verde); }
 .resultado-molde.nao_atendido { color: var(--vermelho); }
 
-/* PDF do historico (item 8): so a folha do filtro imprime */
+/* PDF do historico (item 8): so a folha do filtro imprime.
+   A4 RETRATO claro (mesmo no noturno) e coluna sem quebrar/
+   cortar: a tabela do historico (8 colunas) tem largura fixa
+   por coluna somando 100% e fonte menor; performance (5
+   colunas, mesma folha) segue no layout dela. */
 #historicoPrint { display: none; }
-@page { size: A4 portrait; margin: 12mm; }
 @media print {
-  body { padding: 0; background: #fff; }
-  .wrapper, portal-footer, .modal-overlay { display: none !important; }
-  #historicoPrint { display: block; color: #111; font-family: Arial, sans-serif; }
-  #historicoPrint h1 { font-size: 15pt; margin-bottom: 4mm; }
-  #historicoPrint p { font-size: 10pt; margin-bottom: 3mm; }
-  #historicoPrint table { width: 100%; border-collapse: collapse; font-size: 9pt; }
-  #historicoPrint th, #historicoPrint td {
-    border: 1px solid #999; padding: 1.5mm 2mm; text-align: left;
-    vertical-align: top; overflow-wrap: anywhere;
+  @page { size: A4 portrait; margin: 10mm; }
+  html[data-tema="escuro"] body, body {
+    padding: 0; background: #fff !important; color: #111 !important;
   }
-  #historicoPrint th { background: #d9d9d9; }
+  .wrapper, portal-footer, .modal-overlay, .mensagem { display: none !important; }
+  #historicoPrint {
+    display: block; color: #111 !important; background: #fff;
+    font-family: Arial, sans-serif;
+  }
+  #historicoPrint h1 { font-size: 14pt; margin: 0 0 3mm; color: #111 !important; }
+  #historicoPrint p { font-size: 9.5pt; margin: 0 0 2.5mm; color: #111 !important; }
+  #historicoPrint p strong { color: #111 !important; }
+  #historicoPrint table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+  #historicoPrint .tabela-historico-daily-print {
+    table-layout: fixed; font-size: 7.8pt;
+  }
+  #historicoPrint col.col-data { width: 11%; }
+  #historicoPrint col.col-navio { width: 17%; }
+  #historicoPrint col.col-os { width: 11%; }
+  #historicoPrint col.col-servico { width: 16%; }
+  #historicoPrint col.col-cliente { width: 13%; }
+  #historicoPrint col.col-resultado { width: 12%; }
+  #historicoPrint col.col-executor { width: 10%; }
+  #historicoPrint col.col-motivo { width: 10%; }
+  #historicoPrint th, #historicoPrint td {
+    border: 1px solid #999; padding: 1.1mm 1.3mm; text-align: left;
+    vertical-align: top; overflow-wrap: break-word; word-break: normal;
+    color: #111 !important; background: #fff;
+  }
+  #historicoPrint .tabela-historico-daily-print td.col-data {
+    white-space: nowrap; text-align: center;
+  }
+  #historicoPrint .tabela-historico-daily-print td.col-resultado {
+    text-align: center;
+  }
+  #historicoPrint th {
+    background: #d9e6f7 !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
   #historicoPrint thead { display: table-header-group; }
-  #historicoPrint tr { page-break-inside: avoid; }
+  #historicoPrint tr { page-break-inside: avoid; break-inside: avoid; }
 }
 
 .btn-whatsapp { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; }
@@ -130,7 +161,10 @@ textarea { font-family: monospace; }
 @media print {
   #historicoPrint .tabela-performance th.col-centro,
   #historicoPrint .tabela-performance td.col-centro { text-align: center; }
-  #historicoPrint .tabela-performance tfoot td { font-weight: 700; background: #eef4fe; }
+  #historicoPrint .tabela-performance tfoot td {
+    font-weight: 700; background: #eef4fe !important; color: #111 !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
 }
 
 /* Performance: Total geral legivel claro/noturno + grafico leve */

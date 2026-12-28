@@ -15,13 +15,22 @@
   <div class="wrapper">
     <div class="container">
       <div class="topo-modulo">
-        <h1>🦺 Estoque de EPI</h1>
-        <p class="subtitle">Consulta pública de estoque — somente leitura, sempre atualizado</p>
+        <div class="topo-texto">
+          <h1 id="tituloEstoque">🦺 Estoque de EPI</h1>
+          <p class="subtitle">Consulta pública de estoque — somente leitura, sempre atualizado</p>
+        </div>
+        <button type="button" class="btn-imprimir" id="btnImprimirEstoque" disabled
+          title="Imprimir ou salvar em PDF (A4 retrato)">🖨️ Imprimir</button>
       </div>
       <div id="mensagem" class="mensagem"></div>
       <p id="atualizadoEm" class="ajuda"></p>
       <div class="tabela-wrap">
         <table class="tabela-estoque">
+          <colgroup>
+            <col class="col-codigo"><col class="col-epi"><col class="col-ca">
+            <col class="col-numero"><col class="col-numero"><col class="col-numero">
+            <col class="col-status">
+          </colgroup>
           <thead><tr><th>Código</th><th>EPI</th><th>CA</th><th class="col-centro">Retirados</th><th class="col-centro">Devoluções</th><th class="col-centro">Estoque atual</th><th>Status</th></tr></thead>
           <tbody id="corpoEstoque"><tr><td colspan="7">Carregando...</td></tr></tbody>
         </table>

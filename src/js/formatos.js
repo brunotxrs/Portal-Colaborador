@@ -64,3 +64,58 @@ export function formatarEquivalenciaMinutos(valor) {
   if (resto === 0) return horas === 1 ? "1 hora" : `${horas} horas`;
   return `${horas}h${String(resto).padStart(2, "0")}`;
 }
+
+/* Periodo do Ponto/cartao: sempre comeca no dia 26 e termina no
+   dia 25 do mes seguinte (26/12/2026 a 25/01/2027 na virada de
+   ano). Conta so com os pedacos do texto ISO, sem Date/fuso, p/
+   data-somente-dia nunca cair um dia antes. "referencia" e o
+   mes/ano do fim (dia 25): e o que espelho e API ja esperam em
+   ?mes=/periodoReferencia. Inicio fora do dia 26 -> null. */
+export function periodoPontoPorInicio(inicioISO) {
+  const m = String(inicioISO || "").trim().match(/^(\d{4})-(\d{2})-26$/);
+  if (!m) return null;
+  const ano = Number(m[1]);
+  const mes = Number(m[2]);
+  if (mes < 1 || mes > 12) return null;
+  const anoFim = mes === 12 ? ano + 1 : ano;
+  const mesFim = mes === 12 ? 1 : mes + 1;
+  const mmFim = String(mesFim).padStart(2, "0");
+  return {
+    inicio: `${m[1]}-${m[2]}-26`,
+    fim: `${anoFim}-${mmFim}-25`,
+    referencia: `${anoFim}-${mmFim}`,
+  };
+}
+
+/* Periodo 26->25 que contem a data: dia >= 26 abre periodo novo
+   no proprio mes; dia <= 25 pertence ao periodo aberto no mes
+   anterior (janeiro -> inicio 26/12 do ano anterior). Aceita
+   texto ISO data-somente-dia ou Date (componentes locais). */
+export function periodoPontoDaData(data) {
+  let ano; let mes; let dia;
+  if (data instanceof Date) {
+    if (Number.isNaN(data.getTime())) return null;
+    ano = data.getFullYear(); mes = data.getMonth() + 1; dia = data.getDate();
+  } else {
+    const m = String(data || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    ano = Number(m[1]); mes = Number(m[2]); dia = Number(m[3]);
+    if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+  }
+  let anoInicio = ano; let mesInicio = mes;
+  if (dia < 26) {
+    mesInicio = mes === 1 ? 12 : mes - 1;
+    anoInicio = mes === 1 ? ano - 1 : ano;
+  }
+  return periodoPontoPorInicio(
+    `${anoInicio}-${String(mesInicio).padStart(2, "0")}-26`);
+}
+
+/* Lancamento dentro do periodo, comparando o texto ISO
+   data-somente-dia (nunca o mes calendario). */
+export function dataNoPeriodoPonto(dataISO, periodo) {
+  if (!periodo) return false;
+  const data = String(dataISO || "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(data)
+    && data >= periodo.inicio && data <= periodo.fim;
+}

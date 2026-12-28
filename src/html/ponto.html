@@ -46,8 +46,9 @@
         </div>
 
         <div class="filtro-periodo">
-          <label for="filtroMes">Filtrar por mês:</label>
-          <input type="month" id="filtroMes">
+          <label for="filtroPeriodoInicio">Início do período (dia 26):</label>
+          <input type="date" id="filtroPeriodoInicio">
+          <span class="periodo-selecionado" id="periodoSelecionadoTexto" aria-live="polite"></span>
         </div>
 
         <div id="listaPonto" class="lista-ponto">
@@ -85,8 +86,9 @@
       <div class="modal-box">
         <h3>🗂️ Histórico por período</h3>
         <p class="modal-sub">Lançamento original (cru): entrada e saída com hora e dia, jornada, horas extras e total — sem a distribuição do cartão.</p>
-        <label for="historicoMes">Mês/ano</label>
-        <input type="month" id="historicoMes">
+        <label for="historicoPeriodoInicio">Início do período (dia 26)</label>
+        <input type="date" id="historicoPeriodoInicio">
+        <p class="ajuda periodo-selecionado" id="historicoPeriodoTexto" aria-live="polite"></p>
         <div id="historicoConteudo" class="historico-conteudo"></div>
         <div id="mensagemHistorico" class="mensagem"></div>
         <div class="modal-acoes">
