@@ -39,11 +39,18 @@ function rotuloStatus(status) {
 function textoAlerta(resumo) {
   const criticos = resumo?.criticos || 0;
   const zerados = resumo?.zerados || 0;
-  if (!criticos && !zerados) return null;
+  const total = resumo?.total || 0;
+  const ok = resumo?.ok ?? Math.max(total - criticos - zerados, 0);
+  if (!total) return null;
+  if (!criticos && !zerados) {
+    return { texto: `✅ ${ok} OK — nenhum item crítico`, zerado: false, ok: true };
+  }
+  /* Fecha a conta na tela: zerados + criticos + OK = itens cadastrados. */
   const partes = [];
-  if (zerados) partes.push(`${zerados} EPI(s) zerado(s)`);
-  if (criticos) partes.push(`${criticos} EPI(s) em estoque crítico`);
-  return { texto: `⚠️ ${partes.join(" e ")}`, zerado: zerados > 0 };
+  if (zerados) partes.push(`${zerados} zerado(s)`);
+  if (criticos) partes.push(`${criticos} crítico(s)`);
+  partes.push(`${ok} OK`);
+  return { texto: `⚠️ ${partes.join(", ")}`, zerado: zerados > 0, ok: false };
 }
 
 function mostrarPainel(usuario) {
@@ -85,10 +92,10 @@ async function carregarBases() {
       return `<button type="button" class="base-card" data-base-id="${escapeHTML(base.id)}">
         <span class="base-card-codigo">🏢 ${escapeHTML(base.codigo)}</span>
         <span class="base-card-nome">${escapeHTML(base.nome || "")}</span>
-        <span class="base-card-total">🦺 ${base.resumo?.total ?? 0} EPI(s) no estoque</span>
+        <span class="base-card-total">🦺 ${base.resumo?.total ?? 0} itens cadastrados</span>
         ${alerta
-          ? `<span class="alerta-critico${alerta.zerado ? " zerado" : ""}">${escapeHTML(alerta.texto)}</span>`
-          : '<span class="alerta-ok">✅ Estoque sem item crítico</span>'}
+          ? `<span class="${alerta.ok ? "alerta-ok" : `alerta-critico${alerta.zerado ? " zerado" : ""}`}">${escapeHTML(alerta.texto)}</span>`
+          : '<span class="alerta-ok">Sem itens cadastrados</span>'}
       </button>`;
     }).join("");
     lista.querySelectorAll("[data-base-id]").forEach((card) => {

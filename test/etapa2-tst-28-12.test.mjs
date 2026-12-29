@@ -44,7 +44,7 @@ test("cards das bases com alerta critico e detalhe somente leitura", () => {
   assert.ok(html.includes('id="btnImprimirTst"'));
   assert.ok(js.includes('apiFetch("/tst/bases"'));
   assert.ok(js.includes("alerta-critico"));
-  assert.ok(js.includes("estoque crítico"));
+  assert.ok(js.includes("crítico(s)"));
   assert.ok(js.includes("`/tst/bases/${baseAtual.id}/epi`"));
   assert.ok(js.includes("`/tst/bases/${baseAtual.id}/movimentacoes?"));
   assert.ok(js.includes("`/tst/bases/${baseAtual.id}/colaboradores`"));
@@ -102,13 +102,13 @@ test("Master cria TST como lider, sem direcionar bases (ve todas)", () => {
   assert.ok(js.includes('method: "DELETE"'));
 });
 
-test("manual e tour do TST; service worker v15 com a tela nova", () => {
+test("manual e tour do TST; service worker v16 com a tela nova", () => {
   const ui = ler("src/js/ui.js");
   assert.ok(ui.includes("PASSOS_TOUR_TST"));
   assert.ok(ui.includes('"manual-tst.pdf"'));
   assert.ok(existsSync(new URL("../src/assets/doc/manual-tst.pdf", import.meta.url)));
   const sw = ler("service-worker.js");
-  assert.ok(sw.includes('"portal-shell-v15"'));
+  assert.ok(sw.includes('"portal-shell-v16"'));
   for (const arquivo of ["./src/html/tst.html", "./src/css/tst.css",
     "./src/js/tst.js", "./src/assets/doc/manual-tst.pdf"]) {
     assert.ok(sw.includes(`"${arquivo}"`), arquivo);

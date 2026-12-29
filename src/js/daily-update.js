@@ -956,6 +956,14 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("btnImportarProgramacao").addEventListener("click", importarProgramacaoArquivo);
   $("btnProgramacaoTexto").addEventListener("click", importarProgramacaoTexto);
   $("btnImportarTexto").addEventListener("click", importarTexto);
+  /* Buscas de line-up publico por regiao: so a base dona da fonte
+     ve os botoes (Ageo/PROA = Itacoatiara). Nova regiao = nova
+     entrada neste mapa + fonte na API. */
+  const FONTES_LINEUP_POR_BASE = { "EQT-ITA": ["ageo", "proa"] };
+  const baseAtual = String(colaboradorAtual.base || colaboradorAtual.baseCodigo || "").toUpperCase();
+  if ((FONTES_LINEUP_POR_BASE[baseAtual] || []).length) {
+    $("buscasLineupPublico")?.classList.remove("hidden");
+  }
   $("btnBuscarLineupAgeo").addEventListener("click", buscarLineupAgeo);
   $("btnBuscarManobrasProa").addEventListener("click", buscarManobrasProa);
   $("btnGerar").addEventListener("click", gerar);

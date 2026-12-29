@@ -2,6 +2,9 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
+  <script>/* Tema antes da 1a pintura (sem flash claro): mesma chave/regra do tema.js */
+(function(){try{var p=localStorage.getItem("portalTema");if(["claro","escuro","sistema"].indexOf(p)<0)p="sistema";var imp=/ponto-espelho|ponto-freelance|rpc-relatorio/.test(location.pathname);var e=imp?"claro":(p==="sistema"?(matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro"):p);var d=document.documentElement;d.dataset.tema=e;d.style.colorScheme=e==="escuro"?"dark":"light";d.style.background=e==="escuro"?"#0d1526":"#eef2f8";}catch(_){}})();
+</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- Favicons modernos (PNG) -->

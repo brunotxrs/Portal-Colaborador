@@ -39,4 +39,8 @@ export function ligarSeletorTema() {
   aplicarTema();
 }
 consultaSistema.addEventListener?.("change", aplicarTema);
+/* Impressao: folha clara vem so do @media print; nenhum handler
+   troca o tema da tela. Ao fechar/cancelar, reaplica o tema salvo
+   pra tela atras da previa continuar como estava (noturno). */
+window.addEventListener?.("afterprint", aplicarTema);
 aplicarTema();
