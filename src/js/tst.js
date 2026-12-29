@@ -9,7 +9,10 @@ import {
   mostrarMensagem, limparMensagem, renderizarPerfil, escapeHTML,
   iniciarTourSeNecessario, abrirModoDeUso, refazerTour,
   formatarDataSomenteDia, hojeLocalISO, limparAvisosAutenticados,
+  enfileirarAvisoAutenticado, fecharAlertaPorId,
 } from "./ui.js";
+import { dataSomenteDiaISO } from "./formatos.js";
+import { ligarCardNotificacoes } from "./notificacoes-card.js";
 
 /* Area TST (etapa 2): login proprio SEM campo Base/Unidade,
    cards de todas as bases e consulta somente leitura de EPI
@@ -18,6 +21,10 @@ import {
    lider/colaborador no mesmo aparelho. */
 
 let baseAtual = null;
+let basesTst = [];
+let usuarioAtualTst = null;
+let destaqueMovimento = null;
+let avisoMovimentoVerificado = false;
 let codigoPrimeiroAcesso = null;
 let codigoAtivacaoLink = "";
 
@@ -40,18 +47,25 @@ function textoAlerta(resumo) {
 }
 
 function mostrarPainel(usuario) {
+  usuarioAtualTst = usuario;
   $("telaLoginTst").classList.add("hidden");
   $("painelTst").classList.remove("hidden");
   renderizarPerfil({ ...usuario, foto: usuario.foto || usuario.fotoUrl });
   carregarBases();
   iniciarTourSeNecessario();
+  verificarMovimentosNovos();
 }
 
 function mostrarLogin() {
   $("painelTst").classList.add("hidden");
   $("telaLoginTst").classList.remove("hidden");
   $("btnImprimirTst").classList.add("hidden");
+  $("modalMensagemTst").classList.add("hidden");
   baseAtual = null;
+  basesTst = [];
+  usuarioAtualTst = null;
+  destaqueMovimento = null;
+  avisoMovimentoVerificado = false;
 }
 
 async function carregarBases() {
@@ -60,6 +74,7 @@ async function carregarBases() {
   try {
     const dados = await apiFetch("/tst/bases", { semSpinner: true });
     const bases = Array.isArray(dados.bases) ? dados.bases : [];
+    basesTst = bases;
     if (!bases.length) {
       lista.innerHTML = '<p class="estado-lista">Nenhuma base cadastrada ainda. '
         + "Assim que uma base for criada, ela aparece aqui automaticamente.</p>";
@@ -97,8 +112,9 @@ function periodoPadrao() {
   return { inicio: `${hoje.slice(0, 8)}01`, fim: hoje };
 }
 
-async function abrirBase(base) {
+async function abrirBase(base, destaque = null) {
   baseAtual = base;
+  destaqueMovimento = destaque;
   $("secaoBasesTst").classList.add("hidden");
   $("secaoBaseDetalhe").classList.remove("hidden");
   $("btnImprimirTst").classList.remove("hidden");
@@ -107,13 +123,20 @@ async function abrirBase(base) {
   $("subtituloBaseTst").textContent =
     `${base.nome || base.codigo} · somente leitura · devolução é EPI usado e não volta para o estoque`;
   const periodo = periodoPadrao();
-  $("filtroInicioTst").value = periodo.inicio;
-  $("filtroFimTst").value = periodo.fim;
-  $("filtroTipoTst").value = "";
+  // Vindo do aviso de movimento: ja abre filtrado no dia/tipo.
+  $("filtroInicioTst").value = destaque?.dia || periodo.inicio;
+  $("filtroFimTst").value = destaque?.dia || periodo.fim;
+  $("filtroTipoTst").value = destaque
+    ? (destaque.tipo === "DEVOLUCAO" ? "Devolucao" : "Retirada") : "";
   await Promise.all([carregarEstoque(), carregarColaboradores()]);
   await carregarMovimentacoes();
   $("btnImprimirTst").disabled = false;
-  $("btnVoltarBases").focus();
+  const linhaDestaque = document.querySelector(".linha-destaque-movimento");
+  if (destaque && linhaDestaque) {
+    linhaDestaque.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else {
+    $("btnVoltarBases").focus();
+  }
 }
 
 async function carregarEstoque() {
@@ -194,11 +217,17 @@ async function carregarMovimentacoes() {
       `/tst/bases/${baseAtual.id}/movimentacoes?${params.toString()}`,
       { semSpinner: true });
     const movs = Array.isArray(dados.movimentacoes) ? dados.movimentacoes : [];
-    corpo.innerHTML = movs.length ? movs.map((mov) => `<tr>
+    const ehDestaque = (mov) => Boolean(destaqueMovimento)
+      && dataSomenteDiaISO(mov.data) === destaqueMovimento.dia
+      && String(mov.tipo || "").toUpperCase().startsWith(
+        destaqueMovimento.tipo === "DEVOLUCAO" ? "DEVOL" : "RETIR");
+    corpo.innerHTML = movs.length ? movs.map((mov) => `<tr${ehDestaque(mov)
+        ? ' class="linha-destaque-movimento"' : ""}>
         <td>${escapeHTML(formatarDataSomenteDia(mov.data))}</td>
         <td>${escapeHTML(mov.colaborador?.nome || "—")}${mov.colaborador?.codigo
           ? ` (${escapeHTML(mov.colaborador.codigo)})` : ""}</td>
-        <td>${mov.tipo === "Devolucao" ? "🟢 Devolução" : "🔴 Retirada"}</td>
+        <td>${mov.tipo === "Devolucao" ? "🟢 Devolução" : "🔴 Retirada"}${ehDestaque(mov)
+          ? '<span class="selo-novo-movimento">🆕 novo</span>' : ""}</td>
         <td>${escapeHTML(mov.epi?.codigo || "")} — ${escapeHTML(mov.epi?.nome || "")}</td>
         <td>${escapeHTML(mov.epi?.ca || "-")}</td>
         <td class="col-centro"><strong>${mov.quantidade ?? 0}</strong></td>
@@ -221,6 +250,177 @@ async function carregarMovimentacoes() {
     corpo.innerHTML = `<tr><td colspan="6">Não foi possível carregar as movimentações: ${escapeHTML(err.message)}</td></tr>`;
     mostrarMensagem("mensagemTst",
       "❌ Não foi possível carregar as movimentações: " + err.message, "erro");
+  }
+}
+
+
+/* ===== Aviso de movimento novo de EPI (lista 29/12/2026) =====
+   GET /tst/movimentos-novos -> {grupos:[{baseId,baseCodigo,
+   baseNome,tipo,quantidade,dia,ultimoId}],total}; fechar no X
+   ou clicar num grupo marca visto (POST /tst/movimentos-vistos
+   {}). Bonequinho operador/operadora conforme o sexo do TST,
+   na fila de alertas do ui.js (15s visivel / 30s oculto em
+   loop ate o X, depois do tour, nunca na tela de login).
+   Sem movimento novo, nada aparece. */
+function rotuloGrupoMovimento(grupo) {
+  const qtd = Number(grupo.quantidade) || 0;
+  const tipo = grupo.tipo === "DEVOLUCAO"
+    ? (qtd === 1 ? "Devolução" : "Devoluções")
+    : (qtd === 1 ? "Retirada" : "Retiradas");
+  const base = grupo.baseCodigo || grupo.baseNome || "—";
+  return `Houve um movimento na Base ${base} — ${qtd} ${tipo}`;
+}
+
+async function marcarMovimentosVistos() {
+  try {
+    await apiFetch("/tst/movimentos-vistos",
+      { method: "POST", body: "{}", semSpinner: true, semRetry: true });
+  } catch (err) {
+    if (!err.sessaoExpirada) {
+      mostrarMensagem("mensagemTst",
+        "❌ Não foi possível marcar o aviso como visto: " + err.message
+        + " Ele pode reaparecer no próximo acesso.", "erro");
+    }
+  }
+}
+
+async function verificarMovimentosNovos() {
+  if (avisoMovimentoVerificado) return;
+  avisoMovimentoVerificado = true;
+  let grupos = [];
+  try {
+    const dados = await apiFetch("/tst/movimentos-novos", { semSpinner: true });
+    grupos = (Array.isArray(dados.grupos) ? dados.grupos : [])
+      .filter((g) => g && g.baseId && Number(g.quantidade) > 0
+        && /^\d{4}-\d{2}-\d{2}$/.test(String(g.dia || ""))
+        && ["RETIRADA", "DEVOLUCAO"].includes(g.tipo));
+  } catch {
+    return; // aviso e complementar: sem ele, a tela segue normal
+  }
+  if (!grupos.length || !usuarioAtualTst) return;
+  const sexo = String(usuarioAtualTst.sexo
+    || obterSessaoTst()?.sexo || "").toUpperCase();
+  const aviso = document.createElement("div");
+  aviso.id = "avisoMovimentoTst";
+  aviso.className = "aviso-movimento-tst";
+  aviso.setAttribute("role", "alert");
+  aviso.innerHTML = `<div class="balao-movimento-tst">
+      <button type="button" class="alerta-fechar" data-fechar-alerta
+        aria-label="Fechar aviso de movimento de EPI" title="Fechar aviso">❌</button>
+      <p class="titulo-movimento-tst">🦺 Movimento de EPI novo</p>
+      ${grupos.map((grupo, i) => `<button type="button" class="grupo-movimento-tst"
+          data-grupo-movimento="${i}">${escapeHTML(rotuloGrupoMovimento(grupo))}
+          <br><small>${escapeHTML(formatarDataSomenteDia(grupo.dia))}
+          · toque para ver na base</small></button>`).join("")}
+    </div>
+    <div class="bonequinho"><img src="../assets/img/operador${sexo === "FEMININO" ? "a" : ""}-mao-levantada.webp"
+      alt="Operador(a) avisando" width="84" height="84"
+      style="object-fit:contain;display:block;background:transparent"></div>`;
+  let vistoMarcado = false;
+  const marcarUmaVez = () => {
+    if (vistoMarcado) return;
+    vistoMarcado = true;
+    marcarMovimentosVistos();
+  };
+  aviso.querySelectorAll("[data-grupo-movimento]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const grupo = grupos[Number(btn.dataset.grupoMovimento)];
+      fecharAlertaPorId("tst-movimentos-novos");
+      marcarUmaVez();
+      const base = basesTst.find((b) => String(b.id) === String(grupo.baseId))
+        || { id: grupo.baseId, codigo: grupo.baseCodigo, nome: grupo.baseNome };
+      abrirBase(base, { dia: grupo.dia, tipo: grupo.tipo });
+    });
+  });
+  enfileirarAvisoAutenticado({
+    id: "tst-movimentos-novos",
+    elemento: aviso,
+    aoFechar: (peloX) => { if (peloX) marcarUmaVez(); },
+  });
+}
+
+/* ===== Enviar mensagem (engrenagem): lider da base/desenvolvedor =====
+   POST /tst/mensagens {destino, baseId (so p/ lider), assunto, texto} */
+function atualizarDestinoMensagemTst() {
+  const destino = $("destinoMensagemTst").value;
+  $("grupoBaseMensagemTst").classList.toggle("hidden", destino !== "LIDER");
+}
+
+async function popularBasesMensagemTst() {
+  const select = $("baseMensagemTst");
+  const selecionada = select.value || (baseAtual ? String(baseAtual.id) : "");
+  if (!basesTst.length) {
+    try {
+      const dados = await apiFetch("/tst/bases", { semSpinner: true });
+      basesTst = Array.isArray(dados.bases) ? dados.bases : [];
+    } catch (err) {
+      if (!err.sessaoExpirada) {
+        mostrarMensagem("mensagemMensagemTst",
+          "❌ Não foi possível carregar as bases: " + err.message, "erro");
+      }
+    }
+  }
+  select.innerHTML = '<option value="">Selecione a base</option>'
+    + basesTst.map((base) => `<option value="${escapeHTML(base.id)}">`
+      + `${escapeHTML(base.codigo)}${base.nome ? ` — ${escapeHTML(base.nome)}` : ""}</option>`).join("");
+  if (selecionada) select.value = selecionada;
+}
+
+async function abrirModalMensagemTst() {
+  $("modalMenuTst").classList.add("hidden");
+  atualizarDestinoMensagemTst();
+  $("modalMensagemTst").classList.remove("hidden");
+  await popularBasesMensagemTst();
+  $("assuntoMensagemTst").focus();
+}
+
+function fecharModalMensagemTst() {
+  $("modalMensagemTst").classList.add("hidden");
+}
+
+async function enviarMensagemTst() {
+  const destino = $("destinoMensagemTst").value;
+  const baseId = $("baseMensagemTst").value;
+  const assunto = $("assuntoMensagemTst").value.trim();
+  const texto = $("textoMensagemTst").value.trim();
+  if (destino === "LIDER" && !baseId) {
+    return mostrarMensagem("mensagemMensagemTst",
+      "Selecione a base do líder que vai receber a mensagem.", "erro");
+  }
+  if (assunto.length < 3 || texto.length < 3) {
+    return mostrarMensagem("mensagemMensagemTst",
+      "Preencha assunto e mensagem para enviar.", "erro");
+  }
+  const btn = $("btnEnviarMensagemConfirmarTst");
+  btn.disabled = true;
+  btn.textContent = "Enviando...";
+  try {
+    await apiFetch("/tst/mensagens", {
+      method: "POST", semRetry: true,
+      body: JSON.stringify({
+        destino,
+        ...(destino === "LIDER"
+          ? { baseId: basesTst.find((b) => String(b.id) === String(baseId))?.id ?? baseId }
+          : {}),
+        assunto, texto,
+      }),
+    });
+    $("assuntoMensagemTst").value = "";
+    $("textoMensagemTst").value = "";
+    fecharModalMensagemTst();
+    mostrarMensagem("mensagemTst",
+      destino === "LIDER"
+        ? "✅ Mensagem enviada ao líder da base!"
+        : "✅ Mensagem enviada ao desenvolvedor!", "sucesso");
+  } catch (err) {
+    if (!err.sessaoExpirada) {
+      mostrarMensagem("mensagemMensagemTst",
+        "❌ Não foi possível enviar: " + err.message
+        + " Toque em Enviar para tentar novamente.", "erro");
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Enviar";
   }
 }
 
@@ -371,6 +571,7 @@ $("btnConfirmarSenhaTst").addEventListener("click", confirmarCriacaoSenha);
 $("btnCancelarPrimeiroAcessoTst").addEventListener("click", fecharPrimeiroAcesso);
 $("btnVoltarBases").addEventListener("click", () => {
   baseAtual = null;
+  destaqueMovimento = null;
   $("secaoBaseDetalhe").classList.add("hidden");
   $("secaoBasesTst").classList.remove("hidden");
   $("btnImprimirTst").classList.add("hidden");
@@ -378,6 +579,7 @@ $("btnVoltarBases").addEventListener("click", () => {
 });
 $("btnFiltrarTst").addEventListener("click", carregarMovimentacoes);
 $("btnLimparFiltroTst").addEventListener("click", () => {
+  destaqueMovimento = null;
   const periodo = periodoPadrao();
   $("filtroInicioTst").value = periodo.inicio;
   $("filtroFimTst").value = periodo.fim;
@@ -400,6 +602,13 @@ $("modalMenuTst").addEventListener("click", (event) => {
 $("btnSairTst").addEventListener("click", () => {
   $("modalMenuTst").classList.add("hidden");
   sair();
+});
+$("btnEnviarMensagemTst").addEventListener("click", abrirModalMensagemTst);
+$("destinoMensagemTst").addEventListener("change", atualizarDestinoMensagemTst);
+$("btnCancelarMensagemTst").addEventListener("click", fecharModalMensagemTst);
+$("btnEnviarMensagemConfirmarTst").addEventListener("click", enviarMensagemTst);
+$("modalMensagemTst").addEventListener("click", (event) => {
+  if (event.target.id === "modalMensagemTst") fecharModalMensagemTst();
 });
 $("btnConfiguracoesTst").addEventListener("click", () => {
   $("modalMenuTst").classList.add("hidden");
@@ -440,6 +649,17 @@ $("btnSairTodosTst").addEventListener("click", async () => {
 });
 
 ligarSeletorTema();
+ligarCardNotificacoes("msgNotificacoesTst", {
+  textoAtivar: "Ative as notificações para ser avisado neste aparelho quando houver "
+    + "movimento novo de EPI (retirada ou devolução) nas bases.",
+  textoAtivado: "✅ Notificações ativadas neste aparelho: você será avisado quando "
+    + "houver movimento novo de EPI nas bases.",
+  textoSemSuporte: "Este navegador não suporta notificações push. "
+    + "No iPhone, instale o Portal na tela inicial (Compartilhar → Adicionar à Tela de Início) "
+    + "e abra pelo ícone para ativar. O aviso de movimento continua aparecendo ao entrar.",
+  textoDesativado: "Notificações desativadas neste aparelho. "
+    + "O aviso de movimento de EPI segue aparecendo ao entrar.",
+});
 
 window.addEventListener("DOMContentLoaded", async () => {
   const link = lerLinkPrimeiroAcesso();

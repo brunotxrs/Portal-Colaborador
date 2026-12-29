@@ -235,8 +235,11 @@ function atualizacoesDaPlanilha(linhas, alertas) {
       alertas.push(`ℹ ${nome} também aparece em ${outras.map((o) => o.terminal).join(", ")} — ignorado, pois o molde está em ${portoMolde}.`);
     }
     const eta = interpretarData(escolhida.etaIta);
-    const etb = interpretarData(escolhida.etb);
-    const etc = interpretarData(escolhida.ets);
+    // Virada de ano: ETB/ETC sem ano ou com ano corrente errado
+    // derivam da sequencia ETA -> ETB -> ETC (ex.: ETA 01/01/2027
+    // e ETC 03/01 ou 03/01/2026 viram 03/01/2027).
+    const etb = ajustarAnoSequencia(eta, interpretarData(escolhida.etb));
+    const etc = ajustarAnoSequencia(etb || eta, interpretarData(escolhida.ets));
     const statusBruto = String(escolhida.status || "").toUpperCase();
     const atracado = /^(LDG|DIS|SLD)$/.test(statusBruto);
     const upd = { navio: navio.nome, status: STATUS_MAP[statusBruto] || undefined };
@@ -736,6 +739,125 @@ async function importarLineup() {
   }
 }
 
+
+const ROTULO_PREVIA_AGEO = {
+  status: "STATUS", carga: "CARGO", local: "PLACE",
+  porto: "PORT", agencia: "AGENCY", eta: "ETA", etb: "ETB", etc: "ETC",
+};
+
+async function buscarLineupAgeo() {
+  const btn = $("btnBuscarLineupAgeo");
+  btn.disabled = true;
+  try {
+    const res = await chamarApi("/daily-update/lineup-ageo/buscar", {
+      method: "POST", body: JSON.stringify({}),
+    });
+    const encontrados = res.encontrados || [];
+    if (!encontrados.length) {
+      mostrarResultadoImportacao(
+        "⚠ Nenhum navio do molde foi encontrado no line-up da Ageo.", []);
+      return;
+    }
+    const quando = res.consultadoEm
+      ? new Date(res.consultadoEm).toLocaleString("pt-BR") : "";
+    const linhas = [`Fonte: ${res.fonte || "Line-up Ageo"} — consultado em ${quando}`, ""];
+    for (const item of encontrados) {
+      linhas.push(`MV ${item.navio}${item.volume ? ` (${item.volume} MT)` : ""}`);
+      for (const [campo, rotulo] of Object.entries(ROTULO_PREVIA_AGEO)) {
+        const novo = item[campo];
+        if (!novo) continue;
+        const atual = item.atual?.[campo];
+        linhas.push(atual && atual !== novo
+          ? `• ${rotulo}: ${atual} → ${novo}`
+          : `• ${rotulo}: ${novo}`);
+      }
+      if (item.clienteSite) {
+        linhas.push(`• CLIENT no site: ${item.clienteSite} (não aplicado — prevalece o da Programação${item.atual?.cliente ? `: ${item.atual.cliente}` : ""})`);
+      }
+      linhas.push("");
+    }
+    if (res.semMatch?.length) {
+      linhas.push(`Sem dados no line-up: ${res.semMatch.join(", ")} (mantido como está).`);
+    }
+    const ok = await confirmar("Prévia do line-up Ageo",
+      linhas.join("\n").trim(), "Aplicar no molde");
+    if (!ok) return;
+    const aplicado = await chamarApi("/daily-update/lineup-ageo/aplicar", {
+      method: "POST", body: JSON.stringify({ itens: encontrados }),
+    });
+    mostrarResultadoImportacao(
+      `✅ Line-up Ageo aplicado: ${aplicado.atualizados} OS atualizadas (${(aplicado.navios || []).join(", ")}).`, []);
+    await carregarMolde();
+  } catch (err) {
+    mostrarMensagem("mensagem", "❌ " + err.message, "erro");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function buscarManobrasProa() {
+  const btn = $("btnBuscarManobrasProa");
+  btn.disabled = true;
+  try {
+    const res = await chamarApi("/daily-update/manobras-proa/buscar", {
+      method: "POST", body: JSON.stringify({}),
+    });
+    const encontrados = res.encontrados || [];
+    if (!encontrados.length) {
+      mostrarResultadoImportacao(
+        "⚠ Nenhum navio do molde está no quadro de manobras da PROA agora.", []);
+      return;
+    }
+    const quando = res.consultadoEm
+      ? new Date(res.consultadoEm).toLocaleString("pt-BR") : "";
+    const linhas = [
+      `Fonte: ${res.fonte || "PROA ZP-02"} — consultado em ${quando}`,
+      ...(res.atualizadoEmSite
+        ? [`Quadro atualizado no site em ${res.atualizadoEmSite}`] : []),
+      "",
+    ];
+    for (const item of encontrados) {
+      linhas.push(`MV ${item.navio}`);
+      for (const m of item.manobras || []) {
+        const partes = [
+          m.dataHora,
+          m.trecho,
+          (m.de || m.para) ? `${m.de || "?"} → ${m.para || "?"}` : null,
+          m.statusManobra,
+          m.calado ? `calado ${Number(m.calado).toFixed(2)} m` : null,
+          m.loa ? `LOA ${Number(m.loa).toFixed(2)} m` : null,
+        ].filter(Boolean);
+        linhas.push(`• Manobra: ${partes.join(" · ")}`);
+      }
+      if (item.agencia) {
+        const atual = item.atual?.agencia;
+        linhas.push(atual && atual !== item.agencia
+          ? `• AGENCY: ${atual} → ${item.agencia}`
+          : `• AGENCY: ${item.agencia}`);
+      }
+      linhas.push("• CLIENT não muda — prevalece o da Programação"
+        + (item.atual?.cliente ? `: ${item.atual.cliente}` : ""));
+      linhas.push("");
+    }
+    if (res.semMatch?.length) {
+      linhas.push(`Sem manobra no quadro: ${res.semMatch.join(", ")} (mantido como está).`);
+    }
+    const ok = await confirmar("Prévia das manobras PROA (ZP-02)",
+      linhas.join("\n").trim(), "Aplicar no molde");
+    if (!ok) return;
+    const aplicado = await chamarApi("/daily-update/manobras-proa/aplicar", {
+      method: "POST", body: JSON.stringify({ itens: encontrados }),
+    });
+    mostrarResultadoImportacao(
+      `✅ Manobras PROA aplicadas: ${aplicado.atualizados} OS atualizadas (${(aplicado.navios || []).join(", ")}).`, []);
+    await carregarMolde();
+  } catch (err) {
+    mostrarMensagem("mensagem", "❌ " + err.message, "erro");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function importarTexto() {
   const texto = $("textoProspecto").value.trim();
   if (!texto) return mostrarMensagem("mensagem", "Cole o texto do prospecto primeiro.", "erro");
@@ -834,6 +956,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("btnImportarProgramacao").addEventListener("click", importarProgramacaoArquivo);
   $("btnProgramacaoTexto").addEventListener("click", importarProgramacaoTexto);
   $("btnImportarTexto").addEventListener("click", importarTexto);
+  $("btnBuscarLineupAgeo").addEventListener("click", buscarLineupAgeo);
+  $("btnBuscarManobrasProa").addEventListener("click", buscarManobrasProa);
   $("btnGerar").addEventListener("click", gerar);
   $("btnBuscarHistoricoDaily").addEventListener("click", buscarHistoricoDaily);
   $("btnPdfHistoricoDaily").addEventListener("click", imprimirHistoricoDaily);
@@ -895,6 +1019,105 @@ function portoDaProgramacao(local) {
   return l;
 }
 
+
+/* Data seguinte na sequencia ETA -> ETB -> ETC cruzando a
+   virada de ano: se ela cai antes da anterior, tenta +1 ano e
+   so aceita quando o resultado fica logo depois da anterior
+   (ate ~6 meses). Typo longe da virada nao e "corrigido":
+   ETB anterior ao ETA continua gerando o alerta de conferir. */
+function ajustarAnoSequencia(anterior, atual) {
+  if (!anterior || !atual || atual.data >= anterior.data) return atual;
+  const ano = atual.data.getFullYear() + 1;
+  const data = new Date(ano, atual.data.getMonth(), atual.data.getDate(),
+    atual.data.getHours(), atual.data.getMinutes());
+  if (data < anterior.data || data - anterior.data > 183 * 86400000) return atual;
+  return { data, texto: atual.texto.replace(/\/\d{4}/, `/${ano}`) };
+}
+
+/* Campo rotulado do prospecto colado (PLACE: ..., PORT: ...). */
+function campoRotulado(texto, rotulos) {
+  for (const rotulo of rotulos) {
+    const m = String(texto || "").match(
+      new RegExp(`^\\s*${rotulo}\\s*:\\s*(.+)$`, "im"));
+    if (m && m[1].trim()) return m[1].trim().replace(/\s+/g, " ").toUpperCase();
+  }
+  return "";
+}
+
+function limparNomeNavioSolto(nome) {
+  let limpo = String(nome || "").toUpperCase().replace(/\s+/g, " ").trim();
+  for (const inicio of SERVICO_INICIOS) {
+    const idx = limpo.indexOf(inicio);
+    if (idx > 0) limpo = limpo.slice(0, idx).trim();
+  }
+  return limpo
+    .replace(/\b(PLACE|PORT|ETA|ETB|ETC|ETS|CLIENT|CARGO|AGENCY|STATUS)\b.*$/, "")
+    .replace(/[^A-Z0-9 .'-]+$/, "").trim();
+}
+
+/* Navio do texto solto: rotulo VESSEL/NAVIO, MV/MT em qualquer
+   linha ou nome de navio ja salvo no molde citado no texto. */
+function navioDoTextoSolto(texto) {
+  const rotulado = String(texto || "").match(
+    /\b(?:VESSEL|NAVIO|SHIP)\s*:\s*(?:MV|MT)?\s*([^\n]+)/i);
+  if (rotulado) {
+    const nome = limparNomeNavioSolto(rotulado[1]);
+    if (nome) return nome;
+  }
+  const mv = String(texto || "").match(/\b(?:MV|MT)\s+([^\n]+)/i);
+  if (mv) {
+    const nome = limparNomeNavioSolto(
+      mv[1].split(OS_EQT_RE)[0]);
+    if (nome) return nome;
+  }
+  const molde = typeof naviosMolde !== "undefined" ? naviosMolde : [];
+  const textoNorm = ` ${normalizarNome(texto)} `;
+  const achado = molde.find((n) => n.nome
+    && textoNorm.includes(` ${normalizarNome(n.nome)} `));
+  return achado ? String(achado.nome).toUpperCase() : "";
+}
+
+/* ETA/ETB/ETC (ETS = ETC) do prospecto, com ano da sequencia. */
+function datasDoTextoSolto(texto) {
+  const bruto = (rotulo) => {
+    const m = String(texto || "").match(new RegExp(
+      `\\b${rotulo}\\b\\s*:?\\s*(\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?`
+      + `(?:\\s+\\d{1,2}:\\d{2}|\\s*(?:AM|PM))?)`, "i"));
+    return m ? interpretarData(m[1]) : null;
+  };
+  const eta = bruto("ETA") || bruto("ATA");
+  const etb = ajustarAnoSequencia(eta, bruto("ETB") || bruto("ATB"));
+  const etc = ajustarAnoSequencia(etb || eta, bruto("ETC") || bruto("ETS"));
+  return {
+    eta: eta ? eta.texto : "",
+    etb: etb ? etb.texto : "",
+    etc: etc ? etc.texto : "",
+  };
+}
+
+/* OS solta colada com o prospecto (sem a linha da tabela da
+   Programacao): "2812W54/2026/SSM" + "PLACE: ITACOATIARA
+   (NOVO REMANSO)/AM" + nome do navio no texto. PLACE vira o
+   local do molde e PORT o porto; CLIENT/SERVICES/CARGO/
+   AGENCY e ETA/ETB/ETC tambem preenchem quando vierem. */
+function registroSoltoDoTexto(texto, os) {
+  const datas = datasDoTextoSolto(texto);
+  return {
+    cliente: campoRotulado(texto, ["CLIENT", "CLIENTE"]),
+    navio: navioDoTextoSolto(texto),
+    servico: campoRotulado(texto, ["SERVICES", "SERVICE", "SERVIÇO", "SERVICO"]),
+    os: os.toUpperCase(),
+    osCliente: campoRotulado(texto, ["OS CLIENTE", "CLIENT OS", "OS DO CLIENTE"]),
+    local: campoRotulado(texto, ["PLACE", "LOCAL"]),
+    localExplicito: true,
+    porto: campoRotulado(texto, ["PORT", "PORTO", "TERMINAL"]),
+    carga: campoRotulado(texto, ["CARGO", "CARGA", "PRODUCT", "PRODUTO"]),
+    agencia: campoRotulado(texto, ["AGENCY", "AGENT", "AGENCIA", "AGENTE"]),
+    statusProgramacao: campoRotulado(texto, ["STATUS"]),
+    eta: datas.eta, etb: datas.etb, etc: datas.etc,
+  };
+}
+
 /* Texto da programação (PDF extraído ou colado): uma linha por OS,
    colunas CLIENTE NAVIO SERVICO OS EQT OS CLIENTE LOCAL STATUS DATA. */
 function linhasProgramacaoDoTexto(texto) {
@@ -907,7 +1130,13 @@ function linhasProgramacaoDoTexto(texto) {
     const antes = linha.slice(0, mOs.index).replace(/\s+/g, " ").trim();
     const depois = linha.slice(mOs.index + mOs[0].length).replace(/\s+/g, " ").trim();
     const mNavio = antes.match(/\b(MV|MT)\s+(.+)$/i);
-    if (!mNavio) continue;
+    if (!mNavio) {
+      // OS solta (prospecto colado): reconhece pelo texto todo.
+      if (!registros.some((r) => normalizarOs(r.os) === normalizarOs(mOs[0]))) {
+        registros.push(registroSoltoDoTexto(texto, mOs[0]));
+      }
+      continue;
+    }
     const cliente = antes.slice(0, mNavio.index).trim();
     let resto = mNavio[2].trim();
     let navio = resto, servico = "";
@@ -1040,28 +1269,43 @@ async function aplicarProgramacao(registros) {
       // a OS nova so e oferecida se resolver para um unico navio do molde.
       const chave = resolverChaveMolde(r.navio, moldeNavios);
       if (chave) novas.push({ ...r, navioMolde: moldeNavios.get(chave) });
-      else ignoradas.push(`MV ${r.navio} (${r.os})`);
+      else ignoradas.push(r.navio
+        ? `MV ${r.navio} (${r.os})`
+        : `${r.os} (nome do navio não identificado no texto)`);
       continue;
     }
     const atual = existente.os;
-    const porto = portoDaProgramacao(r.local);
+    // OS solta/prospecto: PORT e o porto e PLACE e o local;
+    // na tabela da Programacao o porto deriva da coluna LOCAL.
+    const porto = r.porto || (r.localExplicito ? "" : portoDaProgramacao(r.local));
+    // atualizar: fonte nova prevalece (datas do prospecto e
+    // porto explicito, como no line-up); silencioso: so preenche
+    // vazio, sem divergencia (PLACE x local padrao do molde).
     const campos = [
       ["cliente", r.cliente, atual.cliente],
       ["osCliente", r.osCliente, atual.os_cliente],
       ["servico", r.servico, atual.servico],
-      ["porto", porto, atual.porto],
+      ["carga", r.carga, atual.carga],
+      ["agencia", r.agencia, atual.agencia],
+      ["porto", porto, atual.porto, { atualizar: Boolean(r.porto) }],
+      ["local", r.localExplicito ? r.local : "", atual.local, { silencioso: true }],
+      ["eta", r.eta, atual.eta, { atualizar: true }],
+      ["etb", r.etb, atual.etb, { atualizar: true }],
+      ["etc", r.etc, atual.etc, { atualizar: true }],
     ];
     const corpo = {};
     const nomes = [];
-    for (const [campo, novo, velho] of campos) {
+    for (const [campo, novo, velho, opcoes] of campos) {
       if (!novo) continue;
-      if (!velho) { corpo[campo] = novo; nomes.push(campo); }
-      else if (String(velho).toUpperCase() !== novo) {
+      const difere = String(velho || "").toUpperCase() !== String(novo).toUpperCase();
+      if (!velho || (opcoes?.atualizar && difere)) {
+        corpo[campo] = novo; nomes.push(campo);
+      } else if (difere && !opcoes?.silencioso) {
         divergencias.push(
           `⚠ MV ${existente.navio.nome} (${r.os}): ${campo} no molde é "${velho}" e na Programação é "${novo}" — mantido o do molde, confira.`);
       }
     }
-    if (!atual.local) corpo.local = "ITACOATIARA - AM";
+    if (!atual.local && !corpo.local) corpo.local = "ITACOATIARA - AM";
     if (Object.keys(corpo).length) {
       await chamarApi(`/daily-update/os/${atual.id}`, {
         method: "PUT", body: JSON.stringify(corpo),
@@ -1082,7 +1326,9 @@ async function aplicarProgramacao(registros) {
     const ok = await confirmar("OS nova na Programação",
       `MV ${navio.nome} já está no molde e a Programação traz uma OS nova:\n\n` +
       `${r.os} — ${r.servico || "serviço não informado"}\n` +
-      `Cliente: ${r.cliente || "—"} · OS cliente: ${r.osCliente || "—"} · Local: ${r.local || "—"}\n\n` +
+      `Cliente: ${r.cliente || "—"} · OS cliente: ${r.osCliente || "—"} · Local: ${r.local || "—"}` +
+      `${r.porto ? ` · Porto: ${r.porto}` : ""}` +
+      `${r.eta ? `\nETA: ${r.eta}` : ""}${r.etb ? ` · ETB: ${r.etb}` : ""}${r.etc ? ` · ETC: ${r.etc}` : ""}\n\n` +
       "Adicionar como bloco novo do update?", "Adicionar");
     if (!ok) continue;
     await chamarApi(`/daily-update/navios/${navio.id}/os`, {
@@ -1092,8 +1338,14 @@ async function aplicarProgramacao(registros) {
         osCliente: r.osCliente || undefined,
         cliente: r.cliente || undefined,
         servico: r.servico || undefined,
-        local: "ITACOATIARA - AM",
-        porto: portoDaProgramacao(r.local) || undefined,
+        carga: r.carga || undefined,
+        agencia: r.agencia || undefined,
+        local: (r.localExplicito && r.local) || "ITACOATIARA - AM",
+        porto: r.porto
+          || (r.localExplicito ? undefined : portoDaProgramacao(r.local) || undefined),
+        eta: r.eta || undefined,
+        etb: r.etb || undefined,
+        etc: r.etc || undefined,
       }),
     });
     adicionadas++;

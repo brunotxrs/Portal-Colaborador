@@ -184,7 +184,8 @@ export function limparAvisosAutenticados() {
   tourEstado = "desconhecido";
   etaEnfileirado = false;
   ["avisoOperador", "avisoOperadorCarregando", "avisoEta",
-   "avisoMensagensLider", "modalMensagemLider"].forEach((id) => {
+   "avisoMensagensLider", "modalMensagemLider",
+   "avisoMovimentoTst"].forEach((id) => {
     const el = document.getElementById(id);
     if (el?._avisoTimer) clearTimeout(el._avisoTimer);
     el?.remove();
@@ -416,8 +417,10 @@ const PASSOS_TOUR_TST = [
     texto: "Abaixo do estoque ficam as retiradas e devoluções: quem, dia, EPI e quantidade. Filtre por período, colaborador e tipo para conferir o movimento da base." },
   { titulo: "🖨️ Imprimir / PDF",
     texto: "O botão Imprimir gera a folha A4 em retrato, clara mesmo no modo noturno, com o estoque e as movimentações do filtro escolhido - pronta para salvar em PDF." },
-  { titulo: "⚙️ Configurações e Modo de uso",
-    texto: "Em Configurações você troca o tema (Claro, Noturno ou Sistema), abre o 📖 Modo de uso (manual do TST em PDF), refaz este tour e sai da conta. Bom trabalho! 🚢" },
+  { titulo: "🦺 Aviso de movimento de EPI",
+    texto: "Quando houver retirada ou devolução nova de EPI, o operador avisa na tela inicial, agrupado por base e tipo. Toque num grupo para abrir a base já filtrada no dia do movimento, com as linhas destacadas; fechar no ❌ marca o aviso como visto." },
+  { titulo: "⚙️ Configurações, notificações e mensagem",
+    texto: "Na engrenagem do perfil você envia mensagem ao líder da base ou ao desenvolvedor e abre as Configurações: tema (Claro, Noturno ou Sistema), notificações push de movimento de EPI neste aparelho, 📖 Modo de uso (manual do TST em PDF), refazer tour e sair. Bom trabalho! 🚢" },
 ];
 
 function passosTour() {
@@ -562,6 +565,17 @@ export async function mostrarAvisoOperador(mensagem, opcoes = {}) {
   // Resolve true quando o alerta aparece de fato (pode esperar
   // o tour e os alertas anteriores da fila).
   return enfileirarAlerta({ id, elemento: aviso, aoExibir: opcoes.aoExibir });
+}
+
+/* Fila de alertas p/ outras areas autenticadas (TST): mesmo
+   loop 15s visivel / 30s oculto ate o ❌, um por vez, depois
+   do tour e nunca na tela de login. Quem monta o elemento e
+   a tela (ex.: aviso de movimento de EPI em tst.js); fechar
+   no ❌ chama aoFechar(true), fechar por codigo (clique que
+   abre a base) chama aoFechar(false) via fecharAlertaPorId. */
+export function enfileirarAvisoAutenticado({ id, elemento, aoFechar, aoExibir }) {
+  if (!temSessaoDoContexto() || loginVisivel()) return Promise.resolve(false);
+  return enfileirarAlerta({ id, elemento, aoFechar, aoExibir });
 }
 
 /* ============================================

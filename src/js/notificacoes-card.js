@@ -6,8 +6,20 @@ import {
 
 /* Card "Notificações e aplicativo" reutilizado:
    colaborador dentro da engrenagem ⚙️ Configurações (index),
-   líder na Administração. IDs iguais, um por página. */
-export function ligarCardNotificacoes(idMensagem) {
+   líder na Administração, TST nas Configurações da engrenagem
+   (textos proprios via opcoes). IDs iguais, um por página. */
+export function ligarCardNotificacoes(idMensagem, opcoes = {}) {
+  const textoAtivado = opcoes.textoAtivado
+    || "✅ Notificações ativadas neste aparelho: você será avisado de demanda nova, ETA próximo e mensagem nova, conforme seu perfil.";
+  const textoSemSuporte = opcoes.textoSemSuporte
+    || "Este navegador não suporta notificações push. "
+      + "No iPhone, instale o Portal na tela inicial (Compartilhar → Adicionar à Tela de Início) "
+      + "e abra pelo ícone para ativar. As demandas continuam aparecendo no aviso ao logar.";
+  const textoDesativado = opcoes.textoDesativado
+    || "Notificações desativadas neste aparelho. As demandas seguem aparecendo no aviso ao logar.";
+  const textoAtivar = opcoes.textoAtivar
+    || "Ative as notificações para ser avisado neste aparelho quando houver "
+      + "demanda nova, ETA próximo ou mensagem nova para você, conforme seu perfil.";
   const $ = (id) => document.getElementById(id);
   if (!$("btnAtivarPush")) return;
 
@@ -19,15 +31,13 @@ export function ligarCardNotificacoes(idMensagem) {
     if (!estado.suportado) {
       btnAtivar.disabled = true;
       btnDesativar.classList.add("hidden");
-      texto.textContent = "Este navegador não suporta notificações push. " +
-        "No iPhone, instale o Portal na tela inicial (Compartilhar → Adicionar à Tela de Início) " +
-        "e abra pelo ícone para ativar. As demandas continuam aparecendo no aviso ao logar.";
+      texto.textContent = textoSemSuporte;
       return;
     }
     if (estado.assinado && estado.permissao === "granted") {
       btnAtivar.classList.add("hidden");
       btnDesativar.classList.remove("hidden");
-      texto.textContent = "✅ Notificações ativadas neste aparelho: você será avisado de demanda nova, ETA próximo e mensagem nova, conforme seu perfil.";
+      texto.textContent = textoAtivado;
     } else if (estado.permissao === "denied") {
       btnAtivar.classList.remove("hidden");
       btnAtivar.disabled = false;
@@ -38,8 +48,7 @@ export function ligarCardNotificacoes(idMensagem) {
       btnAtivar.classList.remove("hidden");
       btnAtivar.disabled = false;
       btnDesativar.classList.add("hidden");
-      texto.textContent = "Ative as notificações para ser avisado neste aparelho quando houver " +
-        "demanda nova, ETA próximo ou mensagem nova para você, conforme seu perfil.";
+      texto.textContent = textoAtivar;
     }
   }
   function atualizarBotaoInstalar() {
@@ -65,9 +74,7 @@ export function ligarCardNotificacoes(idMensagem) {
     btn.disabled = true;
     try {
       await desativarNotificacoesPush();
-      mostrarMensagem(idMensagem,
-        "Notificações desativadas neste aparelho. As demandas seguem aparecendo no aviso ao logar.",
-        "sucesso");
+      mostrarMensagem(idMensagem, textoDesativado, "sucesso");
     } catch (err) {
       mostrarMensagem(idMensagem,
         "❌ Não foi possível desativar: " + err.message + " Tente novamente.", "erro");

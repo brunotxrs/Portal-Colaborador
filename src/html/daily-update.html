@@ -93,7 +93,7 @@
       </details>
       <details class="card">
         <summary>📥 Preencher pela Programação</summary>
-        <p class="ajuda">Envie a Programação de Atendimentos da empresa (PDF ou Excel). Para cada OS-EQT já cadastrada no molde, o sistema preenche cliente, OS do cliente, serviço e porto/local. OS nova de navio já salvo é oferecida para adicionar; navio fora do molde é ignorado.</p>
+        <p class="ajuda">Envie a Programação de Atendimentos da empresa (PDF ou Excel). Para cada OS-EQT já cadastrada no molde, o sistema preenche cliente, OS do cliente, serviço e porto/local. OS nova de navio já salvo é oferecida para adicionar; navio fora do molde é ignorado. No texto também pode colar a OS solta com o prospecto (navio + OS-EQT + PLACE/PORT + ETA/ETB/ETC).</p>
         <div class="form-group">
           <label for="arquivoProgramacao">Programação (PDF ou Excel .xlsx)</label>
           <input type="file" id="arquivoProgramacao" accept=".pdf,.xlsx,.xls">
@@ -101,7 +101,7 @@
         <button class="btn" id="btnImportarProgramacao" type="button">Preencher pela Programação</button>
         <div class="form-group" style="margin-top:1rem">
           <label for="textoProgramacao">Ou cole o texto da Programação</label>
-          <textarea id="textoProgramacao" rows="6" placeholder="CLIENTE  NAVIO  SERVIÇO  OS EQT  OS CLIENTE  LOCAL  STATUS  DATA PREVISTA"></textarea>
+          <textarea id="textoProgramacao" rows="6" placeholder="CLIENTE  NAVIO  SERVIÇO  OS EQT  OS CLIENTE  LOCAL  STATUS  DATA PREVISTA&#10;ou: MV NAVIO + OS-EQT solta + PLACE: ... + PORT: ... + ETA/ETB/ETC"></textarea>
         </div>
         <button class="btn btn-secundario" id="btnProgramacaoTexto" type="button">Preencher pelo texto</button>
         <div id="resultadoProgramacao" class="ajuda"></div>
@@ -114,6 +114,10 @@
           <input type="file" id="arquivoLineup" accept=".xlsx,.xls,.pdf">
         </div>
         <button class="btn" id="btnImportarLineup" type="button">Preencher pelo line-up</button>
+        <button class="btn btn-secundario" id="btnBuscarLineupAgeo" type="button" style="margin-top:.5rem">🔎 Buscar line-up Ageo (Novo Remanso)</button>
+        <p class="ajuda">Busca no site público da Ageo só os navios do molde e mostra uma prévia — nada muda até você confirmar.</p>
+        <button class="btn btn-secundario" id="btnBuscarManobrasProa" type="button" style="margin-top:.5rem">🔎 Buscar manobras PROA (ZP-02)</button>
+        <p class="ajuda">Quadro de manobras da praticagem Itacoatiara × Manaus: confirma movimento, horário, calado e agência dos navios do molde, com prévia antes de aplicar.</p>
         <div class="form-group" style="margin-top:1rem">
           <label for="textoProspecto">Ou cole o texto do prospecto do agente</label>
           <textarea id="textoProspecto" rows="6" placeholder="MV NOME&#10;ETA: 26/12 AM&#10;ETB: 29/12&#10;ETC: 01/01"></textarea>
@@ -144,7 +148,7 @@
   <div id="modalConfirmacao" class="modal-overlay hidden">
     <div class="modal-box">
       <h3 id="modalTitulo">Confirmar</h3>
-      <p id="modalTexto" class="modal-sub"></p>
+      <p id="modalTexto" style="white-space:pre-line;text-align:left;max-height:55vh;overflow:auto" class="modal-sub"></p>
       <div class="form-group hidden" id="grupoMotivoConclusao">
         <label for="motivoConclusao">Motivo de não atendido *</label>
         <textarea id="motivoConclusao" rows="3" placeholder="Ex.: navio cancelou o atendimento"></textarea>

@@ -232,3 +232,64 @@ body { padding: 1.25rem; }
   }
   .selo-status { background: #fff !important; color: #111 !important; padding: 0; }
 }
+
+/* Aviso de movimento novo de EPI (lista 29/12/2026): mesmo
+   padrao do bonequinho dos alertas (balao + operador(a) de mao
+   levantada, canto inferior direito, loop ate o ❌ pela fila
+   do ui.js). Grupos clicaveis abrem a base filtrada no dia. */
+.aviso-movimento-tst {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 9999;
+  display: flex; align-items: flex-end; gap: 0.5rem;
+  max-width: min(94vw, 24rem); font-family: Arial, sans-serif;
+}
+.aviso-movimento-tst .balao-movimento-tst {
+  position: relative; background: #fff; color: #222;
+  border: 2px solid #1677ff; border-radius: 0.875rem;
+  padding: 0.625rem 0.75rem; max-width: min(72vw, 19rem);
+  max-height: 70vh; overflow-y: auto;
+  box-shadow: 0 0.25rem 1rem rgba(0,0,0,.25); font-size: 0.875rem;
+}
+.aviso-movimento-tst .titulo-movimento-tst {
+  font-weight: 800; margin: 0 1.5rem 0.5rem 0;
+}
+.aviso-movimento-tst .bonequinho { line-height: 1; flex: none; }
+.grupo-movimento-tst {
+  display: block; width: 100%; text-align: left; cursor: pointer;
+  background: #eef4fe; color: #12315e; font: inherit;
+  border: 0.0625rem solid #b9d2f7; border-radius: 0.625rem;
+  padding: 0.5rem 0.625rem; margin-top: 0.375rem; min-height: 2.75rem;
+}
+.grupo-movimento-tst:hover, .grupo-movimento-tst:focus-visible {
+  border-color: var(--azul); outline: none;
+}
+.grupo-movimento-tst small { color: #47617f; }
+/* Linha do movimento novo destacada ao abrir pelo aviso. */
+.tabela-movimentacoes-tst tr.linha-destaque-movimento td {
+  background: var(--amarelo-fundo);
+}
+.selo-novo-movimento {
+  display: inline-block; margin-left: 0.375rem; padding: 0.0625rem 0.4375rem;
+  border-radius: 62.4375rem; background: #b06000; color: #fff;
+  font-size: 0.6875rem; font-weight: 800; white-space: nowrap;
+}
+@media screen {
+  html[data-tema="escuro"] .aviso-movimento-tst .balao-movimento-tst {
+    background: #16233f; color: #e8eef8; border-color: #5b9bff;
+  }
+  html[data-tema="escuro"] .grupo-movimento-tst {
+    background: #1a2b4c; color: #dbe7fb; border-color: #2a4a7c;
+  }
+  html[data-tema="escuro"] .grupo-movimento-tst small { color: #a8b6cc; }
+  html[data-tema="escuro"] .tabela-movimentacoes-tst tr.linha-destaque-movimento td {
+    background: #4a3d10; color: #ffe9a8;
+  }
+  html[data-tema="escuro"] .selo-novo-movimento {
+    background: #ffcf5c; color: #4a3d10;
+  }
+}
+@media print {
+  .aviso-movimento-tst, .selo-novo-movimento { display: none !important; }
+  .tabela-movimentacoes-tst tr.linha-destaque-movimento td {
+    background: #fff !important; color: #111 !important;
+  }
+}
