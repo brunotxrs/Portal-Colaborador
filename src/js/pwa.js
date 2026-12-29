@@ -1,4 +1,5 @@
 import { apiFetch } from "./auth.js";
+import { assinarPushComRetry } from "./push-assinatura.js";
 
 /* ============================================
    PWA + PUSH (Web Push / VAPID)
@@ -158,13 +159,15 @@ export async function ativarNotificacoesPush() {
   }
   if (!assinatura) {
     try {
-      assinatura = await registro.pushManager.subscribe({
+      assinatura = await assinarPushComRetry(registro, {
         userVisibleOnly: true,
         applicationServerKey: chavePublicaParaBytes(chavePublica),
       });
     } catch (err) {
       throw new Error("O navegador recusou a assinatura de notificações: " + (err.message || err) +
-        " Confira a permissão do site e tente de novo.");
+        " Confira se as notificações estão permitidas para o Portal neste aparelho" +
+        " (configurações do navegador/app → Notificações → Permitir), feche e reabra" +
+        " o app instalado e tente de novo.");
     }
   }
   try {
