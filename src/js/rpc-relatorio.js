@@ -61,7 +61,7 @@ async function carregarRelatorio(idServico) {
         totalDespesas: (resumo.totalDespesasCentavos || 0) / 100,
         saldoAnterior: (resumo.saldoAnteriorCentavos || 0) / 100,
         saldo: (resumo.saldoCentavos || 0) / 100,
-        statusSaldo: (resumo.saldoCentavos || 0) < 0 ? "EXTORNO" : "DEVOLVER",
+        statusSaldo: (resumo.saldoCentavos || 0) < 0 ? "REEMBOLSO" : "DEVOLVER",
       },
       adiantamentos: (resumo.adiantamentos || []).map(mapear),
       despesas: (resumo.despesas || []).map(mapear),
@@ -72,6 +72,11 @@ async function carregarRelatorio(idServico) {
   } catch (err) {
     mostrarMensagem("Erro de conexão: " + err.message, "erro");
   }
+}
+
+function linhasSaldoRpc(saldo) {
+  if (saldo < 0) return { label: "Reembolso", valor: `R$ ${fmtNum(Math.abs(saldo))}`, caixa: `-R$ ${fmtNum(Math.abs(saldo))}` };
+  return { label: "Extorno", valor: "", caixa: `R$ ${fmtNum(saldo)}` };
 }
 
 function renderizarRelatorio(d) {
@@ -146,16 +151,14 @@ function renderizarRelatorio(d) {
     saldoAntEl.textContent = `R$ ${fmtNum(Number(d.caixa.saldoAnterior) || 0)}`;
   }
 
-  /* Extorno x CAIXA sao exclusivos (ajuste 24/12/2026): saldo
-     negativo aparece so no Extorno; saldo positivo, so no CAIXA;
-     nunca os dois ao mesmo tempo. Saldo zero: CAIXA R$ 0,00 e
-     Extorno em branco (mesmo padrao do e-mail da API). */
-  const saldo = Number(d.caixa.saldo) || 0;
-  document.getElementById("labelSaldo").textContent = "Extorno";
-  document.getElementById("valorSaldo").textContent =
-    saldo < 0 ? `R$ ${fmtNum(Math.abs(saldo))}` : "";
-  document.getElementById("valorDiferenca").textContent =
-    saldo >= 0 ? `R$ ${fmtNum(saldo)}` : "";
+  /* Reembolso x CAIXA (ajuste 29/12/2026): saldo negativo vira
+     Reembolso com o valor repetido no CAIXA de forma negativa
+     (Reembolso R$ 170,55 e CAIXA -R$ 170,55); saldo positivo fica
+     Extorno em branco e CAIXA positivo; zero: CAIXA R$ 0,00. */
+  const linhas = linhasSaldoRpc(Number(d.caixa.saldo) || 0);
+  document.getElementById("labelSaldo").textContent = linhas.label;
+  document.getElementById("valorSaldo").textContent = linhas.valor;
+  document.getElementById("valorDiferenca").textContent = linhas.caixa;
 
   renderizarComprovantes(d);
 }

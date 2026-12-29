@@ -1115,7 +1115,7 @@ function registroSoltoDoTexto(texto, os) {
     navio: navioDoTextoSolto(texto),
     servico: campoRotulado(texto, ["SERVICES", "SERVICE", "SERVIÇO", "SERVICO"]),
     os: os.toUpperCase(),
-    osCliente: campoRotulado(texto, ["OS CLIENTE", "CLIENT OS", "OS DO CLIENTE"]),
+    osCliente: normalizarOsCliente(campoRotulado(texto, ["OS CLIENTE", "CLIENT OS", "OS DO CLIENTE"])),
     local: campoRotulado(texto, ["PLACE", "LOCAL"]),
     localExplicito: true,
     porto: campoRotulado(texto, ["PORT", "PORTO", "TERMINAL"]),
@@ -1124,6 +1124,14 @@ function registroSoltoDoTexto(texto, os) {
     statusProgramacao: campoRotulado(texto, ["STATUS"]),
     eta: datas.eta, etb: datas.etb, etc: datas.etc,
   };
+}
+
+/* OS-CLIENT que vem quebrado da Programacao ("2026- 1769", com
+   espaco depois do hifen): junta SO o padrao numero-hifen-espaco-
+   numero, so neste campo. Palavra depois do espaco nao junta e
+   nenhuma coluna vizinha e tocada (regra de Bruno, 29/12/2026). */
+function normalizarOsCliente(valor) {
+  return String(valor || "").trim().replace(/^(\d+)-\s+(\d+)$/, "$1-$2");
 }
 
 /* Texto da programação (PDF extraído ou colado): uma linha por OS,
@@ -1167,13 +1175,18 @@ function linhasProgramacaoDoTexto(texto) {
     if (servico && /^(SURVEY|INSPECTION|SEALING)$/i.test(proxima)) {
       servico = `${servico} ${proxima}`;
     }
-    const mDepois = depois.match(/^(\S+)\s+(.+?)\s+(Aguardando|Operando|Conclu[ií]do|Cancelado)\b/i);
+    /* OS-CLIENT quebrado ("2026- 1769 LOCAL STATUS"): junta o
+       numero-hifen-espaco-numero antes de separar as colunas,
+       senao o "1769" cairia dentro do LOCAL. So esse padrao. */
+    const depoisJunto = depois.replace(/^(\d+)-\s+(\d+)(?=\s|$)/, "$1-$2");
+    const mDepois = depoisJunto.match(/^(\S+)\s+(.+?)\s+(Aguardando|Operando|Conclu[ií]do|Cancelado)\b/i);
     registros.push({
       cliente: cliente.toUpperCase(),
       navio: navio.toUpperCase(),
       servico: servico.toUpperCase(),
       os: mOs[0].toUpperCase(),
-      osCliente: mDepois ? mDepois[1].toUpperCase() : "",
+      osCliente: mDepois ? mDepois[1].toUpperCase()
+        : (/^\S+$/.test(depoisJunto) ? depoisJunto.toUpperCase() : ""),
       local: mDepois ? mDepois[2].toUpperCase() : "",
       statusProgramacao: mDepois ? mDepois[3] : "",
     });
@@ -1211,7 +1224,7 @@ function linhasProgramacaoDoWorkbook(wb) {
           navio: (celulas[col.navio] || "").toUpperCase().replace(/^(MV|MT)\s+/, ""),
           servico: (celulas[col.servico] || "").toUpperCase(),
           os: (celulas[col.os] || "").toUpperCase(),
-          osCliente: (celulas[col.osCliente] || "").toUpperCase(),
+          osCliente: normalizarOsCliente(celulas[col.osCliente]).toUpperCase(),
           local: (celulas[col.local] || "").toUpperCase(),
           statusProgramacao: celulas[col.status] || "",
         });
