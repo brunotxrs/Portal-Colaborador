@@ -19,3 +19,11 @@ test("AWAITING so vira operacao quando ETB vira ATB", () => {
   assert.equal(statusEfetivoProgramacao({ ...base, servico: "OFF HIRE BUNKER", etb: "30/12/2026 07:00" }, ref), "DISCHARGING");
   assert.equal(statusEfetivoProgramacao({ ...base, servico: "LOADING SUPERVISION", etb: "29/12/2026" }, ref), "LOADING");
 });
+
+import { readFileSync } from "node:fs";
+test("sem HE, opcao Freelance e checkbox ficam desabilitados", () => {
+  const js = readFileSync(new URL("../src/js/ponto.js", import.meta.url), "utf8");
+  assert.match(js, /atualizarDisponibilidadeFreelance/);
+  assert.match(js, /opcao\.disabled = semExtras/);
+  assert.match(js, /chkTodas\.disabled = semExtras/);
+});

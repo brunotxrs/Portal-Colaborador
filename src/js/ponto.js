@@ -687,10 +687,10 @@ async function salvarLancamento() {
   const acao = todasExtrasFreelance
     ? "Freelance" : document.getElementById("lancAcaoExtra").value;
   const previaGeral = calcularPreviaRemanejamento();
-  if (todasExtrasFreelance && (!previaGeral || previaGeral.totalHE <= 0)) {
+  if ((todasExtrasFreelance || acao === "Freelance") &&
+      (!previaGeral || previaGeral.totalHE <= 0)) {
     return mostrarMensagem("mensagemLancamento",
-      "Não há horas extras neste dia para enviar para freelance. " +
-      "Desmarque \"Enviar todas as horas extras para freelance\" e salve normalmente.",
+      "Não há horas extras neste dia para enviar para a folha de freelance. Salve normalmente, sem selecionar Freelance.",
       "erro");
   }
   if (previaGeral && previaGeral.sobra > 0 && acao === "Nenhuma") {
@@ -1063,9 +1063,33 @@ function calcularPreviaRemanejamento() {
   };
 }
 
+
+/* Sem horas extras, Folha de Freelance nao pode ser selecionada
+   no campo de selecao (nem o checkbox de todas as extras). */
+function atualizarDisponibilidadeFreelance(previa) {
+  const semExtras = !previa || previa.totalHE <= 0;
+  const acaoEl = document.getElementById("lancAcaoExtra");
+  const opcao = acaoEl?.querySelector('option[value="Freelance"]');
+  if (opcao) opcao.disabled = semExtras;
+  if (semExtras && acaoEl?.value === "Freelance") {
+    acaoEl.value = "Nenhuma";
+    toggleRemanejar();
+  }
+  const chkTodas = document.getElementById("lancTodasExtrasFreelance");
+  if (chkTodas) {
+    chkTodas.disabled = semExtras;
+    if (semExtras && chkTodas.checked) {
+      chkTodas.checked = false;
+      atualizarAjudaTodasExtras();
+      atualizarVisibilidadeLocalFreelance();
+    }
+  }
+}
+
 function atualizarResumoRemanejamento() {
   atualizarAjudaTodasExtras();
   const previa = calcularPreviaRemanejamento();
+  atualizarDisponibilidadeFreelance(previa);
   const totalEl = document.getElementById("resumoTotalHE");
   const sobraEl = document.getElementById("resumoSobraHE");
   const diasEl = document.getElementById("resumoDiasNecessarios");
