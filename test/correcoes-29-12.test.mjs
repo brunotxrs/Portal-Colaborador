@@ -38,8 +38,8 @@ test('botoes Ageo/PROA so pra base ITA', () => {
   assert.match(js, /buscasLineupPublico.*classList\.remove\("hidden"\)/s);
 });
 
-test('SW v18', () => {
-  assert.match(ler('service-worker.js'), /portal-shell-v18/);
+test('SW v19', () => {
+  assert.match(ler('service-worker.js'), /portal-shell-v19/);
 });
 
 test('card TST fecha a conta: itens cadastrados, zerados, criticos e OK', () => {

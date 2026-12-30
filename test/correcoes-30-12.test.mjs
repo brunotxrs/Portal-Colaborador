@@ -24,6 +24,6 @@ import { readFileSync } from "node:fs";
 test("sem HE, opcao Freelance e checkbox ficam desabilitados", () => {
   const js = readFileSync(new URL("../src/js/ponto.js", import.meta.url), "utf8");
   assert.match(js, /atualizarDisponibilidadeFreelance/);
-  assert.match(js, /opcao\.disabled = semExtras/);
+  assert.match(js, /\["Freelance", "Remanejar"\]/);
   assert.match(js, /chkTodas\.disabled = semExtras/);
 });

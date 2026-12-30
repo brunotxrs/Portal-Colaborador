@@ -2,7 +2,7 @@
    (bonequinho, agrupado por base/tipo, loop ate o X, clique abre
    a base filtrada no dia com destaque), push nas Configuracoes
    da engrenagem, Enviar mensagem (lider da base/desenvolvedor),
-   SW v18 e Daily: OS solta + PLACE no parser da Programacao e
+   SW v19 e Daily: OS solta + PLACE no parser da Programacao e
    ETC derivando o ano da sequencia ETA/ETB/ETC na virada. */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -123,12 +123,12 @@ test("TST: Enviar mensagem na engrenagem p/ lider da base ou desenvolvedor", () 
   assert.ok(js.includes('destino !== "LIDER"'));
 });
 
-test("sem alert/confirm/prompt nativos e SW v18", () => {
+test("sem alert/confirm/prompt nativos e SW v19", () => {
   for (const arquivo of ["src/js/tst.js", "src/js/ui.js",
     "src/js/notificacoes-card.js", "src/js/daily-update.js"]) {
     assert.ok(!/\b(alert|confirm|prompt)\s*\(/.test(ler(arquivo)), arquivo);
   }
-  assert.ok(ler("service-worker.js").includes('"portal-shell-v18"'));
+  assert.ok(ler("service-worker.js").includes('"portal-shell-v19"'));
 });
 
 test("Daily: OS solta + PLACE reconhece OS, navio, local e porto", () => {

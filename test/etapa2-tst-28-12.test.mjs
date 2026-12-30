@@ -102,13 +102,13 @@ test("Master cria TST como lider, sem direcionar bases (ve todas)", () => {
   assert.ok(js.includes('method: "DELETE"'));
 });
 
-test("manual e tour do TST; service worker v18 com a tela nova", () => {
+test("manual e tour do TST; service worker v19 com a tela nova", () => {
   const ui = ler("src/js/ui.js");
   assert.ok(ui.includes("PASSOS_TOUR_TST"));
   assert.ok(ui.includes('"manual-tst.pdf"'));
   assert.ok(existsSync(new URL("../src/assets/doc/manual-tst.pdf", import.meta.url)));
   const sw = ler("service-worker.js");
-  assert.ok(sw.includes('"portal-shell-v18"'));
+  assert.ok(sw.includes('"portal-shell-v19"'));
   for (const arquivo of ["./src/html/tst.html", "./src/css/tst.css",
     "./src/js/tst.js", "./src/assets/doc/manual-tst.pdf"]) {
     assert.ok(sw.includes(`"${arquivo}"`), arquivo);

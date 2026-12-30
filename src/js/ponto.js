@@ -1069,9 +1069,11 @@ function calcularPreviaRemanejamento() {
 function atualizarDisponibilidadeFreelance(previa) {
   const semExtras = !previa || previa.totalHE <= 0;
   const acaoEl = document.getElementById("lancAcaoExtra");
-  const opcao = acaoEl?.querySelector('option[value="Freelance"]');
-  if (opcao) opcao.disabled = semExtras;
-  if (semExtras && acaoEl?.value === "Freelance") {
+  for (const valor of ["Freelance", "Remanejar"]) {
+    const opcao = acaoEl?.querySelector(`option[value="${valor}"]`);
+    if (opcao) opcao.disabled = semExtras;
+  }
+  if (semExtras && acaoEl && acaoEl.value !== "Nenhuma") {
     acaoEl.value = "Nenhuma";
     toggleRemanejar();
   }
