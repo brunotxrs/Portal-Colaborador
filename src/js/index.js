@@ -5,7 +5,7 @@ import { login, criarSenha, salvarSessao, obterSessao, limparSessao,
 import { lerLinkPrimeiroAcesso } from "./primeiro-acesso-link.js";
 import { ligarCardNotificacoes } from "./notificacoes-card.js";
 import { mostrarMensagem, limparMensagem, renderizarPerfil, mostrarNotificacaoMensagens, mostrarAvisosEta, mostrarAvisoDemandas, mostrarAvisoOperador, limparAvisosAutenticados, escapeHTML, iniciarTourSeNecessario, abrirModoDeUso, refazerTour, formatarDataSomenteDia } from "./ui.js";
-import { rotuloDataProgramacao, chaveOrdemProgramacao } from "./demandas-comum.js";
+import { rotuloDataProgramacao, chaveOrdemProgramacao, statusEfetivoProgramacao } from "./demandas-comum.js";
 
 function atualizarAreaDesenvolvedor() {
   const loginVisivel = !document.getElementById("telaLogin")?.classList.contains("hidden");
@@ -103,7 +103,7 @@ function renderizarProgramacoes(programacoes) {
       <div class="programacao-navio">
         <span aria-hidden="true">🚢</span>
         <span class="navio-nome">MV ${escapeHTML(navio || "Navio não informado")}</span>
-        ${prog.status ? `<span class="programacao-status${/^(LOADING|DISCHARGING)$/i.test(String(prog.status).trim()) ? " status-operacao" : ""}">${escapeHTML(prog.status)}</span>` : ""}
+        ${statusEfetivoProgramacao(prog) ? `<span class="programacao-status${/^(LOADING|DISCHARGING)$/i.test(String(statusEfetivoProgramacao(prog)).trim()) ? " status-operacao" : ""}">${escapeHTML(statusEfetivoProgramacao(prog))}</span>` : ""}
       </div>
       <div class="programacao-corpo">
         <div class="programacao-servico-linha">

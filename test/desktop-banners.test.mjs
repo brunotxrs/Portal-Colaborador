@@ -88,9 +88,9 @@ test("banners WebP referenciados e PNG orfaos/JPEG removidos", () => {
   }
 });
 
-test("service worker v17 com banners no app shell e arquivos existentes", () => {
+test("service worker v18 com banners no app shell e arquivos existentes", () => {
   const sw = ler("service-worker.js");
-  assert.ok(sw.includes('"portal-shell-v17"'));
+  assert.ok(sw.includes('"portal-shell-v18"'));
   for (const banner of ["banner-admin.webp", "banner-epi.webp", "banner-ponto.webp", "banner-rpc.webp"]) {
     assert.ok(sw.includes(`"./src/assets/img/${banner}"`), banner);
     assert.ok(existsSync(new URL(`../src/assets/img/${banner}`, import.meta.url)), banner);

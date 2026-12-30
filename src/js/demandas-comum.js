@@ -93,18 +93,52 @@ export function hojeMeiaNoite(referencia = new Date()) {
   return new Date(referencia.getFullYear(), referencia.getMonth(), referencia.getDate());
 }
 
-/* Mesma regra do Daily Update: data estimada cujo dia já passou
-   (hoje > dia) vira actual — ETA->ATA, ETB->ATB, ETC->ATC (navio
-   ainda aberto na Home/programações ativas). Rótulo actual já
-   gravado no molde (ATA/ATB) é mantido. Data de hoje mantém E*. */
+/* FUNCAO UNICA da regra data+hora (update, Home e badges):
+   estimado cujo dia+hora ja passou vira actual — ETA->ATA,
+   ETB->ATB, ETC->ATC. Com hora no texto, compara o instante
+   (ETA hoje 05:54 gerado as 14:00 ja e ATA). Sem hora, so vira
+   actual quando o dia inteiro passou; hoje sem hora mantem E*,
+   sem cravar fato que a fonte nao deu. Rotulo actual gravado
+   no molde e mantido. */
+export function dataHoraDaily(valor, referencia = new Date()) {
+  const dia = dataDailyParaDia(valor, referencia);
+  if (!dia) return null;
+  const s = String(valor || "");
+  const hora = s.match(/(\d{1,2}):(\d{2})/);
+  if (hora) {
+    let h = Number(hora[1]);
+    const periodo = s.match(/\b(AM|PM)\b/i)?.[1]?.toUpperCase();
+    if (periodo === "PM" && h < 12) h += 12;
+    if (periodo === "AM" && h === 12) h = 0;
+    return { instante: new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), h, Number(hora[2])), temHora: true };
+  }
+  return { instante: dia, temHora: false };
+}
+
 export function rotuloDataProgramacao(campo, valor, rotuloGravado, referencia = new Date()) {
   const gravado = String(rotuloGravado || "").toUpperCase();
   if (gravado === "ATA" || gravado === "ATB" || gravado === "ATC") return gravado;
-  const dia = dataDailyParaDia(valor, referencia);
-  if (dia && hojeMeiaNoite(referencia) > dia) {
-    return { ETA: "ATA", ETB: "ATB", ETC: "ATC" }[campo] || campo;
-  }
+  const dh = dataHoraDaily(valor, referencia);
+  const venceu = dh && (dh.temHora
+    ? referencia > dh.instante
+    : hojeMeiaNoite(referencia) > dh.instante);
+  if (venceu) return { ETA: "ATA", ETB: "ATB", ETC: "ATC" }[campo] || campo;
   return campo;
+}
+
+/* Status efetivo: AWAITING/WAITING so vira LOADING/DISCHARGING
+   quando o ETB virou ATB pela regra acima. A operacao vem do
+   servico; sem sinal claro, mantem o status gravado. */
+export function statusEfetivoProgramacao(item, referencia = new Date()) {
+  const status = String(item?.status || "").trim().toUpperCase();
+  if (status !== "AWAITING" && status !== "WAITING") return item?.status || "";
+  if (rotuloDataProgramacao("ETB", item?.etb, item?.etb_rotulo, referencia) !== "ATB") {
+    return item?.status || "";
+  }
+  const servico = String(item?.servico || "").toUpperCase();
+  if (/DISCHARG|DESCARGA|OFF HIRE/.test(servico)) return "DISCHARGING";
+  if (/LOAD|CARREG|ON HIRE/.test(servico)) return "LOADING";
+  return item?.status || "";
 }
 
 /* Conclusão só depois de passar o dia do ETC (hoje > dia do ETC).

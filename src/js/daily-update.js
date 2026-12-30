@@ -1,7 +1,7 @@
 import { exigirLogin, apiFetch } from "./auth.js";
 import { mostrarMensagem, escapeHTML, formatarDataLocal } from "./ui.js";
 import { listaDemandas, normalizarDemanda, dataDailyParaDia, hojeMeiaNoite,
-  chaveOrdemProgramacao } from "./demandas-comum.js";
+  chaveOrdemProgramacao, rotuloDataProgramacao } from "./demandas-comum.js";
 import {
   renderizarCheckboxesExecutores, coletarIdsMarcados, nomesMarcados,
   nomeDoRetorno,
@@ -99,12 +99,10 @@ function interpretarData(bruto, dataReport = new Date()) {
   return { texto, data };
 }
 
-/* ETA/ETB vencidos (hoje > dia da data) já aconteceram:
-   viram ATA/ATB e perdem o AGW WP (não aguarda confirmação).
-   ETC futuro (e o de hoje) mantém sigla e AGW WP. */
-function dataVencida(valor, hoje = new Date()) {
-  const dia = dataDailyParaDia(valor, hoje);
-  return Boolean(dia && hojeMeiaNoite(hoje) > dia);
+/* Regra unica data+hora (demandas-comum): ETA/ETB/ETC vencidos
+   viram ATA/ATB/ATC e perdem o AGW WP. */
+function dataVencida(campo, valor, hoje = new Date()) {
+  return rotuloDataProgramacao(campo, valor, null, hoje) !== campo;
 }
 
 function semAgwWp(valor) {
@@ -118,8 +116,8 @@ function semAgwWp(valor) {
 function rotuloEValorData(campo, valor) {
   const texto = String(valor || "").trim();
   if (!texto) return { rotulo: campo, valor: "—" };
-  if ((campo === "ETA" || campo === "ETB") && dataVencida(texto)) {
-    return { rotulo: campo === "ETA" ? "ATA" : "ATB", valor: semAgwWp(texto) };
+  if (dataVencida(campo, texto)) {
+    return { rotulo: rotuloDataProgramacao(campo, texto), valor: semAgwWp(texto) };
   }
   return { rotulo: campo, valor: texto };
 }
@@ -127,9 +125,9 @@ function rotuloEValorData(campo, valor) {
 /* Aplica a regra no texto gerado pela API (*ETA:* ... AGW WP). */
 function ajustarDatasVencidasTexto(texto) {
   return String(texto || "").split("\n").map((linha) => {
-    const m = linha.match(/^(\s*\*?)(ETA|ETB)(\s*:\*?\s*)(.+)$/);
-    if (!m || !dataVencida(m[4])) return linha;
-    const rotulo = m[2] === "ETA" ? "ATA" : "ATB";
+    const m = linha.match(/^(\s*\*?)(ETA|ETB|ETC)(\s*:\*?\s*)(.+)$/);
+    if (!m || !dataVencida(m[2], m[4])) return linha;
+    const rotulo = rotuloDataProgramacao(m[2], m[4]);
     return `${m[1]}${rotulo}${m[3]}${semAgwWp(m[4])}`;
   }).join("\n");
 }
@@ -145,6 +143,16 @@ function ordenarBlocosMolde(blocos) {
     chaveOrdemMolde(a) - chaveOrdemMolde(b)
     || String(a.navio || "").localeCompare(String(b.navio || ""))
     || String(a.os || "").localeCompare(String(b.os || "")));
+}
+
+
+/* Cargo conhecido traduzido pro ingles do update; fora do
+   dicionario fica como veio da fonte. */
+const CARGO_EN = { MILHO: "MAIZE", SOJA: "SOYBEANS", TRIGO: "WHEAT",
+  ACUCAR: "SUGAR", "AÇÚCAR": "SUGAR", FARELO: "MEAL", ARROZ: "RICE" };
+function traduzirCargo(valor) {
+  const texto = String(valor || "").trim().toUpperCase();
+  return CARGO_EN[texto] || texto;
 }
 
 const STATUS_MAP = { ETA: "AWAITING", LDG: "LOADING", DIS: "DISCHARGING", SLD: "SAILED", ATB: "BERTHED" };
@@ -251,7 +259,7 @@ function atualizacoesDaPlanilha(linhas, alertas) {
       else upd.etb = etb.texto;
     }
     if (etc) upd.etc = etc.texto;
-    if (escolhida.carga) upd.carga = String(escolhida.carga).trim().toUpperCase();
+    if (escolhida.carga) upd.carga = traduzirCargo(escolhida.carga);
     if (escolhida.agencia) upd.agencia = String(escolhida.agencia).trim().toUpperCase();
     // Line-up prevalece sobre a programacao: o porto vem do terminal do line-up.
     if (escolhida.terminal) upd.porto = String(escolhida.terminal).trim().toUpperCase().replace(/\s+TERMINAL\s*/g, ' ').replace(/\s+/g, ' ').trim();
